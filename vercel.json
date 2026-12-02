@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "https://rubavu-today-backend.onrender.com/sitemap.xml"
+      "destination": "https://api.rubavutoday.com/sitemap.xml"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://rubavu-today-backend.onrender.com/api/:path*"
+      "destination": "https://api.rubavutoday.com/api/:path*"
     },
     {
       "source": "/:path*",

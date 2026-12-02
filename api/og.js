@@ -3,12 +3,10 @@ export const config = { runtime: "edge" };
 const SITE_NAME = "Rubavu Today";
 const SITE_URL = "https://www.rubavutoday.com";
 const LOGO_URL = "https://www.rubavutoday.com/Rubavu.jpeg";
-const BACKEND_SEARCH =
-  "https://rubavu-today-backend.onrender.com/api/posts/slug/";
-const BACKEND_BY_ID =
-  "https://rubavu-today-backend.onrender.com/api/posts/";
-const BACKEND_FEED =
-  "https://rubavu-today-backend.onrender.com/api/posts";
+const BACKEND_URL = "https://api.rubavutoday.com";
+const BACKEND_SEARCH = `${BACKEND_URL}/api/posts/slug/`;
+const BACKEND_BY_ID = `${BACKEND_URL}/api/posts/`;
+const BACKEND_FEED = `${BACKEND_URL}/api/posts`;
 
 function escapeHtml(value) {
   if (value === null || value === undefined) {
@@ -59,13 +57,12 @@ function getArticleImageUrl(post) {
   } else if (absolute.startsWith("/")) {
     absolute = SITE_URL + absolute;
   } else if (absolute.startsWith("uploads/")) {
-    absolute =
-      "https://rubavu-today-backend.onrender.com/" + absolute;
+    absolute = `${BACKEND_URL}/${absolute}`;
   } else if (absolute.startsWith("http")) {
     absolute = absolute.replace(/^http:/i, "https:");
   } else {
     absolute =
-      "https://rubavu-today-backend.onrender.com/uploads/" +
+      `${BACKEND_URL}/uploads/` +
       absolute.replace(/^\/+/, "");
   }
 

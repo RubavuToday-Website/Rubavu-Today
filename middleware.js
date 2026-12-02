@@ -4,7 +4,7 @@ export const config = { matcher: ["/:path*"] };
 
 const SITE_URL = "https://www.rubavutoday.com";
 const BACKEND_BY_ID =
-  "https://rubavu-today-backend.onrender.com/api/posts/";
+  "https://api.rubavutoday.com/api/posts/";
 
 const CRAWLER_RE =
   /(whatsapp|facebookexternalhit|facebot|messenger|twitterbot|x\/|linkedinbot|telegrambot|slackbot|discordbot|pinterest|redditbot|embedly|quora|viber|skypeuripreview|snapchat|duckduckbot|duckduckgo|googlebot|google-inspectiontool|bingbot|bingpreview|yandex|baiduspider|applebot|feedfetcher|outbrain|addthis|bitlybot|line|naver|daum|prerender|seznambot|ia_archiver|archive\.org|wordpress|iframely|crawler|bot|crawl|spider|curl|wget|python-requests|python-urllib|http-client|node-fetch)/i;
