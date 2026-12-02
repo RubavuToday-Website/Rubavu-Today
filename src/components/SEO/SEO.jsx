@@ -6,7 +6,7 @@ const SITE_URL = "https://www.rubavutoday.com";
 const SITE_NAME = "Rubavu Today";
 const LOGO_URL = `${SITE_URL}/Rubavu.jpeg`;
 const DEFAULT_IMAGE = LOGO_URL;
-const BACKEND_URL = "https://rubavu-today-backend.onrender.com";
+const BACKEND_URL = "https://api.rubavutoday.com";
 const DEFAULT_DESCRIPTION =
   "Rubavu Today - Amakuru mashya mu karere ka Rubavu n'ibindi byose. Latest news from Rubavu and beyond.";
 
