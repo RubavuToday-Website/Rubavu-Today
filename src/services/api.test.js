@@ -30,7 +30,9 @@ describe('api service', () => {
 
     const result = await getPosts();
 
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}/posts`);
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}/posts?page=1&limit=100`
+    );
     expect(result).toMatchObject(expected);
   });
 

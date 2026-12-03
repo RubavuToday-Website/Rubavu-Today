@@ -31,6 +31,19 @@ test.each(AMAKURU_DEPARTMENTS)("filters only the %s department", ({ name }) => {
   expect(posts[0].amakuru_department).toBe(name);
 });
 
+test("department filter includes posts from any category", () => {
+  const posts = filterAmakuruPosts([
+    { category: "Amakuru", amakuru_department: "Ubuzima", title: "Health news" },
+    { category: "Ubukungu", amakuru_department: "Ubuzima", title: "Health economy" },
+    { category: "Ubukungu", amakuru_department: null, title: "Economy post" },
+  ], { department: "Ubuzima" });
+
+  expect(posts.map((post) => post.title)).toEqual([
+    "Health news",
+    "Health economy",
+  ]);
+});
+
 test("search stays scoped to the selected Amakuru department", () => {
   const posts = filterAmakuruPosts(samplePosts, {
     category: "Amakuru",

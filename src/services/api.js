@@ -580,6 +580,9 @@ let cachedPostsAt = 0;
 
 const POSTS_CACHE_TTL_MS = 45 * 1000;
 
+const departmentPostsCache = new Map();
+const DEPARTMENT_POSTS_CACHE_TTL_MS = 60 * 1000;
+
 const postDetailCache = new Map();
 
 const POST_DETAIL_CACHE_TTL_MS = 60 * 1000;
@@ -603,6 +606,7 @@ const readPostDetailCache = (key) => {
 export const invalidatePostsCache = () => {
   cachedPosts = null;
   cachedPostsAt = 0;
+  departmentPostsCache.clear();
   postDetailCache.clear();
 };
 
@@ -622,17 +626,7 @@ export const getPosts = async () => {
   if (postsInFlightPromise) return postsInFlightPromise;
 
   const load = async () => {
-    const response = await fetch(`${API_BASE_URL}/posts`);
-
-    if (!response.ok) {
-      throw new Error("Unable to load posts from the server.");
-    }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data)) {
-      return [];
-    }
+    const data = await fetchPostPages({});
 
     const posts = data
       .filter((post) => String(post.status || "").toLowerCase() === "approved")
@@ -649,6 +643,90 @@ export const getPosts = async () => {
   });
 
   return postsInFlightPromise;
+};
+
+const fetchPostPages = async (filters = {}) => {
+  const posts = [];
+  let page = 1;
+  let pageCount = 1;
+
+  while (true) {
+    const params = new URLSearchParams({
+      ...filters,
+      page: String(page),
+      limit: "100",
+    });
+
+    const response = await fetch(`${API_BASE_URL}/posts?${params.toString()}`);
+
+    if (!response.ok) {
+      throw new Error("Unable to load posts from the server.");
+    }
+
+    const data = await response.json();
+
+    if (Array.isArray(data)) {
+      posts.push(...data);
+      break;
+    }
+
+    if (Array.isArray(data?.posts)) {
+      posts.push(...data.posts);
+    }
+
+    pageCount = Number(data?.pageCount) || 0;
+
+    if (page >= pageCount || page >= 30) {
+      break;
+    }
+
+    page += 1;
+  }
+
+  return posts;
+};
+
+export const getPostsByDepartment = async (department) => {
+  const normalizedDepartment = String(department || "").trim().toLowerCase();
+
+  if (!normalizedDepartment) {
+    return [];
+  }
+
+  const cached = departmentPostsCache.get(normalizedDepartment);
+
+  if (
+    cached &&
+    Date.now() - cached.at < DEPARTMENT_POSTS_CACHE_TTL_MS
+  ) {
+    return cached.posts;
+  }
+
+  const matchesDepartment = (post) =>
+    String(post?.amakuru_department || "").trim().toLowerCase() === normalizedDepartment;
+
+  let raw = await fetchPostPages({ department: String(department).trim() });
+  let matching = raw.filter(matchesDepartment);
+
+  if (!matching.length) {
+    const fallback = await fetchPostPages({ category: String(department).trim() });
+
+    matching = fallback.filter(
+      (post) =>
+        String(post?.category || "").trim().toLowerCase() === normalizedDepartment
+    );
+  }
+
+  const posts = matching
+    .filter((post) => String(post?.status || "").toLowerCase() === "approved")
+    .map(normalizePost);
+
+  departmentPostsCache.set(normalizedDepartment, {
+    at: Date.now(),
+    posts,
+  });
+
+  return posts;
 };
 
 export const searchPosts = async (query, { page = 1, limit = 12, signal } = {}) => {

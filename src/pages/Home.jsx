@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { getPosts, getAdvertisements } from "../services/api";
+import { getPosts, getPostsByDepartment, getAdvertisements } from "../services/api";
 import { SiteSEO } from "../components/SEO/SEO";
 import { getArticleUrl } from "../utils/slug";
 import { useLanguage, translateCategory } from "../context/LanguageContext";
@@ -46,24 +46,47 @@ const Home = () => {
     ? getAmakuruDepartmentBySlug(pathSegments[1] || "")
     : null;
   const selectedCategory = isAmakuruPage
-    ? "Amakuru"
+    ? selectedDepartment
+      ? ""
+      : "Amakuru"
     : new URLSearchParams(location.search).get("category") || "";
   const [originalPosts, setOriginalPosts] = useState([]);
   const [advertisements, setAdvertisements] = useState([]);
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadPosts = async () => {
+      setLoading(true);
+      setError("");
+
       try {
-        const data = await getPosts();
-        setOriginalPosts(Array.isArray(data) ? data : []);
+        const data = selectedDepartment
+          ? await getPostsByDepartment(selectedDepartment.name)
+          : await getPosts();
+
+        if (!cancelled) {
+          setOriginalPosts(Array.isArray(data) ? data : []);
+        }
       } catch (err) {
-        setError(err.message || "Ntibyashobotse kubona amakuru.");
+        if (!cancelled) {
+          setError(err.message || "Ntibyashobotse kubona amakuru.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
+
     loadPosts();
 
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDepartment]);
+
+  useEffect(() => {
     const loadAds = async () => {
       try {
         const ads = await getAdvertisements();
@@ -101,9 +124,12 @@ const Home = () => {
   }, [location.search, location.pathname]);
 
   const filteredPosts = useMemo(() => {
+    if (selectedDepartment) {
+      return filterAmakuruPosts(posts, { query });
+    }
+
     return filterAmakuruPosts(posts, {
       category: selectedCategory,
-      department: selectedDepartment?.name,
       query,
     });
   }, [posts, query, selectedCategory, selectedDepartment]);
