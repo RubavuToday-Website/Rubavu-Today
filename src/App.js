@@ -4,7 +4,6 @@ import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { ThemeProvider } from "./context/ThemeContext";
-import { RadioProvider } from "./context/RadioContext";
 import { AppInstallProvider } from "./context/AppInstallContext";
 import AppRoutes from "./routes/AppRoutes";
 import AppDownloadDialog from "./components/common/AppDownloadDialog";
@@ -16,12 +15,10 @@ function App() {
         <AuthProvider>
           <LanguageProvider>
             <ThemeProvider>
-              <RadioProvider>
-                <AppInstallProvider>
-                  <AppRoutes />
-                  <AppDownloadDialog />
-                </AppInstallProvider>
-              </RadioProvider>
+              <AppInstallProvider>
+                <AppRoutes />
+                <AppDownloadDialog />
+              </AppInstallProvider>
             </ThemeProvider>
           </LanguageProvider>
         </AuthProvider>

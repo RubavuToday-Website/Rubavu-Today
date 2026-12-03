@@ -14,7 +14,6 @@ import { ArticleSEO } from "../components/SEO/SEO";
 import ArticleRenderer from "../components/article/ArticleRenderer";
 import YouTubeEmbeds from "../components/article/YouTubeEmbeds";
 import ReadingTools from "../components/article/ReadingTools";
-import ArticleReactions from "../components/article/ArticleReactions";
 import { getPostSlug, getArticleUrl } from "../utils/slug";
 import { formatRelativeTime } from "../utils/time";
 import { getYouTubeEmbedUrl } from "../utils/video";
@@ -1593,9 +1592,6 @@ export default function PostDetails() {
                   ) : null}
                 </div>
               ) : null}
-
-              {/* REACTIONS */}
-              <ArticleReactions postId={post?.id || post?.slug} language={language} />
 
               {/* COMMENTS */}
               <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 print:hidden">

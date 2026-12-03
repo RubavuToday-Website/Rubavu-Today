@@ -29,7 +29,6 @@ export const ADMIN_NAV_SECTIONS = [
     {
         label: "OTHERS",
         items: [
-            { icon: <span>🎙️</span>, label: "Radio", path: "/admin/radio" },
             { icon: <span>📢</span>, label: "Kwamamaza", path: "/admin/advertisements" },
             { icon: <span>📥</span>, label: "Reports", path: "/admin/reports" },
             { icon: <span>🧹</span>, label: "Text Cleaner", path: "/admin/text-cleaner" },

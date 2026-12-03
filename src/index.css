@@ -692,6 +692,68 @@ a {
   }
 }
 
+@media (min-width: 1024px) {
+  .public-site .home-news-layout .news-headline-featured {
+    font-size: clamp(2rem, 2.2vw, 2.75rem);
+  }
+
+  .public-site .news-headline-card {
+    font-size: clamp(1.0625rem, 1.2vw, 1.25rem);
+  }
+
+  .public-site .news-summary {
+    font-size: 0.9375rem;
+  }
+
+  .public-site .news-meta,
+  .public-site time {
+    font-size: 0.8125rem;
+  }
+
+  .public-site .news-category {
+    font-size: 0.8125rem;
+  }
+
+  .public-site .post-detail-page .rt-article-content {
+    max-width: 800px;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  .public-site .post-detail-page .rt-article-content p {
+    max-width: 800px;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  .public-site .post-detail-page .rt-article-content h2,
+  .public-site .post-detail-page .rt-article-content h3,
+  .public-site .post-detail-page .rt-article-content h4 {
+    max-width: 800px;
+  }
+
+  .public-site .post-detail-page .rt-article-content h2 {
+    font-size: 1.5rem;
+  }
+
+  .public-site .post-detail-page .rt-article-content h3 {
+    font-size: 1.3125rem;
+  }
+
+  .public-site .post-detail-page .rt-article-content h4 {
+    font-size: 1.125rem;
+  }
+
+  .public-site .post-detail-page .rt-article-content blockquote {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .public-site .post-detail-page .rt-article-content figcaption {
+    font-size: 0.75rem;
+  }
+}
+
 /* Horizontal rail (Amakuru sub-departments): keep the swipe scrolling but
    drop the visual scrollbar chrome. */
 .scrollbar-hide-x {
@@ -703,4 +765,55 @@ a {
   display: none;
   width: none;
   height: none;
+}
+
+/* Keep every public-site title compact on large/desktop screens. */
+@media (min-width: 1024px) {
+  .public-site h1 {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .public-site h2 {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .public-site h3 {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .public-site h4 {
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .public-site .news-headline-featured,
+  .public-site .home-news-layout .news-headline-featured {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+
+  .public-site .news-headline-card {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .public-site .news-section-heading {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .public-site .post-detail-page .rt-article-content h2 {
+    font-size: 1.0625rem;
+  }
+
+  .public-site .post-detail-page .rt-article-content h3 {
+    font-size: 1rem;
+  }
+
+  .public-site .post-detail-page .rt-article-content h4 {
+    font-size: 0.9375rem;
+  }
 }

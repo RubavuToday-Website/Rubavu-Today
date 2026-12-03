@@ -28,14 +28,11 @@ import SearchBar from "../SearchBar/SearchBar";
 import {
   ChevronLeft,
   ChevronRight,
-  Loader2,
-  Pause,
   Play,
-  Radio as RadioIcon,
 } from "lucide-react";
-import { useRadio } from "../../context/RadioContext";
 import AdBanner from "../common/AdBanner";
 import OptimizedImage from "../common/OptimizedImage";
+import WeatherBadge from "../common/WeatherBadge";
 import { getArticleUrl } from "../../utils/slug";
 import { formatRelativeTime } from "../../utils/time";
 import { useLanguage, translateCategory } from "../../context/LanguageContext";
@@ -820,6 +817,78 @@ const CompactCard = ({ post, matchedPostId, postRefs, variant = "default" }) => 
 };
 
 
+const HeadlineList = ({ posts = [], matchedPostId, postRefs }) => {
+  const { language } = useLanguage();
+
+  if (!posts.length) return null;
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b-2 border-slate-900 px-3 py-2.5 sm:px-4">
+        <p className="news-category mb-0.5 font-body uppercase tracking-[0.2em]">
+          {language === "rw" ? "Andi makuru" : "More headlines"}
+        </p>
+        <h2 className="news-section-heading font-post-title uppercase tracking-tight">
+          {language === "rw" ? "Inkuru zindi" : "More stories"}
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-1 gap-px bg-slate-100 sm:grid-cols-2">
+        {posts.map((post, index) => {
+          const postId = getPostId(post);
+
+          return (
+            <Link
+              key={postId}
+              to={getArticleUrl(post)}
+              ref={(element) => {
+                if (postRefs && postId) {
+                  postRefs.current[postId] = element;
+                }
+              }}
+              className={`group flex items-start gap-2.5 bg-white px-3 py-2.5 transition hover:bg-slate-50 sm:px-4 ${matchedPostId === postId ? "bg-yellow-50 ring-2 ring-inset ring-yellow-300" : ""}`}
+            >
+              <span
+                className={`mt-0.5 shrink-0 font-post-title text-base font-black ${index < 3 ? "text-red-600" : "text-slate-300"}`}
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
+
+              <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md bg-slate-100 sm:h-16 sm:w-24">
+                <OptimizedImage
+                  src={post.image || PORTAL_FALLBACK_IMAGE}
+                  alt={post.title || "Rubavu Today news"}
+                  widths={RESOLUTION_WIDTHS.THUMB}
+                  sizes="96px"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = PORTAL_FALLBACK_IMAGE;
+                  }}
+                />
+              </span>
+
+              <span className="min-w-0">
+                <span className="news-headline-card line-clamp-2 block break-words text-sm font-bold leading-snug text-slate-950 transition-colors group-hover:text-red-600">
+                  {post.title}
+                </span>
+                <span className="news-meta mt-1 flex flex-wrap items-center gap-x-1.5 font-body uppercase tracking-wider">
+                  <span>{getPostDepartmentLabel(post, language)}</span>
+                  <span aria-hidden="true">•</span>
+                  <TimeText date={getPostDate(post)} />
+                </span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
+
 const LatestWidget = ({ posts = [], postRefs }) => {
   const { t } = useLanguage();
   const latest = useMemo(
@@ -885,6 +954,146 @@ const LatestWidget = ({ posts = [], postRefs }) => {
           );
         })}
       </div>
+    </section>
+  );
+};
+
+const TrendingWidget = ({ posts = [], postRefs }) => {
+  const { language } = useLanguage();
+
+  const trending = useMemo(() => {
+    const scored = posts.map((post) => ({
+      post,
+      score: Number(
+        post?.views ??
+        post?.views_count ??
+        post?.view_count ??
+        post?.reads ??
+        0
+      ),
+    }));
+    const hasScore = scored.some((item) => item.score > 0);
+
+    return scored
+      .sort((a, b) =>
+        hasScore ? b.score - a.score : getTime(b.post) - getTime(a.post)
+      )
+      .slice(0, 5)
+      .map((item) => item.post);
+  }, [posts]);
+
+  if (!trending.length) return null;
+
+  return (
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="relative overflow-hidden bg-[#20252B] px-3 py-2.5">
+        <span className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full bg-red-600/25 blur-xl" />
+        <div className="relative flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red-600 text-white shadow">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-3.5 w-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 17l6-6 4 4 7-7" />
+                <path d="M14 8h6v6" />
+              </svg>
+            </span>
+            <div>
+              <h2 className="font-post-title text-sm font-black uppercase leading-none tracking-tight text-white">
+                {language === "rw" ? "Inkuru zikunzwe" : "Most read"}
+              </h2>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-body text-[9px] font-bold uppercase tracking-wider text-slate-300">
+            Top 5
+          </span>
+        </div>
+      </div>
+
+      <ol className="divide-y divide-slate-100">
+        {trending.map((post, index) => {
+          const postId = getPostId(post);
+          const views = Number(
+            post?.views ?? post?.views_count ?? post?.view_count ?? 0
+          );
+
+          return (
+            <li key={postId}>
+              <Link
+                to={getArticleUrl(post)}
+                ref={(element) => {
+                  if (postRefs && postId) postRefs.current[postId] = element;
+                }}
+                className="group relative flex items-center gap-2.5 px-3 py-2.5 transition hover:bg-slate-50"
+              >
+                <span className="pointer-events-none absolute inset-y-2 left-0 w-0.5 origin-center scale-y-0 rounded-full bg-red-600 transition group-hover:scale-y-100" />
+
+                <span
+                  className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg font-post-title text-sm font-black transition ${index < 3 ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-400"} group-hover:bg-red-600 group-hover:text-white`}
+                >
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+
+                <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-slate-100">
+                  {post.image ? (
+                    <OptimizedImage
+                      src={post.image}
+                      alt={post.title || "Inkuru"}
+                      widths={RESOLUTION_WIDTHS.THUMB}
+                      sizes="64px"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(event) => {
+                        event.currentTarget.onerror = null;
+                        event.currentTarget.src = PORTAL_FALLBACK_IMAGE;
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src="/Rubavu.jpeg"
+                      alt=""
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                      width="64"
+                      height="48"
+                    />
+                  )}
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="news-headline-card line-clamp-2 block break-words font-post-title text-[11px] font-bold leading-snug text-slate-950 transition-colors group-hover:text-red-600">
+                    {post.title}
+                  </span>
+                  <span className="mt-1 flex min-w-0 items-center gap-1.5 font-body text-[9px] uppercase tracking-wider text-slate-500">
+                    <span className="truncate">
+                      {getPostDepartmentLabel(post, language)}
+                    </span>
+                    {views > 0 && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="h-1 w-1 shrink-0 rounded-full bg-slate-300"
+                        />
+                        <span className="shrink-0 text-slate-400">
+                          👁 {views}
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 };
@@ -1034,9 +1243,13 @@ const NewsPostsLayout = ({
       (_, offset) => archiveCandidates[(archiveSlideIndex + offset) % archiveCandidates.length]
     )
     : [];
+  const headlineListPosts = sortedNewest.slice(5, 13);
   const videoPosts = sortedNewest
     .filter((post) => getYouTubeEmbedUrl(post.youtube_url))
     .slice(0, 6);
+  const photoPosts = sortedNewest
+    .filter((post) => post.image)
+    .slice(0, 8);
   const [selectedVideoId, setSelectedVideoId] = useState("");
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const selectedVideo = videoPosts.find((post) => getPostId(post) === selectedVideoId) || videoPosts[0];
@@ -1047,6 +1260,7 @@ const NewsPostsLayout = ({
     <aside className="min-w-0 lg:sticky lg:top-36 lg:col-span-4 lg:max-h-[calc(100vh-10rem)] lg:self-start lg:overflow-y-auto scrollbar-thin">
       <div className="space-y-3">
         <AdSlot ad={advertisements[3]} size="rectangle" />
+        <TrendingWidget posts={sortedNewest} postRefs={postRefs} />
         <LatestWidget posts={sortedNewest} postRefs={postRefs} />
         <AdSlot ad={advertisements[4]} size="rectangle" />
       </div>
@@ -1116,6 +1330,17 @@ const NewsPostsLayout = ({
             ))}
           </div>
         </section>
+
+        {/* HEADLINE LIST LAYOUT */}
+        {headlineListPosts.length > 0 && (
+          <section>
+            <HeadlineList
+              posts={headlineListPosts}
+              matchedPostId={matchedPostId}
+              postRefs={postRefs}
+            />
+          </section>
+        )}
 
         {/* IN-CONTENT AD */}
         <AdSlot ad={advertisements[0]} size="728x90" />
@@ -1270,6 +1495,67 @@ const NewsPostsLayout = ({
         </section>
       )}
 
+      {photoPosts.length > 0 && (
+        <section className="overflow-hidden border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-end justify-between gap-4 border-b-2 border-slate-900 px-4 py-3">
+            <div>
+              <p className="news-category mb-1 font-body uppercase tracking-[0.2em]">
+                {language === "rw" ? "Amafoto" : "Photos"}
+              </p>
+              <h2 className="news-section-heading font-post-title uppercase tracking-tight">
+                {language === "rw" ? "Imbaraga z'amashusho" : "Photo gallery"}
+              </h2>
+            </div>
+            <Link
+              to="/media"
+              className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-red-600 transition hover:text-red-700"
+            >
+              {language === "rw" ? "Reba amafoto →" : "View photos →"}
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1 p-1 sm:grid-cols-4">
+            {photoPosts.map((post) => {
+              const postId = getPostId(post);
+
+              return (
+                <Link
+                  key={postId}
+                  to={getArticleUrl(post)}
+                  ref={(element) => {
+                    if (postRefs && postId) postRefs.current[postId] = element;
+                  }}
+                  className="group relative aspect-square overflow-hidden bg-slate-100"
+                >
+                  <OptimizedImage
+                    src={post.image}
+                    alt={post.title || "Ifoto"}
+                    widths={RESOLUTION_WIDTHS.CARD}
+                    sizes="(max-width: 640px) 50vw, 25vw"
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                    onError={(event) => {
+                      event.currentTarget.onerror = null;
+                      event.currentTarget.src = PORTAL_FALLBACK_IMAGE;
+                    }}
+                  />
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                  <span className="absolute inset-x-0 bottom-0 p-2">
+                    <span className="news-meta mb-0.5 block font-body uppercase tracking-[0.18em] text-red-300">
+                      {getPostDepartmentLabel(post, language)}
+                    </span>
+                    <span className="news-headline-card line-clamp-2 block font-post-title text-[11px] font-bold leading-tight text-white sm:text-xs">
+                      {post.title}
+                    </span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {archiveStories.length > 0 && (
         <section className="overflow-hidden bg-[#20252B] px-5 py-7 text-white shadow-sm sm:px-8 sm:py-9 lg:px-16">
           <div className="mx-auto max-w-7xl">
@@ -1358,25 +1644,6 @@ const NewsPostsLayout = ({
 
 const Navbar = ({ showHomeContent = true }) => {
   const { language, t } = useLanguage();
-  const {
-    queue: radioQueue,
-    currentItem: radioItem,
-    isPlaying: radioIsPlaying,
-    isLoading: radioIsLoading,
-    togglePlay: toggleRadio,
-    playItem: playRadioItem,
-  } = useRadio();
-
-  const radioIsLive = Boolean(radioItem || radioQueue.length);
-  const radioPlayableItem = radioItem || radioQueue[0];
-
-  const handleRadioPlay = () => {
-    if (radioItem) {
-      toggleRadio();
-    } else if (radioPlayableItem) {
-      playRadioItem(radioPlayableItem);
-    }
-  };
 
   const [
     isMenuOpen,
@@ -1386,11 +1653,6 @@ const Navbar = ({ showHomeContent = true }) => {
   const [
     isMobileSearchOpen,
     setIsMobileSearchOpen,
-  ] = useState(false);
-
-  const [
-    isRadioMenuOpen,
-    setIsRadioMenuOpen,
   ] = useState(false);
 
   const [
@@ -1425,8 +1687,6 @@ const Navbar = ({ showHomeContent = true }) => {
 
   const location =
     useLocation();
-
-  const isHomePage = location.pathname === "/";
 
   const params = useMemo(
     () =>
@@ -1988,54 +2248,6 @@ const Navbar = ({ showHomeContent = true }) => {
       });
     };
 
-  const radioDropdown = isRadioMenuOpen && (
-    <div className="absolute right-0 top-full z-50 mt-1 w-[min(86vw,160px)] rounded-lg border border-slate-700 bg-slate-950 p-2 text-white shadow-xl">
-      <div className="flex items-center">
-        <button
-          type="button"
-          onClick={handleRadioPlay}
-          disabled={!radioPlayableItem || radioIsLoading}
-          className="flex w-full items-center justify-center gap-2 rounded-md bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-          aria-label={radioIsPlaying ? "Pause radio" : "Play radio"}
-        >
-          {radioIsLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : radioIsPlaying ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
-          {radioIsPlaying ? "Pause radio" : "Play radio"}
-        </button>
-      </div>
-    </div>
-  );
-
-  const radioControl = (
-    <div className="relative flex items-center gap-1">
-      <Link
-        to="/radio"
-        aria-label="RubavuToday Radio"
-        title="RubavuToday Radio"
-        className={`flex h-8 w-8 items-center justify-center gap-1.5 px-0 py-0 font-body text-[11px] font-black uppercase tracking-[0.1em] transition sm:h-auto sm:w-auto sm:px-3 sm:py-2 ${radioIsLive ? "bg-red-600 text-white hover:bg-red-700" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}
-      >
-        <RadioIcon className={`h-3.5 w-3.5 ${radioIsLive ? "text-red-200" : "text-slate-400"}`} />
-        <span className="hidden sm:inline">RubavuToday Radio</span>
-      </Link>
-      <button
-        type="button"
-        onClick={() => setIsRadioMenuOpen((previous) => !previous)}
-        aria-expanded={isRadioMenuOpen}
-        aria-label="Radio playback controls"
-        title="Radio playback controls"
-        className="grid h-8 w-8 place-items-center text-slate-300 transition hover:bg-slate-800 hover:text-white"
-      >
-        {radioIsLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : radioIsPlaying ? (
-          <Pause className="h-4 w-4 fill-current" />
-        ) : (
-          <Play className="ml-0.5 h-4 w-4 fill-current" />
-        )}
-      </button>
-      {radioDropdown}
-    </div>
-  );
-
   /* =====================================================
      PAGE
 
@@ -2057,6 +2269,58 @@ const Navbar = ({ showHomeContent = true }) => {
           to {
             opacity: 1;
             transform: translateY(0);
+          }
+        }
+
+        @keyframes rubavu-mobile-panel-in {
+          from {
+            opacity: 0;
+            transform: translateY(-8px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes rubavu-mobile-item-in {
+          from {
+            opacity: 0;
+            transform: translateY(6px) scale(0.98);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        .rubavu-mobile-panel {
+          transform-origin: top center;
+          animation: rubavu-mobile-panel-in 220ms ease-out both;
+        }
+
+        .rubavu-mobile-item {
+          animation: rubavu-mobile-item-in 240ms ease-out both;
+        }
+
+        .rubavu-mobile-toggle span {
+          display: inline-block;
+          transition: transform 200ms ease, color 200ms ease;
+        }
+
+        .rubavu-mobile-toggle[aria-expanded="true"] span {
+          transform: rotate(90deg) scale(1.08);
+          color: #ffffff;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .rubavu-mobile-panel,
+          .rubavu-mobile-item,
+          .rubavu-mobile-toggle span {
+            animation: none;
+            transition: none;
           }
         }
 
@@ -2092,12 +2356,14 @@ const Navbar = ({ showHomeContent = true }) => {
 
 
       <div className="relative z-50 border-b border-slate-800 bg-slate-950 font-body text-slate-300">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1 text-[9px] uppercase tracking-[0.1em] sm:px-8 sm:text-[10px]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-0.5 text-[8px] uppercase tracking-[0.1em] sm:px-8 sm:py-1 sm:text-[10px] lg:max-w-none lg:px-10 xl:px-16">
           <span className="truncate">
             Rubavu Today — {todayLabel}
           </span>
 
           <div className="ml-2 flex shrink-0 items-center gap-2">
+            <WeatherBadge />
+
             <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-yellow-400">
               {timeLabel}
             </span>
@@ -2172,11 +2438,11 @@ const Navbar = ({ showHomeContent = true }) => {
 
 
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950 text-white shadow-xl">
-        <div className="relative mx-auto flex h-[56px] max-w-7xl items-center justify-center px-3 sm:h-[68px] sm:px-8 lg:h-[72px] lg:px-16">
+        <div className="relative mx-auto flex h-[48px] max-w-7xl items-center justify-center px-2 max-[380px]:h-[44px] sm:grid sm:h-[68px] sm:grid-cols-[1fr_auto_1fr] sm:px-8 lg:h-[72px] lg:max-w-none lg:px-10 xl:px-16">
 
 
 
-          <div className="absolute left-2 flex items-center sm:left-6 lg:left-10">
+          <div className="absolute left-2 flex items-center sm:static sm:left-auto sm:justify-self-start">
             <button
               type="button"
               aria-label="Shakisha"
@@ -2186,12 +2452,12 @@ const Navbar = ({ showHomeContent = true }) => {
                     !previous
                 )
               }
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-200 transition hover:bg-slate-800 sm:hidden"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-slate-200 transition hover:bg-slate-800 max-[380px]:h-6 max-[380px]:w-6 sm:hidden"
             >
               <SearchIcon />
             </button>
 
-            <div className="hidden sm:block sm:w-[240px] md:w-[290px] lg:w-[350px] navbar-search-input">
+            <div className="hidden sm:block sm:w-[180px] md:w-[240px] lg:w-[350px] navbar-search-input">
               <SearchBar
                 value={
                   searchValue
@@ -2226,9 +2492,9 @@ const Navbar = ({ showHomeContent = true }) => {
               )
             }
             aria-label="Rubavu Today Ahabanza"
-            className="group absolute left-1/2 right-auto flex max-w-[calc(100%-8rem)] -translate-x-1/2 items-center justify-center gap-1 outline-none max-[310px]:left-12 max-[310px]:right-32 max-[310px]:translate-x-0 sm:static sm:w-auto sm:max-w-none sm:translate-x-0 sm:gap-3"
+            className="group absolute left-1/2 right-auto flex max-w-[calc(100%-8rem)] -translate-x-1/2 items-center justify-center gap-1 outline-none max-[310px]:left-12 max-[310px]:right-32 max-[310px]:translate-x-0 sm:static sm:w-auto sm:max-w-none sm:translate-x-0 sm:justify-self-center sm:gap-3"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-red-600 bg-white shadow-xl transition duration-300 group-hover:scale-105 sm:h-10 sm:w-10 md:h-11 md:w-11">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-red-600 bg-white shadow-xl transition duration-300 group-hover:scale-105 max-[380px]:h-5 max-[380px]:w-5 sm:h-10 sm:w-10 md:h-11 md:w-11">
               <img
                 src={logo}
                 alt="Rubavu Today"
@@ -2236,21 +2502,20 @@ const Navbar = ({ showHomeContent = true }) => {
               />
             </div>
 
-            <span className="min-w-0 flex-1 break-words text-center font-post-title text-[11px] font-black leading-tight text-white sm:flex-none sm:whitespace-nowrap sm:text-lg md:text-xl lg:text-2xl">
+            <span className="min-w-0 flex-1 break-words text-center font-post-title text-[11px] font-black leading-tight text-white max-[380px]:text-[10px] sm:flex-none sm:whitespace-nowrap sm:text-sm lg:text-base">
               Rubavu Today
             </span>
           </button>
 
 
 
-          <div className="absolute right-3 hidden flex-col items-end gap-3 sm:flex sm:right-6 lg:right-10">
+          <div className="absolute right-3 hidden flex-col items-end gap-3 sm:static sm:right-auto sm:flex sm:justify-self-end">
             <SocialLinks />
           </div>
 
 
 
           <div className="absolute right-2 flex items-center gap-0 sm:hidden">
-            {!isHomePage && radioControl}
             <button
               type="button"
               onClick={() =>
@@ -2263,7 +2528,7 @@ const Navbar = ({ showHomeContent = true }) => {
               aria-expanded={
                 isMenuOpen
               }
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 bg-slate-900 font-body text-sm font-bold text-slate-200 transition hover:bg-slate-800"
+              className="rubavu-mobile-toggle flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-900 font-body text-sm font-bold text-slate-200 transition hover:bg-slate-800 max-[380px]:h-6 max-[380px]:w-6"
             >
               <span aria-hidden="true">☰</span>
             </button>
@@ -2273,7 +2538,7 @@ const Navbar = ({ showHomeContent = true }) => {
 
 
         {isMobileSearchOpen && (
-          <div className="border-t border-slate-800 bg-slate-900 px-3 py-3 sm:hidden navbar-search-input">
+          <div className="rubavu-mobile-panel border-t border-slate-800 bg-slate-900 px-3 py-2 sm:hidden navbar-search-input">
             <SearchBar
               value={
                 searchValue
@@ -2358,8 +2623,7 @@ const Navbar = ({ showHomeContent = true }) => {
                   );
                 }
               )}
-              {!isHomePage && radioControl}
-              <AppDownloadButton className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
+                <AppDownloadButton className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
             </div>
           </div>
 
@@ -2414,33 +2678,32 @@ const Navbar = ({ showHomeContent = true }) => {
                   );
                 }
               )}
-              {!isHomePage && radioControl}
-              <AppDownloadButton className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
+                <AppDownloadButton className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
             </div>
           </div>
 
 
 
           {isMenuOpen && (
-            <div className="border-t border-slate-800 bg-slate-900 px-4 py-4 shadow-2xl sm:hidden">
-              <div className="mb-4">
-                <p className="mb-2 font-body text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+            <div className="rubavu-mobile-panel border-t border-slate-800 bg-slate-900 px-3 py-3 shadow-2xl sm:hidden">
+              <div className="mb-3">
+                <p className="mb-1 font-body text-[8px] font-bold uppercase tracking-[0.18em] text-slate-500">
                   {language === "rw" ? "Ibice by'amakuru" : t("categories")}
                 </p>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1">
                   <Link
                     to="/media"
                     onClick={() => setIsMenuOpen(false)}
-                    className="flex items-center justify-center gap-1 rounded-lg border border-red-600 bg-red-600 px-3 py-3 text-left font-body text-xs font-black uppercase tracking-wide text-white transition hover:bg-red-700"
+                    className="rubavu-mobile-item flex items-center justify-center gap-1 rounded-md border border-red-600 bg-red-600 px-2 py-1.5 text-left font-body text-[9px] font-black uppercase tracking-wide text-white transition hover:bg-red-700"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
                       <path d="M4.5 4.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h8.25a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3H4.5ZM19.94 18.75l-2.44-2.44V7.69l2.44-2.44a1.5 1.5 0 0 1 2.56 1.06v11.38a1.5 1.5 0 0 1-2.56 1.06Z" />
                     </svg>
                     PHOTOS & VIDEOS
                   </Link>
                   {links.map(
-                    (link) => {
+                    (link, index) => {
                       const active =
                         activeCategory ===
                         link.category;
@@ -2456,14 +2719,16 @@ const Navbar = ({ showHomeContent = true }) => {
                               link.category
                             )
                           }
+                          style={{ animationDelay: `${index * 35}ms` }}
                           className={`
-                            rounded-lg
+                            rubavu-mobile-item
+                            rounded-md
                             border
-                            px-3
-                            py-3
+                            px-2
+                            py-1.5
                             text-left
                             font-body
-                            text-xs
+                            text-[9px]
                             font-bold
                             uppercase
                             transition
@@ -2480,15 +2745,14 @@ const Navbar = ({ showHomeContent = true }) => {
                       );
                     }
                   )}
-                  {!isHomePage && <div className="col-span-2">{radioControl}</div>}
                   <div className="col-span-2">
-                    <AppDownloadButton className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-500 bg-red-600 px-3 py-3 text-xs font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
+                    <AppDownloadButton className="rubavu-mobile-item flex w-full items-center justify-center gap-2 rounded-lg border border-red-500 bg-red-600 px-3 py-2.5 text-[11px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
                   </div>
                 </div>
               </div>
 
-              <div className="border-t border-slate-800 pt-4">
-                <p className="mb-3 font-body text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
+              <div className="border-t border-slate-800 pt-3">
+                <p className="mb-2 font-body text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
                   {language === "rw" ? "Dukurikire kuri" : t("followUs")}
                 </p>
 

@@ -6,6 +6,7 @@ export const AMAKURU_DEPARTMENTS = [
   { name: "Mu Karere", slug: "mu-karere" },
   { name: "Mu Mahanga", slug: "mu-mahanga" },
   { name: "Ubuvumbuzi", slug: "ubuvumbuzi" },
+  { name: "Uburezi", slug: "uburezi" },
 ];
 
 export const isAmakuruCategory = (category) =>

@@ -21,7 +21,6 @@ import WebsiteChat from "../components/WebsiteChat/WebsiteChat";
 import { NotificationsProvider } from "../context/NotificationsContext";
 
 const Home = lazy(() => import("../pages/Home"));
-const RadioPage = lazy(() => import("../pages/RadioPage"));
 const PostDetails = lazy(() => import("../pages/PostDetails"));
 const Media = lazy(() => import("../pages/Media"));
 const NotFound = lazy(() => import("../pages/NotFound"));
@@ -57,7 +56,6 @@ const Overview = lazy(() => import("../pages/admin/Overview"));
 const Employees = lazy(() => import("../pages/admin/Employees"));
 const ChiefEditors = lazy(() => import("../pages/admin/ChiefEditors"));
 const Advertisements = lazy(() => import("../pages/admin/Advertisements"));
-const RadioManagement = lazy(() => import("../pages/admin/RadioManagement"));
 const Reports = lazy(() => import("../pages/admin/Reports"));
 const Performance = lazy(() => import("../pages/admin/Performance"));
 const Accounts = lazy(() => import("../pages/admin/Accounts"));
@@ -219,7 +217,6 @@ function AppRoutes() {
                     <Route path="/amakuru" element={<PublicLayout showHomeContent={false}><Home /></PublicLayout>} />
                     <Route path="/amakuru/:departmentSlug" element={<PublicLayout showHomeContent={false}><Home /></PublicLayout>} />
                     <Route path="/media" element={<PublicLayout showHomeContent={false}><Media /></PublicLayout>} />
-                    <Route path="/radio" element={<PublicLayout showHomeContent={false}><RadioPage /></PublicLayout>} />
                     <Route path="/post/:id/*" element={<PublicLayout showHomeContent={false}><PostDetails /></PublicLayout>} />
 
                     <Route path="/about" element={<PublicLayout showHomeContent={false}><About /></PublicLayout>} />
@@ -249,7 +246,6 @@ function AppRoutes() {
                     <Route path="/admin/reports" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Reports /></ProtectedRoute>} />
                     <Route path="/admin/performance" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Performance /></ProtectedRoute>} />
                     <Route path="/admin/accounts" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Accounts /></ProtectedRoute>} />
-                    <Route path="/admin/radio" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><RadioManagement /></ProtectedRoute>} />
 
                     <Route path="/chief/login" element={<PublicOnlyRoute role="chief_editor" redirectTo="/chief-editor/dashboard"><ChiefLogin /></PublicOnlyRoute>} />
                     <Route path="/chief" element={<Navigate to="/chief-editor/dashboard" replace />} />

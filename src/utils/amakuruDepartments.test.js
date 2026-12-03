@@ -16,7 +16,7 @@ const samplePosts = [
 test("Byose keeps every Amakuru post, including legacy posts without a department", () => {
   const posts = filterAmakuruPosts(samplePosts, { category: "Amakuru" });
 
-  expect(posts).toHaveLength(8);
+  expect(posts).toHaveLength(9);
   expect(posts.some((post) => post.title === "Old Amakuru post")).toBe(true);
   expect(posts.some((post) => post.category === "Ubukungu")).toBe(false);
 });
