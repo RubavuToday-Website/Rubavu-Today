@@ -270,15 +270,6 @@ export default function PostDetails() {
 
         let postData = null;
 
-        getPosts()
-          .then((list) => {
-            if (cancelled) return;
-            const posts = Array.isArray(list) ? list : [];
-            setOriginalAllPosts(posts);
-            setAllPosts(posts);
-          })
-          .catch(() => { });
-
         if (numericId) {
           postData = await getPostById(numericId);
           if (cancelled) return;
@@ -320,6 +311,19 @@ export default function PostDetails() {
           top: 0,
           behavior: "smooth",
         });
+
+        /* Related / more-stories rails need the archive, but the article
+           itself must render first. Loading the full archive here (instead
+           of racing the article request) keeps opening a post fast even on
+           a cold visit, while the rails fill in a moment later. */
+        getPosts()
+          .then((list) => {
+            if (cancelled) return;
+            const posts = Array.isArray(list) ? list : [];
+            setOriginalAllPosts(posts);
+            setAllPosts(posts);
+          })
+          .catch(() => { });
 
         const postId = postData.id ?? postData._id;
 

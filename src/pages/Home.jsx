@@ -33,6 +33,7 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [visibleCount, setVisibleCount] = useState(16);
+  const [archiveVisibleCount, setArchiveVisibleCount] = useState(12);
   const [postGridColumns, setPostGridColumns] = useState(4);
   const [mediaSlideIndex, setMediaSlideIndex] = useState(0);
   const [mediaSearch, setMediaSearch] = useState("");
@@ -121,6 +122,7 @@ const Home = () => {
 
     setQuery(nextQuery);
     setVisibleCount(16);
+    setArchiveVisibleCount(12);
   }, [location.search, location.pathname]);
 
   const filteredPosts = useMemo(() => {
@@ -214,7 +216,12 @@ const Home = () => {
       + Math.ceil(Math.max(0, visibleCount - featuredStories.length) / postGridColumns) * postGridColumns
   );
   const visiblePosts = displayPosts.slice(0, visiblePostCount);
-  const archiveStories = displayPosts.slice(visiblePostCount);
+  const allArchiveStories = displayPosts.slice(visiblePostCount);
+  /* Render the archive in bounded chunks. Painting every remaining post at
+     once (often hundreds of cards + images) was the biggest render cost on
+     the home page. "Load more" reveals the rest on demand. */
+  const archiveStories = allArchiveStories.slice(0, archiveVisibleCount);
+  const hasMoreArchive = allArchiveStories.length > archiveStories.length;
   const gridPosts = visiblePosts.slice(featuredStories.length);
   const hasMore = sortedPosts.length > visiblePostCount;
 
@@ -313,7 +320,8 @@ const Home = () => {
                 alt={leadStory.title || ""}
                 widths={RESOLUTION_WIDTHS.HERO}
                 sizes="(max-width: 1024px) 100vw, 58vw"
-                loading="lazy"
+                loading="eager"
+                priority
                 decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
@@ -756,6 +764,19 @@ const Home = () => {
                           </Link>
                         ))}
                       </div>
+                      {hasMoreArchive && (
+                        <div className="mt-4 flex items-center justify-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setArchiveVisibleCount((count) => count + 12)
+                            }
+                            className="rounded-full border border-slate-600 bg-slate-900 px-4 py-1.5 font-body text-[10px] font-bold uppercase tracking-[0.12em] text-slate-200 transition hover:border-red-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-red-400"
+                          >
+                            {language === "rw" ? "Reba izindi nkuru" : "Show more stories"}
+                          </button>
+                        </div>
+                      )}
                     </section>
                   )}
 

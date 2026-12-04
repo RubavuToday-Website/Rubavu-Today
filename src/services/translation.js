@@ -1,6 +1,8 @@
 import { API_ROOT } from "./api";
 
 const ENDPOINT = `${API_ROOT}/api/translate`;
+const GOOGLE_ENDPOINT = "https://translate.googleapis.com/translate_a/single";
+const MYMEMORY_ENDPOINT = "https://api.mymemory.translated.net/get";
 const STORAGE_PREFIX = "rubavu_tr_v1_";
 const CHUNK_SIZE = 25;
 const memory = new Map();
@@ -59,7 +61,13 @@ const placeholdersPreserved = (original, translated) => {
   return expected.every((token) => produced.includes(token));
 };
 
-const requestTranslation = async (texts, target, source) => {
+const normalize = (values, originals) =>
+  originals.map((text, index) => {
+    const value = values[index];
+    return typeof value === "string" && value.trim() ? value : text;
+  });
+
+const requestBackendTranslation = async (texts, target, source) => {
   const response = await fetch(ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -72,11 +80,102 @@ const requestTranslation = async (texts, target, source) => {
 
   const data = await response.json();
   const list = Array.isArray(data?.translations) ? data.translations : [];
+  return normalize(list, texts);
+};
+
+const requestGoogleTranslation = async (texts, target, source) => {
+  const params = new URLSearchParams({
+    client: "gtx",
+    sl: source,
+    tl: target,
+    dt: "t",
+  });
+  texts.forEach((text) => params.append("q", text));
+
+  const response = await fetch(`${GOOGLE_ENDPOINT}?${params.toString()}`);
+  if (!response.ok) throw new Error(`google_${response.status}`);
+
+  const data = await response.json();
+  if (!Array.isArray(data)) throw new Error("google_bad_response");
 
   return texts.map((text, index) => {
-    const value = list[index];
-    return typeof value === "string" && value.trim() ? value : text;
+    const segments = data[index];
+    if (!Array.isArray(segments)) return text;
+    const translated = segments.map((segment) => segment?.[0] || "").join("");
+    return translated.trim() ? translated : text;
   });
+};
+
+const requestMyMemoryTranslation = async (texts, target, source) => {
+  const results = new Array(texts.length).fill(null);
+  const chunks = [];
+  let current = [];
+  let length = 0;
+
+  texts.forEach((text, index) => {
+    if (
+      current.length &&
+      (length + text.length > 800 || current.length >= 20 || text.includes("|"))
+    ) {
+      chunks.push(current);
+      current = [];
+      length = 0;
+    }
+    current.push({ index, text });
+    length += text.length + 1;
+  });
+  if (current.length) chunks.push(current);
+
+  for (const chunk of chunks) {
+    const safe = chunk.every((item) => !item.text.includes("|"));
+    if (!safe) {
+      chunk.forEach((item) => {
+        results[item.index] = item.text;
+      });
+      continue;
+    }
+
+    try {
+      const params = new URLSearchParams({
+        q: chunk.map((item) => item.text).join("|"),
+        langpair: `${source}|${target}`,
+      });
+      const response = await fetch(`${MYMEMORY_ENDPOINT}?${params.toString()}`);
+      if (!response.ok) throw new Error(`mymemory_${response.status}`);
+
+      const data = await response.json();
+      if (Number(data?.responseStatus) !== 200) throw new Error("mymemory_bad_response");
+
+      const translated = String(data?.responseData?.translatedText || "").split("|");
+      if (translated.length !== chunk.length) throw new Error("mymemory_count_mismatch");
+
+      chunk.forEach((item, position) => {
+        results[item.index] = translated[position] || item.text;
+      });
+    } catch {
+      chunk.forEach((item) => {
+        results[item.index] = item.text;
+      });
+    }
+  }
+
+  return normalize(results, texts);
+};
+
+const requestTranslation = async (texts, target, source) => {
+  try {
+    return await requestBackendTranslation(texts, target, source);
+  } catch {
+    try {
+      return await requestGoogleTranslation(texts, target, source);
+    } catch {
+      try {
+        return await requestMyMemoryTranslation(texts, target, source);
+      } catch {
+        return texts;
+      }
+    }
+  }
 };
 
 export const translateText = async (text, target, source = "rw") => {

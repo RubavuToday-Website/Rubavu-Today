@@ -460,7 +460,7 @@ const AdCarousel = ({ ads = [] }) => {
   );
 };
 
-const SocialLinks = ({ compact = false }) => {
+const SocialLinks = ({ compact = false, tiny = false }) => {
   const socials = [
     {
       name: "Instagram",
@@ -518,9 +518,9 @@ const SocialLinks = ({ compact = false }) => {
 
   return (
     <div
-      className={`flex items-center [&_svg]:h-4 [&_svg]:w-4 ${compact
-        ? "gap-2"
-        : "gap-2 sm:gap-3"
+      className={`flex items-center ${tiny
+        ? "gap-2 sm:gap-2.5 [&_svg]:h-3 [&_svg]:w-3"
+        : `[&_svg]:h-4 [&_svg]:w-4 ${compact ? "gap-2" : "gap-2 sm:gap-3"}`
         }`}
     >
       {socials.map((social) => (
@@ -530,7 +530,9 @@ const SocialLinks = ({ compact = false }) => {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={social.name}
-          className={`
+          className={tiny
+            ? `flex h-5 w-5 items-center justify-center rounded-full ${social.color} opacity-90 transition hover:bg-white/10 hover:opacity-100 hover:scale-110`
+            : `
             flex
             h-9
             w-9
@@ -1011,9 +1013,6 @@ const TrendingWidget = ({ posts = [], postRefs }) => {
               </h2>
             </div>
           </div>
-          <span className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-body text-[9px] font-bold uppercase tracking-wider text-slate-300">
-            Top 5
-          </span>
         </div>
       </div>
 
@@ -2362,6 +2361,8 @@ const Navbar = ({ showHomeContent = true }) => {
           </span>
 
           <div className="ml-2 flex shrink-0 items-center gap-2">
+            <SocialLinks tiny />
+
             <WeatherBadge />
 
             <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-yellow-400">
@@ -2506,12 +2507,6 @@ const Navbar = ({ showHomeContent = true }) => {
               Rubavu Today
             </span>
           </button>
-
-
-
-          <div className="absolute right-3 hidden flex-col items-end gap-3 sm:static sm:right-auto sm:flex sm:justify-self-end">
-            <SocialLinks />
-          </div>
 
 
 
@@ -2749,14 +2744,6 @@ const Navbar = ({ showHomeContent = true }) => {
                     <AppDownloadButton className="rubavu-mobile-item flex w-full items-center justify-center gap-2 rounded-lg border border-red-500 bg-red-600 px-3 py-2.5 text-[11px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
                   </div>
                 </div>
-              </div>
-
-              <div className="border-t border-slate-800 pt-3">
-                <p className="mb-2 font-body text-[9px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                  {language === "rw" ? "Dukurikire kuri" : t("followUs")}
-                </p>
-
-                <SocialLinks compact />
               </div>
             </div>
           )}

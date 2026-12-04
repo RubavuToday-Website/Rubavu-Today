@@ -17,8 +17,9 @@ import { logout, getStoredUser } from "../services/api";
 import { getUserRole, isAuthenticated } from "../utils/auth";
 import { useAuth } from "../context/AuthContext";
 import LoadingScreen from "../components/common/LoadingScreen";
-import WebsiteChat from "../components/WebsiteChat/WebsiteChat";
 import { NotificationsProvider } from "../context/NotificationsContext";
+
+const WebsiteChat = lazy(() => import("../components/WebsiteChat/WebsiteChat"));
 
 const Home = lazy(() => import("../pages/Home"));
 const PostDetails = lazy(() => import("../pages/PostDetails"));
@@ -65,7 +66,9 @@ const PublicLayout = ({ children, showHomeContent = true }) => (
         <Navbar showHomeContent={showHomeContent} />
         {children}
         <Footer />
-        <WebsiteChat />
+        <Suspense fallback={null}>
+            <WebsiteChat />
+        </Suspense>
     </div>
 );
 

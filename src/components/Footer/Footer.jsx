@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Mail, MapPin, Phone } from "lucide-react";
 import logo from "../../Rubavu.jpeg";
 import { DEPARTMENTS } from "../Navbar/Navbar";
 import { getPosts } from "../../services/api";
+import { useLanguage, translateCategory } from "../../context/LanguageContext";
+import { useTranslatedPosts } from "../../hooks/useTranslatedPosts";
 import OptimizedImage from "../common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
 import { getArticleUrl } from "../../utils/slug";
@@ -13,14 +15,6 @@ const WHATSAPP_URL = "https://wa.me/250788945200";
 const WHATSAPP_DISPLAY = "+250 788 945 200";
 
 const EMAIL_ADDRESS = "rubavutoday@gmail.com";
-
-const DEPT_NAMES_EN = {
-  Amakuru: "News",
-  Ubukungu: "Economy",
-  Imikino: "Sports",
-  Imyidagaduro: "Entertainment",
-  Uburezi: "Education",
-};
 
 const OFFICE_LOCATION = "Rubavu, Rwanda";
 
@@ -90,6 +84,7 @@ const FooterLink = ({ to, children }) => (
 );
 
 const Footer = () => {
+  const { language, t } = useLanguage();
   const [mediaPosts, setMediaPosts] = useState([]);
   const [latestPosts, setLatestPosts] = useState([]);
   const [mediaLoadError, setMediaLoadError] = useState("");
@@ -121,6 +116,9 @@ const Footer = () => {
     };
   }, []);
 
+  const translatedLatestPosts = useTranslatedPosts(latestPosts);
+  const translatedMediaPosts = useTranslatedPosts(mediaPosts);
+
   const scrollMedia = (direction) => {
     const strip = mediaStripRef.current;
     if (!strip) return;
@@ -131,26 +129,26 @@ const Footer = () => {
   };
 
   const quickLinks = [
-    { label: "Home", to: "/" },
-    { label: "About Us", to: "/about" },
-    { label: "Contact Us", to: "/contact" },
-    { label: "Advertise With Us", to: "/contact" },
-    { label: "Privacy Policy", to: "/privacy-policy" },
-    { label: "Terms", to: "/terms" },
+    { label: "Home", translationKey: "home", to: "/" },
+    { label: "About Us", translationKey: "aboutUs", to: "/about" },
+    { label: "Contact Us", translationKey: "contactUs", to: "/contact" },
+    { label: "Advertise With Us", translationKey: "advertiseWithUs", to: "/contact" },
+    { label: "Privacy Policy", translationKey: "privacyPolicy", to: "/privacy-policy" },
+    { label: "Terms", translationKey: "termsConditions", to: "/terms" },
   ];
 
   return (
     <footer className="bg-slate-950 text-slate-300">
       {latestPosts.length > 0 && (
         <section
-          aria-label="Amakuru mashya"
+          aria-label={language === "rw" ? "Amakuru mashya" : t("latestNews")}
           className="overflow-hidden border-b border-slate-800 bg-slate-900/80"
         >
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-3 sm:px-8 lg:px-16">
             <div className="flex shrink-0 items-center gap-2">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500" />
               <h2 className="font-post-title text-[10px] font-black uppercase tracking-wider text-white">
-                Amakuru mashya
+                {language === "rw" ? "Amakuru mashya" : t("latestNews")}
               </h2>
             </div>
             <div className="latest-stories-marquee min-w-0 flex-1">
@@ -161,7 +159,7 @@ const Footer = () => {
                     className="latest-stories-marquee__group"
                     aria-hidden={isDuplicate || undefined}
                   >
-                    {latestPosts.map((post, index) => (
+                    {translatedLatestPosts.map((post, index) => (
                       <Link
                         key={`${post.id || post._id || post.title}-${index}`}
                         to={getArticleUrl(post)}
@@ -209,9 +207,9 @@ const Footer = () => {
             </Link>
 
             <p className="mt-1.5 max-w-md text-[10px] leading-snug text-slate-400">
-              Rubavu Today is a modern digital news platform delivering trusted
-              news, stories, entertainment, sports, business and community
-              updates from Rubavu and beyond.
+              {language === "rw"
+                ? "Rubavu Today ni urubuga rwa kijyambere rw'amakuru rutanga amakuru yizewe, inkuru, ibyidagaduro, imikino, ubucuruzi n'amakuru y'umuryango bivuye i Rubavu n'ahandi hose."
+                : t("footerDescription")}
             </p>
 
             <div className="mt-2 flex items-center gap-1.5">
@@ -232,7 +230,7 @@ const Footer = () => {
 
           {/* NEWS CATEGORIES */}
           <div className="lg:col-span-2">
-            <FooterHeading>News Categories</FooterHeading>
+            <FooterHeading>{t("newsCategories")}</FooterHeading>
 
             <ul className="mt-1.5 space-y-0">
               {DEPARTMENTS.map((department) => (
@@ -240,7 +238,9 @@ const Footer = () => {
                   key={department.name}
                   to={`/?category=${encodeURIComponent(department.name)}`}
                 >
-                  {DEPT_NAMES_EN[department.name] || department.name}
+                  {language === "rw"
+                    ? department.name
+                    : translateCategory(department.name, language)}
                 </FooterLink>
               ))}
             </ul>
@@ -248,12 +248,12 @@ const Footer = () => {
 
           {/* QUICK LINKS */}
           <div className="lg:col-span-2">
-            <FooterHeading>Quick Links</FooterHeading>
+            <FooterHeading>{t("quickLinks")}</FooterHeading>
 
             <ul className="mt-1.5 space-y-0">
               {quickLinks.map((link) => (
                 <FooterLink key={link.label} to={link.to}>
-                  {link.label}
+                  {link.translationKey ? t(link.translationKey) : link.label}
                 </FooterLink>
               ))}
             </ul>
@@ -261,7 +261,7 @@ const Footer = () => {
 
           {/* CONTACT */}
           <div className="lg:col-span-2">
-            <FooterHeading>Contact</FooterHeading>
+            <FooterHeading>{t("footerContact")}</FooterHeading>
 
             <ul className="mt-1.5 space-y-1 text-[10px]">
               <li>
@@ -276,7 +276,7 @@ const Footer = () => {
                   </span>
                   <span>
                     <span className="block text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                      Phone / WhatsApp
+                      {t("phoneWhatsapp")}
                     </span>
                     <span className="font-semibold text-slate-300 group-hover:text-white">
                       {WHATSAPP_DISPLAY}
@@ -291,7 +291,7 @@ const Footer = () => {
                 </span>
                 <span>
                   <span className="block text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                    Our location
+                    {t("ourLocation")}
                   </span>
                   <span className="font-semibold text-slate-300">{OFFICE_LOCATION}</span>
                 </span>
@@ -307,7 +307,7 @@ const Footer = () => {
                   </span>
                   <span>
                     <span className="block text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                      Email
+                      {t("email")}
                     </span>
                     <span className="font-semibold text-slate-300 group-hover:text-white">
                       {EMAIL_ADDRESS}
@@ -321,14 +321,14 @@ const Footer = () => {
               to="/contact"
               className="mt-2 inline-flex items-center gap-1 rounded-md bg-red-600 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
             >
-              Contact Us →
+              {t("contactUs")} →
             </Link>
           </div>
 
           {/* RECENT PHOTOS AND VIDEOS */}
           <div className="lg:col-span-3">
             <div className="flex items-center justify-between gap-2">
-              <FooterHeading>Photos &amp; Videos</FooterHeading>
+              <FooterHeading>{t("photosVideos")}</FooterHeading>
               {mediaPosts.length > 3 && (
                 <div className="flex shrink-0 items-center gap-1">
                   <button
@@ -358,7 +358,7 @@ const Footer = () => {
                 className="mt-2 flex snap-x snap-mandatory gap-1 overflow-x-auto scroll-smooth"
                 style={{ scrollbarWidth: "none" }}
               >
-                {mediaPosts.map((post) => (
+                {translatedMediaPosts.map((post) => (
                   <Link
                     key={post.id || post._id || post.title}
                     to={getArticleUrl(post)}
@@ -385,13 +385,13 @@ const Footer = () => {
                 ))}
               </div>
             ) : (
-              <p className="mt-2 text-[9px] text-slate-500">Recent media will appear here.</p>
+              <p className="mt-2 text-[9px] text-slate-500">{t("noMedia")}</p>
             )}
             <Link
               to="/media"
               className="mt-1.5 inline-block font-body text-[8px] font-bold uppercase tracking-wide text-slate-400 transition hover:text-white"
             >
-              View all media →
+              {t("viewAllMedia")}
             </Link>
           </div>
         </div>
@@ -401,7 +401,7 @@ const Footer = () => {
       <div className="border-t border-slate-800">
         <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-5 py-2 text-[9px] text-slate-500 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-16">
           <p>
-            © 2026 Rubavu Today. <span className="text-slate-400">All rights reserved.</span>
+            © 2026 Rubavu Today. <span className="text-slate-400">{t("footerRights")}</span>
           </p>
         </div>
       </div>

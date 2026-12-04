@@ -24,18 +24,22 @@ export const useTranslatedPosts = (posts) => {
 
     let cancelled = false;
     const titles = snapshot.map((post) => post.title || "");
-    const summaries = snapshot.map(
-      (post) => post.summary || post.description || ""
-    );
+    const summaries = snapshot.map((post) => post.summary || "");
+    const descriptions = snapshot.map((post) => post.description || "");
 
-    Promise.all([translateMany(titles), translateMany(summaries)])
-      .then(([translatedTitles, translatedSummaries]) => {
+    Promise.all([
+      translateMany(titles),
+      translateMany(summaries),
+      translateMany(descriptions),
+    ])
+      .then(([translatedTitles, translatedSummaries, translatedDescriptions]) => {
         if (cancelled) return;
         const next = {};
         snapshot.forEach((post, index) => {
           next[postKeyOf(post)] = {
             title: translatedTitles[index],
             summary: translatedSummaries[index],
+            description: translatedDescriptions[index],
           };
         });
         setTranslations(next);
@@ -58,6 +62,7 @@ export const useTranslatedPosts = (posts) => {
         ...post,
         title: translated.title || post.title,
         summary: translated.summary || post.summary,
+        description: translated.description || post.description,
       };
     });
   }, [list, translations, language]);

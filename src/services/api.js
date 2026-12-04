@@ -645,12 +645,15 @@ export const getPosts = async () => {
   return postsInFlightPromise;
 };
 
-const fetchPostPages = async (filters = {}) => {
-  const posts = [];
-  let page = 1;
-  let pageCount = 1;
+/* Pages are fetched in parallel. The old implementation downloaded the
+   archive one page at a time (page 1 -> 2 -> 3 ...), so a 850-post archive
+   needed 9 serial round trips before anything could render. Now page 1 tells
+   us the page count and the remaining pages load concurrently, cutting the
+   wall-clock time to roughly a single round trip. Order is preserved. */
+const MAX_POST_PAGES = 30;
 
-  while (true) {
+const fetchPostPages = async (filters = {}) => {
+  const fetchPage = async (page) => {
     const params = new URLSearchParams({
       ...filters,
       page: String(page),
@@ -663,24 +666,29 @@ const fetchPostPages = async (filters = {}) => {
       throw new Error("Unable to load posts from the server.");
     }
 
-    const data = await response.json();
+    return response.json();
+  };
 
-    if (Array.isArray(data)) {
-      posts.push(...data);
-      break;
+  const first = await fetchPage(1);
+
+  /* Legacy array shape: everything arrived in one response. */
+  if (Array.isArray(first)) {
+    return first;
+  }
+
+  const posts = Array.isArray(first?.posts) ? [...first.posts] : [];
+  const pageCount = Math.min(Number(first?.pageCount) || 1, MAX_POST_PAGES);
+
+  if (pageCount > 1) {
+    const remaining = await Promise.all(
+      Array.from({ length: pageCount - 1 }, (_, index) => fetchPage(index + 2))
+    );
+
+    for (const data of remaining) {
+      if (Array.isArray(data?.posts)) {
+        posts.push(...data.posts);
+      }
     }
-
-    if (Array.isArray(data?.posts)) {
-      posts.push(...data.posts);
-    }
-
-    pageCount = Number(data?.pageCount) || 0;
-
-    if (page >= pageCount || page >= 30) {
-      break;
-    }
-
-    page += 1;
   }
 
   return posts;
