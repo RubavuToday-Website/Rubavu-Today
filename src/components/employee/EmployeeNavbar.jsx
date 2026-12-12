@@ -5,6 +5,7 @@ import {
   ChevronDown,
   LogOut,
   Menu,
+  PenSquare,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -80,6 +81,14 @@ export default function EmployeeNavbar({ onOpenSidebar, onLogout }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <Link
+            to="/employee/create"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200"
+          >
+            <PenSquare className="h-4 w-4" />
+            <span className="hidden sm:inline">Kora Inkuru</span>
+          </Link>
+
           <Link
             to="/employee/notifications"
             className="relative rounded-xl p-2 text-slate-500 transition hover:bg-slate-100"

@@ -33,9 +33,15 @@ function Sidebar({ navigationSections, roleLabel, collapsed: controlledCollapsed
   const userInitial = userName.charAt(0).toUpperCase();
   const userRole = user?.role || "employee";
 
+  const normalizedRole = String(userRole || "").toLowerCase();
+  const normalizedRoleLabel = String(roleLabel || "").toLowerCase();
+
   const profilePath =
-    userRole === "admin" ? "/admin/profile" :
-      userRole === "chief_editor" ? "/chief-editor/profile" :
+    normalizedRole === "admin" ? "/admin/profile" :
+      normalizedRole === "chief_editor" ||
+      normalizedRole.includes("chief") ||
+      normalizedRoleLabel.includes("umwanditsi mukuru") ||
+      normalizedRoleLabel.includes("chief") ? "/chief-editor/profile" :
         "/employee/profile";
 
   const sidebarWidth = collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED;

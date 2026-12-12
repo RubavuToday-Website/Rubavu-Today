@@ -9,6 +9,7 @@ import {
   Trash2,
   ImagePlus,
   X,
+  Video,
 } from "lucide-react";
 import {
   validateImageFile,
@@ -16,16 +17,28 @@ import {
   MAX_IMAGE_SIZE_BYTES,
 } from "./ImageUploader";
 import ArticlePreview from "./ArticlePreview";
+import RichTextEditor from "./RichTextEditor";
+import RichTextListEditor from "./RichTextListEditor";
+import EmbedMediaDialog from "./EmbedMediaDialog";
 import LinkifiedMessage from "../common/LinkifiedMessage";
 import {
   AMAKURU_DEPARTMENTS,
   isAmakuruCategory,
 } from "../../utils/amakuruDepartments";
 import { extractYouTubeVideoId, getYouTubeThumbnail } from "../../utils/youtube";
+import { buildYouTubeEmbedUrl, parseEmbedInput } from "../../utils/youtube";
+import { getYouTubeEmbedUrl } from "../../utils/video";
+import {
+  normalizeRuns,
+  runsToPlainText,
+  sectionsToPlainText,
+} from "../../utils/richText";
 
 let itemIdCounter = 0;
 const nextId = () => `item-${Date.now()}-${itemIdCounter++}`;
 const nextImgId = () => `img-${Date.now()}-${itemIdCounter++}`;
+
+const HEADING_LEVELS = [2, 3, 4];
 
 const parseYoutubeUrls = (initial) => {
   const raw = initial?.youtube_urls ?? initial?.youtubeUrls;
@@ -47,9 +60,9 @@ const parseYoutubeUrls = (initial) => {
     .map((value) => String(value || "").trim())
     .filter(Boolean);
 
-  const unique = Array.from(new Set(combined)).slice(0, 2);
+  const unique = Array.from(new Set(combined)).slice(0, 5);
 
-  return [unique[0] || "", unique[1] || ""];
+  return unique.length > 0 ? unique : [""];
 };
 
 export const ARTICLE_TITLE_MAX_LENGTH = 119;
@@ -63,7 +76,90 @@ const IMAGE_SIZE_MESSAGE = `Buri foto ntiburenze ${IMAGE_SIZE_KB} KB.`;
 const INVALID_YOUTUBE_MESSAGE =
   "Umurongo wa YouTube ntiyemewe. Koresha umurongo wa YouTube nyirizina (urugero: https://www.youtube.com/watch?v=...).";
 
-const MAX_YOUTUBE_LINKS = 2;
+const MAX_YOUTUBE_LINKS = 5;
+
+const sectionHasContent = (section) => {
+  if (!section) return false;
+
+  if (["paragraph", "heading", "quote"].includes(section.type)) {
+    return Boolean(
+      (runsToPlainText(section.runs) || String(section.text || "")).trim()
+    );
+  }
+
+  if (section.type === "list") {
+    return (Array.isArray(section.items) ? section.items : []).some((item) =>
+      Boolean(
+        (runsToPlainText(item?.runs) || String(item?.text || "")).trim()
+      )
+    );
+  }
+
+  if (section.type === "image") {
+    return Boolean(section.file || String(section.url || "").trim());
+  }
+
+  if (section.type === "video") {
+    return Boolean(
+      String(section.url || "").trim() || String(section.videoId || "").trim()
+    );
+  }
+
+  if (section.type === "divider") {
+    return true;
+  }
+
+  return false;
+};
+
+const createSection = (type, overrides = {}) => {
+  const base = { type, id: nextId(), ...overrides };
+
+  if (type === "paragraph" || type === "quote") {
+    return { id: base.id, type, runs: [], text: "", ...overrides };
+  }
+
+  if (type === "heading") {
+    return {
+      id: base.id,
+      type,
+      level: HEADING_LEVELS.includes(Number(overrides.level))
+        ? Number(overrides.level)
+        : 2,
+      runs: [],
+      text: "",
+      ...overrides,
+    };
+  }
+
+  if (type === "list") {
+    return {
+      id: base.id,
+      type,
+      ordered: Boolean(overrides.ordered),
+      items: [{ id: nextId(), runs: [], text: "" }],
+      ...overrides,
+    };
+  }
+
+  if (type === "video") {
+    return {
+      id: base.id,
+      type,
+      url: "",
+      videoId: "",
+      provider: "youtube",
+      caption: "",
+      ...overrides,
+    };
+  }
+
+  if (type === "divider") {
+    return { id: base.id, type };
+  }
+
+  return base;
+};
 
 const parseInitial = (initial) => {
   let blocks = [];
@@ -75,28 +171,100 @@ const parseInitial = (initial) => {
     blocks = [];
   }
 
-  const sections = blocks.map((block) => {
-    if (block.type === "paragraph") {
-      return { type: "paragraph", id: nextId(), text: block.text || "" };
-    }
-    if (block.type === "image") {
-      return {
-        type: "image",
-        id: nextId(),
-        imgId: nextImgId(),
-        url: block.url || "",
-        position: block.position || "center",
-        caption: block.caption || "",
-        file: null,
-        error: "",
-      };
-    }
-    return null;
-  });
+  const sections = blocks
+    .map((block) => {
+      if (!block || typeof block !== "object") return null;
 
-  const filtered = sections.filter(Boolean);
+      if (block.type === "paragraph") {
+        return {
+          type: "paragraph",
+          id: nextId(),
+          runs: normalizeRuns(block.runs),
+          text: String(block.text || ""),
+        };
+      }
 
-  if (filtered.length === 0) {
+      if (block.type === "heading") {
+        const level = Number(block.level);
+        return {
+          type: "heading",
+          id: nextId(),
+          level: HEADING_LEVELS.includes(level) ? level : 2,
+          runs: normalizeRuns(block.runs),
+          text: String(block.text || ""),
+        };
+      }
+
+      if (block.type === "quote") {
+        return {
+          type: "quote",
+          id: nextId(),
+          runs: normalizeRuns(block.runs),
+          text: String(block.text || ""),
+        };
+      }
+
+      if (block.type === "list") {
+        const items = (Array.isArray(block.items) ? block.items : [])
+          .map((item) => ({
+            id: nextId(),
+            runs: normalizeRuns(item?.runs),
+            text: String(item?.text || ""),
+          }))
+          .filter(
+            (item) => item.runs.length > 0 || String(item.text || "").trim()
+          );
+
+        return {
+          type: "list",
+          id: nextId(),
+          ordered: Boolean(block.ordered),
+          items:
+            items.length > 0
+              ? items
+              : [{ id: nextId(), runs: [], text: "" }],
+        };
+      }
+
+      if (block.type === "image") {
+        return {
+          type: "image",
+          id: nextId(),
+          imgId: nextImgId(),
+          url: block.url || "",
+          position: block.position || "center",
+          caption: block.caption || "",
+          file: null,
+          error: "",
+        };
+      }
+
+      if (block.type === "video") {
+        const parsed = parseEmbedInput(block.url || block.videoId || "");
+        const videoId =
+          block.videoId && /^[a-zA-Z0-9_-]{11}$/.test(String(block.videoId))
+            ? String(block.videoId)
+            : parsed?.videoId || "";
+        return {
+          type: "video",
+          id: nextId(),
+          url: String(block.url || parsed?.url || ""),
+          videoId,
+          provider:
+            block.provider || parsed?.provider || (videoId ? "youtube" : "file"),
+          caption: String(block.caption || ""),
+        };
+      }
+
+      if (block.type === "divider") {
+        return { type: "divider", id: nextId() };
+      }
+
+      return null;
+    })
+    .filter(Boolean);
+
+  if (sections.length === 0) {
     const rawDescription = String(initial?.description || "")
       .split(/\n{2,}/)
       .map((part) => part.replace(/\s+/g, " ").trim())
@@ -105,20 +273,33 @@ const parseInitial = (initial) => {
     return rawDescription.map((text) => ({
       type: "paragraph",
       id: nextId(),
+      runs: [],
       text,
     }));
   }
 
-  return filtered;
+  return sections;
 };
 
 const previewUrl = (section) =>
-  section.file
-    ? URL.createObjectURL(section.file)
-    : section.url || "";
+  section.file ? URL.createObjectURL(section.file) : section.url || "";
 
 const headerImageUrl = (header) =>
   header?.file ? URL.createObjectURL(header.file) : header?.url || "";
+
+const videoEmbedUrl = (section) => {
+  if (section.provider === "youtube" && section.videoId) {
+    return buildYouTubeEmbedUrl(section.videoId);
+  }
+  return getYouTubeEmbedUrl(section.url);
+};
+
+const INSERT_OPTIONS = [
+  { type: "heading", label: "Umutwe H2", level: 2 },
+  { type: "heading", label: "Umutwe H3", level: 3 },
+  { type: "heading", label: "Umutwe H4", level: 4 },
+  { type: "quote", label: "Amagambo y'ingenzi" },
+];
 
 const ArticleEditor = ({
   initial = null,
@@ -126,8 +307,8 @@ const ArticleEditor = ({
   authorText = "",
   submitLabel = "Publish",
   saving = false,
-  onSubmit = () => { },
-  onCancel = () => { },
+  onSubmit = () => {},
+  onCancel = () => {},
   extraFields = null,
   draftLabel = null,
   onDraft = null,
@@ -153,6 +334,13 @@ const ArticleEditor = ({
   );
   const [formError, setFormError] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [focusSectionId, setFocusSectionId] = useState(null);
+  const [embedState, setEmbedState] = useState({
+    open: false,
+    afterId: null,
+    editingId: null,
+    initialValue: "",
+  });
 
   const imageSectionCount = sections.filter((section) => section.type === "image").length;
   const totalImageCount = (headerImage ? 1 : 0) + imageSectionCount;
@@ -222,10 +410,7 @@ const ArticleEditor = ({
     (value) => String(value || "").trim() && !extractYouTubeVideoId(value)
   );
 
-  const paragraphText = sections
-    .filter((s) => s.type === "paragraph" && s.text && s.text.trim())
-    .map((s) => s.text.trim())
-    .join(" ");
+  const paragraphText = sectionsToPlainText(sections);
 
   const updateSection = (id, patch) => {
     markDirty();
@@ -236,20 +421,32 @@ const ArticleEditor = ({
     );
   };
 
-  const addParagraph = (afterId) => {
+  const insertSection = (section, afterId) => {
     markDirty();
-    const newSection = { type: "paragraph", id: nextId(), text: "" };
     setSections((previous) => {
-      const index = previous.findIndex((s) => s.id === afterId);
+      const index = previous.findIndex((item) => item.id === afterId);
       if (afterId && index >= 0) {
         return [
           ...previous.slice(0, index + 1),
-          newSection,
+          section,
           ...previous.slice(index + 1),
         ];
       }
-      return [...previous, newSection];
+      return [...previous, section];
     });
+    setFocusSectionId(section.id);
+  };
+
+  const addTextSection = (option) => {
+    const section = createSection(option.type, {
+      level: option.level,
+      ordered: option.ordered,
+    });
+    insertSection(section, null);
+  };
+
+  const addParagraph = (afterId) => {
+    insertSection(createSection("paragraph"), afterId || null);
   };
 
   const addImagesAfter = async (afterId, files) => {
@@ -294,8 +491,10 @@ const ArticleEditor = ({
         url: URL.createObjectURL(file),
         file,
         error: "",
+        position: "center",
+        caption: "",
       });
-      newContent.push({ type: "paragraph", id: nextId(), text: "" });
+      newContent.push(createSection("paragraph"));
     });
 
     setSections((previous) => {
@@ -321,9 +520,26 @@ const ArticleEditor = ({
     updateSection(id, { file, url: URL.createObjectURL(file), error: "" });
   };
 
-  const removeParagraph = (id) => {
+  const removeSection = (id) => {
     markDirty();
-    setSections((previous) => previous.filter((s) => s.id !== id));
+    setSections((previous) => {
+      const index = previous.findIndex((s) => s.id === id);
+      if (index < 0) return previous;
+      const next = previous.slice();
+      const [removed] = next.splice(index, 1);
+      // Remove the auto-opened empty paragraph that followed an image.
+      const following = next[index];
+      if (
+        removed?.type === "image" &&
+        following &&
+        following.type === "paragraph" &&
+        !String(following.text || "").trim() &&
+        !runsToPlainText(following.runs).trim()
+      ) {
+        next.splice(index, 1);
+      }
+      return next;
+    });
   };
 
   const removeImage = (id) => {
@@ -333,12 +549,12 @@ const ArticleEditor = ({
       if (index < 0) return previous;
       const next = previous.slice();
       next.splice(index, 1);
-      // Remove the auto-opened empty paragraph that followed the image.
       const following = next[index];
       if (
         following &&
         following.type === "paragraph" &&
-        !String(following.text || "").trim()
+        !String(following.text || "").trim() &&
+        !runsToPlainText(following.runs).trim()
       ) {
         next.splice(index, 1);
       }
@@ -359,6 +575,42 @@ const ArticleEditor = ({
       next.splice(target, 0, item);
       return next;
     });
+  };
+
+  const openEmbedEditor = (section) => {
+    setEmbedState({
+      open: true,
+      afterId: null,
+      editingId: section.id,
+      initialValue: section.url || section.videoId || "",
+    });
+  };
+
+  const closeEmbed = () => {
+    setEmbedState({
+      open: false,
+      afterId: null,
+      editingId: null,
+      initialValue: "",
+    });
+  };
+
+  const handleEmbedSubmit = (parsed) => {
+    if (embedState.editingId) {
+      updateSection(embedState.editingId, {
+        url: parsed.url,
+        videoId: parsed.videoId || "",
+        provider: parsed.provider,
+      });
+    } else {
+      const section = createSection("video", {
+        url: parsed.url,
+        videoId: parsed.videoId || "",
+        provider: parsed.provider,
+      });
+      insertSection(section, embedState.afterId);
+    }
+    closeEmbed();
   };
 
   const handleHeaderChange = async (e) => {
@@ -392,7 +644,7 @@ const ArticleEditor = ({
     fd.append("title", title.trim());
     fd.append("category", category || "Amakuru");
     fd.append("amakuru_department", isAmakuru ? amakuruDepartment : "");
-    fd.append("description", paragraphText.slice(0, 400));
+    fd.append("description", paragraphText.trim().slice(0, 400));
 
     if (headerImage?.file) {
       fd.append("image", headerImage.file);
@@ -402,11 +654,12 @@ const ArticleEditor = ({
       .map((value) => String(value || "").trim())
       .filter(Boolean);
 
-    fd.append("youtube_url", cleanYoutubeUrls[0] || "");
-
-    if (cleanYoutubeUrls[1]) {
-      fd.append("youtube_url_2", cleanYoutubeUrls[1]);
-    }
+    cleanYoutubeUrls.forEach((url, index) => {
+      fd.append(
+        index === 0 ? "youtube_url" : `youtube_url_${index + 1}`,
+        url
+      );
+    });
     if (authorText && authorText.trim()) {
       fd.append("author", authorText.trim());
     }
@@ -421,9 +674,45 @@ const ArticleEditor = ({
     const imageFiles = [];
 
     sections.forEach((section) => {
-      if (section.type === "paragraph") {
-        if (String(section.text || "").trim()) {
-          sendBlocks.push({ type: "paragraph", text: section.text.trim() });
+      if (["paragraph", "heading", "quote"].includes(section.type)) {
+        const runs = normalizeRuns(section.runs);
+        const text = (
+          runsToPlainText(runs) || String(section.text || "")
+        ).trim();
+
+        if (!text) return;
+
+        const block = { type: section.type, text };
+        if (runs.length > 0) block.runs = runs;
+        if (section.type === "heading") {
+          block.level = HEADING_LEVELS.includes(Number(section.level))
+            ? Number(section.level)
+            : 2;
+        }
+        sendBlocks.push(block);
+        return;
+      }
+
+      if (section.type === "list") {
+        const items = (Array.isArray(section.items) ? section.items : [])
+          .map((item) => {
+            const runs = normalizeRuns(item.runs);
+            const text = (
+              runsToPlainText(runs) || String(item.text || "")
+            ).trim();
+            if (!text) return null;
+            const clean = { text };
+            if (runs.length > 0) clean.runs = runs;
+            return clean;
+          })
+          .filter(Boolean);
+
+        if (items.length > 0) {
+          sendBlocks.push({
+            type: "list",
+            ordered: Boolean(section.ordered),
+            items,
+          });
         }
         return;
       }
@@ -452,6 +741,28 @@ const ArticleEditor = ({
             alt: `${String(title || "Rubavu Today").slice(0, 80)} photo`,
           });
         }
+        return;
+      }
+
+      if (section.type === "video") {
+        const url = String(section.url || "").trim();
+        const videoId = String(section.videoId || "").trim();
+        if (!url && !videoId) return;
+        const block = {
+          type: "video",
+          url: url || `https://www.youtube.com/watch?v=${videoId}`,
+          provider: section.provider || (videoId ? "youtube" : "file"),
+        };
+        if (videoId) block.videoId = videoId;
+        if (section.caption && String(section.caption).trim()) {
+          block.caption = String(section.caption).trim();
+        }
+        sendBlocks.push(block);
+        return;
+      }
+
+      if (section.type === "divider") {
+        sendBlocks.push({ type: "divider" });
       }
     });
 
@@ -476,7 +787,7 @@ const ArticleEditor = ({
       setFormError(TITLE_TOO_LONG_MESSAGE);
       return;
     }
-    if (!paragraphText) {
+    if (!paragraphText.trim()) {
       setFormError("Andika inkuru yawe mbere yo gutanga.");
       return;
     }
@@ -525,23 +836,58 @@ const ArticleEditor = ({
   };
 
   const previewBlocks = sections
-    .filter((section) => {
-      if (section.type === "paragraph") {
-        return String(section.text || "").trim();
-      }
-      return section.file || String(section.url || "").trim();
-    })
+    .filter(sectionHasContent)
     .map((section) => {
-      if (section.type === "paragraph") {
-        return { type: "paragraph", text: section.text.trim() };
+      if (["paragraph", "heading", "quote"].includes(section.type)) {
+        return {
+          type: section.type,
+          level: section.level,
+          runs: section.runs,
+          text: section.text,
+        };
       }
-      return {
-        type: "image",
-        url: previewUrl(section),
-        position: section.position || "center",
-        caption: section.caption || "",
-      };
-    });
+
+      if (section.type === "list") {
+        return {
+          type: "list",
+          ordered: section.ordered,
+          items: section.items
+            .filter((item) =>
+              (runsToPlainText(item.runs) || String(item.text || "")).trim()
+            )
+            .map((item) => ({
+              runs: item.runs,
+              text: item.text,
+            })),
+        };
+      }
+
+      if (section.type === "image") {
+        return {
+          type: "image",
+          url: previewUrl(section),
+          position: section.position || "center",
+          caption: section.caption || "",
+        };
+      }
+
+      if (section.type === "video") {
+        return {
+          type: "video",
+          url: section.url,
+          videoId: section.videoId,
+          provider: section.provider,
+          caption: section.caption,
+        };
+      }
+
+      if (section.type === "divider") {
+        return { type: "divider" };
+      }
+
+      return null;
+    })
+    .filter(Boolean);
 
   return (
     <div>
@@ -709,7 +1055,7 @@ const ArticleEditor = ({
                 className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Ongeraho umurongo wa kabiri wa YouTube
+                Ongeraho umurongo wa YouTube ({youtubeUrls.length}/{MAX_YOUTUBE_LINKS})
               </button>
             )}
           </div>
@@ -839,64 +1185,54 @@ const ArticleEditor = ({
             </span>
           </div>
 
+          <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-2">
+            <span className="px-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              Ongeraho:
+            </span>
+            {INSERT_OPTIONS.map((option) => (
+              <button
+                key={`${option.type}-${option.label}`}
+                type="button"
+                onClick={() => addTextSection(option)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
           <div className="space-y-3">
             {sections.map((section, index, list) => (
               <div
                 key={section.id}
                 className="group rounded-2xl border border-slate-200 bg-white p-3 transition focus-within:border-blue-400"
               >
-                {section.type === "paragraph" ? (
+                {["paragraph", "heading", "quote"].includes(section.type) && (
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Igika {index + 1}
+                        {section.type === "paragraph"
+                          ? `Igika ${index + 1}`
+                          : section.type === "heading"
+                          ? `Umutwe H${section.level || 2}`
+                          : "Amagambo y'ingenzi"}
                       </span>
-                    </div>
-                    <textarea
-                      rows={section.text ? 5 : 3}
-                      placeholder="Andika igika..."
-                      value={section.text || ""}
-                      onChange={(e) =>
-                        updateSection(section.id, { text: e.target.value })
-                      }
-                      className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-7 outline-none transition focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                    />
-                    <div className="mt-2 flex items-center justify-between">
-                      <label
-                        onClick={(e) => {
-                          if (!canAddAnotherImage) {
-                            e.preventDefault();
-                            setFormError(MAX_IMAGES_MESSAGE);
-                          }
-                        }}
-                        aria-disabled={!canAddAnotherImage}
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                          canAddAnotherImage
-                            ? "cursor-pointer border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100"
-                            : "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
-                        }`}
-                      >
-                        <ImageIcon className="h-3.5 w-3.5" />
-                        Ongeraho Ifoto munsi y'igika
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          multiple
-                          disabled={!canAddAnotherImage}
-                          className="hidden"
-                          onChange={(e) => {
-                            const files = Array.from(
-                              e.target.files || []
-                            );
-                            if (files.length > 0) {
-                              addImagesAfter(section.id, files);
+                      <div className="flex items-center gap-1">
+                        {section.type === "heading" && (
+                          <select
+                            value={section.level || 2}
+                            onChange={(e) =>
+                              updateSection(section.id, {
+                                level: Number(e.target.value),
+                              })
                             }
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-
-                      <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                            className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-600 outline-none"
+                          >
+                            <option value={2}>H2</option>
+                            <option value={3}>H3</option>
+                            <option value={4}>H4</option>
+                          </select>
+                        )}
                         <button
                           type="button"
                           onClick={() => moveSection(section.id, -1)}
@@ -917,16 +1253,151 @@ const ArticleEditor = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => removeParagraph(section.id)}
-                          aria-label="Delete paragraph"
+                          onClick={() => removeSection(section.id)}
+                          aria-label="Delete block"
                           className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
+
+                    <RichTextEditor
+                      value={section.runs}
+                      fallbackText={section.text}
+                      seedKey={section.id}
+                      autoFocus={focusSectionId === section.id}
+                      onChange={(runs, text) =>
+                        updateSection(section.id, { runs, text })
+                      }
+                      onEnter={() => addParagraph(section.id)}
+                      ariaLabel={
+                        section.type === "heading"
+                          ? "Heading text"
+                          : section.type === "quote"
+                          ? "Quote text"
+                          : "Paragraph text"
+                      }
+                      contentClassName={
+                        section.type === "heading"
+                          ? section.level === 2
+                            ? "text-lg font-bold sm:text-xl"
+                            : section.level === 3
+                            ? "text-base font-bold sm:text-lg"
+                            : "text-sm font-bold sm:text-base"
+                          : section.type === "quote"
+                          ? "border-l-4 border-red-500 bg-red-50/40 italic"
+                          : ""
+                      }
+                      placeholder={
+                        section.type === "heading"
+                          ? "Andika umutwe w'igice..."
+                          : section.type === "quote"
+                          ? "Andika amagambo y'ingenzi..."
+                          : "Andika igika..."
+                      }
+                    />
+
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <label
+                          onClick={(e) => {
+                            if (!canAddAnotherImage) {
+                              e.preventDefault();
+                              setFormError(MAX_IMAGES_MESSAGE);
+                            }
+                          }}
+                          aria-disabled={!canAddAnotherImage}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                            canAddAnotherImage
+                              ? "border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100"
+                              : "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
+                          }`}
+                        >
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          Ifoto
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            multiple
+                            disabled={!canAddAnotherImage}
+                            className="hidden"
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files || []);
+                              if (files.length > 0) {
+                                addImagesAfter(section.id, files);
+                              }
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+
+                      </div>
+                    </div>
                   </div>
-                ) : (
+                )}
+
+                {section.type === "list" && (
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Urutonde {section.ordered ? "1,2,3" : "•"}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSection(section.id, {
+                              ordered: !section.ordered,
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 outline-none hover:bg-slate-50"
+                        >
+                          {section.ordered ? "1,2,3" : "•,•,•"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSection(section.id, -1)}
+                          disabled={index === 0}
+                          aria-label="Move up"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSection(section.id, 1)}
+                          disabled={index === list.length - 1}
+                          aria-label="Move down"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSection(section.id)}
+                          aria-label="Delete list"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <RichTextListEditor
+                      items={section.items}
+                      ordered={section.ordered}
+                      seedKey={section.id}
+                      autoFocus={focusSectionId === section.id}
+                      onChange={(items) =>
+                        updateSection(section.id, { items })
+                      }
+                    />
+
+                  </div>
+                )}
+
+                {section.type === "image" && (
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start">
                     <div className="flex items-center gap-3 sm:flex-1">
                       <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
@@ -1021,6 +1492,124 @@ const ArticleEditor = ({
                     </div>
                   </div>
                 )}
+
+                {section.type === "video" && (
+                  <div>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <Video className="h-3.5 w-3.5" />
+                        {section.provider === "youtube"
+                          ? "YouTube Embed"
+                          : "Video Embed"}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEmbedEditor(section)}
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                        >
+                          Hindura
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSection(section.id, -1)}
+                          disabled={index === 0}
+                          aria-label="Move video up"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSection(section.id, 1)}
+                          disabled={index === list.length - 1}
+                          aria-label="Move video down"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSection(section.id)}
+                          aria-label="Delete video"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                      {videoEmbedUrl(section) ? (
+                        <div className="relative aspect-video w-full">
+                          <iframe
+                            src={videoEmbedUrl(section)}
+                            title="Embedded video"
+                            className="absolute inset-0 h-full w-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                            loading="lazy"
+                          />
+                        </div>
+                      ) : section.url ? (
+                        <video
+                          src={section.url}
+                          controls
+                          preload="metadata"
+                          className="aspect-video w-full bg-black"
+                        />
+                      ) : null}
+                    </div>
+
+                    <input
+                      type="text"
+                      value={section.caption || ""}
+                      onChange={(e) =>
+                        updateSection(section.id, { caption: e.target.value })
+                      }
+                      placeholder="Igisobanuro cya video (caption) — ntibisabwa"
+                      className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 outline-none focus:border-blue-400 focus:bg-white"
+                    />
+                  </div>
+                )}
+
+                {section.type === "divider" && (
+                  <div className="flex items-center gap-3">
+                    <div className="h-px flex-1 bg-slate-200" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Umurongo
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveSection(section.id, -1)}
+                        disabled={index === 0}
+                        aria-label="Move divider up"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveSection(section.id, 1)}
+                        disabled={index === list.length - 1}
+                        aria-label="Move divider down"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeSection(section.id)}
+                        aria-label="Delete divider"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {section.error && (
                   <div className="mt-2 rounded-lg bg-red-50 px-3 py-2">
                     <p className="text-[11px] font-semibold text-red-600">
@@ -1034,7 +1623,11 @@ const ArticleEditor = ({
 
           <button
             type="button"
-            onClick={() => sections.length === 0 ? addParagraph() : addParagraph(sections[sections.length - 1].id)}
+            onClick={() =>
+              sections.length === 0
+                ? addParagraph(null)
+                : addParagraph(sections[sections.length - 1].id)
+            }
             className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -1092,12 +1685,19 @@ const ArticleEditor = ({
         onClose={() => setPreviewOpen(false)}
         title={title}
         category={category}
-        description={paragraphText.slice(0, 400)}
+        description={paragraphText.trim().slice(0, 400)}
         hero={headerImageUrl(headerImage) || null}
         blocks={previewBlocks}
         author={authorText}
         dateLabel={new Date().toLocaleDateString()}
         youtubeUrls={youtubeUrls}
+      />
+
+      <EmbedMediaDialog
+        open={embedState.open}
+        initialValue={embedState.initialValue}
+        onClose={closeEmbed}
+        onSubmit={handleEmbedSubmit}
       />
     </div>
   );

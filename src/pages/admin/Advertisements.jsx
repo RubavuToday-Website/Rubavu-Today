@@ -11,6 +11,7 @@ import { DashboardLayout, ModalShell, ModalHeader, ModalFooter, FormField } from
 import { ADMIN_NAV_SECTIONS } from "./adminNav";
 import OptimizedImage from "../../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
+import { imageSizeError, MAX_IMAGE_UPLOAD_KB } from "../../utils/imageUpload";
 
 const DEFAULT_AD_POSITIONS = ["header", "sidebar", "footer", "inline", "between-posts"];
 
@@ -229,7 +230,18 @@ function Advertisements() {
                                 <FormField label="Itariki yo gutangira"><input type="date" value={newStart} onChange={(e) => setNewStart(e.target.value)} className="form-input" /></FormField>
                                 <FormField label="Itariki yo kurangira"><input type="date" value={newEnd} onChange={(e) => setNewEnd(e.target.value)} className="form-input" /></FormField>
                             </div>
-                            <FormField label="Ifoto"><input type="file" accept="image/*" onChange={(e) => setNewImage(e.target.files?.[0] || null)} className="form-input" /></FormField>
+                            <FormField label="Ifoto"><input type="file" accept="image/*" onChange={(e) => {
+                                const file = e.target.files?.[0] || null;
+                                const sizeError = file ? imageSizeError(file) : "";
+                                if (sizeError) {
+                                    setError(sizeError);
+                                    e.target.value = "";
+                                    setNewImage(null);
+                                    return;
+                                }
+                                setError("");
+                                setNewImage(file);
+                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Ifoto igomba kuba nto kuri {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
                             <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Ongera" />
                         </form>
                     </ModalShell>
@@ -259,7 +271,18 @@ function Advertisements() {
                                     <option value="inactive">inactive</option>
                                 </select>
                             </FormField>
-                            <FormField label="Ifoto (idahinduye niba itarasimbuwe)"><input type="file" accept="image/*" onChange={(e) => setEditImage(e.target.files?.[0] || null)} className="form-input" /></FormField>
+                            <FormField label="Ifoto (idahinduye niba itarasimbuwe)"><input type="file" accept="image/*" onChange={(e) => {
+                                const file = e.target.files?.[0] || null;
+                                const sizeError = file ? imageSizeError(file) : "";
+                                if (sizeError) {
+                                    setError(sizeError);
+                                    e.target.value = "";
+                                    setEditImage(null);
+                                    return;
+                                }
+                                setError("");
+                                setEditImage(file);
+                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Ifoto igomba kuba nto kuri {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
                             <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSave} confirmText="Bika" />
                         </form>
                     </ModalShell>

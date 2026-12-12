@@ -2,7 +2,21 @@ import React from "react";
 import { getYouTubeEmbedUrl } from "../../utils/video";
 
 export const normalizeYouTubeList = (urls) => {
-  const source = Array.isArray(urls) ? urls : urls ? [urls] : [];
+  let source = [];
+
+  if (Array.isArray(urls)) {
+    source = urls;
+  } else if (typeof urls === "string" && urls.trim()) {
+    try {
+      const parsed = JSON.parse(urls);
+      source = Array.isArray(parsed) ? parsed : [urls];
+    } catch {
+      source = [urls];
+    }
+  } else if (urls) {
+    source = [urls];
+  }
+
   const seen = new Set();
   const result = [];
 
@@ -13,7 +27,7 @@ export const normalizeYouTubeList = (urls) => {
     result.push(trimmed);
   });
 
-  return result.slice(0, 2);
+  return result.slice(0, 5);
 };
 
 const YouTubeEmbeds = ({ urls = [], title = "YouTube video", className = "" }) => {

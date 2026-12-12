@@ -40,5 +40,5 @@ export function getYouTubeEmbedUrl(url) {
 }
 
 function buildEmbed(videoId) {
-  return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&color=white`;
+  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&color=white`;
 }

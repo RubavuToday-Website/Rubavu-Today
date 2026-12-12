@@ -89,7 +89,7 @@ const Media = () => {
 
   const gallery = useMemo(() => {
     return translatedPosts
-      .filter((post) => post.image || post.images || post.youtube_url || post.content_blocks)
+      .filter((post) => post.image || post.images || post.youtube_url || post.youtube_urls || post.content_blocks)
       .map((post) => {
         const images = [];
         const videos = [];
@@ -109,13 +109,17 @@ const Media = () => {
 
         if (post.youtube_url) videos.push(post.youtube_url);
 
+        parseImages(post.youtube_urls ?? post.youtubeUrls).forEach((url) => {
+          if (url) videos.push(url);
+        });
+
         return {
           id: getPostId(post),
           title: post.title || post.summary || "Untitled",
           href: getArticleUrl(post),
           createdDate: post.createdDate || null,
           images: images.filter(Boolean).map(getImageUrl),
-          videos: videos.filter(Boolean),
+          videos: Array.from(new Set(videos.filter(Boolean))),
         };
       })
       .filter((post) => post.images.length > 0 || post.videos.length > 0)

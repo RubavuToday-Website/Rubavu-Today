@@ -21,11 +21,71 @@ import { useLanguage, translateCategory } from "../context/LanguageContext";
 import { useTranslatedPosts } from "../hooks/useTranslatedPosts";
 import OptimizedImage from "../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS, isCloudinaryUrl } from "../utils/images";
+import { blockToPlainText } from "../utils/richText";
 import { isAmakuruCategory, getAmakuruDepartmentSlug } from "../utils/amakuruDepartments";
 import AuthorProfilePopup, {
   PROFILE_POPUP_EVENT,
   getAuthorKey,
 } from "../components/common/AuthorProfilePopup";
+
+const collectRunTexts = (blocks) => {
+  const texts = [];
+
+  (Array.isArray(blocks) ? blocks : []).forEach((block) => {
+    if (!block) return;
+    if (Array.isArray(block.runs)) {
+      block.runs.forEach((run) => texts.push(String(run?.text ?? "")));
+    }
+    if (block.type === "list" && Array.isArray(block.items)) {
+      block.items.forEach((item) => {
+        if (Array.isArray(item?.runs)) {
+          item.runs.forEach((run) => texts.push(String(run?.text ?? "")));
+        }
+      });
+    }
+  });
+
+  return texts;
+};
+
+const applyRunTranslations = (blocks, translatedRunTexts) => {
+  const source = Array.isArray(blocks) ? blocks : [];
+  let cursor = 0;
+
+  return source.map((block) => {
+    if (!block) return block;
+
+    const next = { ...block };
+
+    if (Array.isArray(block.runs)) {
+      next.runs = block.runs.map((run) => {
+        const translated = translatedRunTexts[cursor];
+        cursor += 1;
+        return typeof translated === "string" && translated.trim()
+          ? { ...run, text: translated }
+          : { ...run };
+      });
+    }
+
+    if (block.type === "list" && Array.isArray(block.items)) {
+      next.items = block.items.map((item) => {
+        if (!Array.isArray(item?.runs)) return { ...item };
+        return {
+          ...item,
+          runs: item.runs.map((run) => {
+            const translated = translatedRunTexts[cursor];
+            cursor += 1;
+            return typeof translated === "string" && translated.trim()
+              ? { ...run, text: translated }
+              : { ...run };
+          }),
+        };
+      });
+    }
+
+    return next;
+  });
+};
 
 const TimeLabel = ({ date, className = "" }) => {
   const { language, t } = useLanguage();
@@ -76,6 +136,7 @@ export default function PostDetails() {
     summary: "",
     paragraphs: [],
     blocks: [],
+    runs: [],
   });
 
   // "Soma Andi Makuru" — the next published article in reading order
@@ -519,9 +580,17 @@ export default function PostDetails() {
     }
   }, [post]);
 
+  const runTexts = useMemo(() => collectRunTexts(contentBlocks), [contentBlocks]);
+
   useEffect(() => {
     if (!post || language === "rw") {
-      setTranslatedContent({ title: "", summary: "", paragraphs: [], blocks: [] });
+      setTranslatedContent({
+        title: "",
+        summary: "",
+        paragraphs: [],
+        blocks: [],
+        runs: [],
+      });
       return undefined;
     }
 
@@ -551,8 +620,9 @@ export default function PostDetails() {
       translateMany([post.title || "", summaryText]),
       translateMany(inlineParagraphs),
       translateMany(blockPayload),
+      translateMany(runTexts),
     ])
-      .then(([meta, paragraphs, blockValues]) => {
+      .then(([meta, paragraphs, blockValues, translatedRuns]) => {
         if (cancelled) return;
         setTranslatedContent({
           title: meta[0] || "",
@@ -563,18 +633,25 @@ export default function PostDetails() {
             caption: blockValues[index * 3 + 1] || field.caption,
             alt: blockValues[index * 3 + 2] || field.alt,
           })),
+          runs: translatedRuns || [],
         });
       })
       .catch(() => {
         if (!cancelled) {
-          setTranslatedContent({ title: "", summary: "", paragraphs: [], blocks: [] });
+          setTranslatedContent({
+            title: "",
+            summary: "",
+            paragraphs: [],
+            blocks: [],
+            runs: [],
+          });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [post, language, translateMany, inlineParagraphs, contentBlocks]);
+  }, [post, language, translateMany, inlineParagraphs, contentBlocks, runTexts]);
 
   const displayTitle = translatedContent.title || post?.title || "";
   const displaySummary =
@@ -594,7 +671,8 @@ export default function PostDetails() {
     if (translatedContent.blocks.length !== contentBlocks.length) {
       return contentBlocks;
     }
-    return contentBlocks.map((block, index) => {
+
+    const translatedBlocks = contentBlocks.map((block, index) => {
       const translated = translatedContent.blocks[index];
       if (!translated) return block;
       return {
@@ -604,12 +682,40 @@ export default function PostDetails() {
         alt: translated.alt || block.alt,
       };
     });
-  }, [language, contentBlocks, translatedContent.blocks]);
+
+    if (
+      Array.isArray(translatedContent.runs) &&
+      translatedContent.runs.length === runTexts.length &&
+      runTexts.length > 0
+    ) {
+      return applyRunTranslations(translatedBlocks, translatedContent.runs);
+    }
+
+    return translatedBlocks;
+  }, [
+    language,
+    contentBlocks,
+    translatedContent.blocks,
+    translatedContent.runs,
+    runTexts,
+  ]);
 
   const youtubeEmbedUrls = useMemo(() => {
     if (!post) return [];
 
-    const list = Array.isArray(post.youtube_urls) ? post.youtube_urls : [];
+    let list = [];
+
+    if (Array.isArray(post.youtube_urls)) {
+      list = post.youtube_urls;
+    } else if (typeof post.youtube_urls === "string" && post.youtube_urls.trim()) {
+      try {
+        const parsed = JSON.parse(post.youtube_urls);
+        list = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        list = [];
+      }
+    }
+
     const fallback = post.youtube_url ? [post.youtube_url] : [];
 
     return Array.from(
@@ -618,7 +724,7 @@ export default function PostDetails() {
           .map((value) => String(value || "").trim())
           .filter(Boolean)
       )
-    ).slice(0, 2);
+    ).slice(0, 5);
   }, [post]);
 
   const videoSourceUrl = useMemo(() => {
@@ -671,10 +777,10 @@ export default function PostDetails() {
       displayBlocks.forEach((block) => {
         if (!block) return;
         if (
-          ["paragraph", "heading", "quote"].includes(block.type) &&
-          String(block.text || "").trim()
+          ["paragraph", "heading", "quote", "list"].includes(block.type)
         ) {
-          parts.push(String(block.text).trim());
+          const text = blockToPlainText(block).trim();
+          if (text) parts.push(text);
         }
       });
     } else {
@@ -1304,21 +1410,21 @@ export default function PostDetails() {
               )}
 
               {/* BYLINE */}
-              <div className="mt-7 border-y border-slate-200 bg-white px-4 py-4 sm:px-5">
+              <div className="mt-7 border-y border-slate-200 bg-white px-4 py-5 sm:px-6">
                 <div className="relative flex flex-wrap items-center gap-3">
 
                   <button
                     type="button"
                     onClick={toggleProfile}
                     aria-expanded={profileOpen}
-                    className="flex min-w-0 items-center gap-3 rounded-xl text-left transition hover:bg-slate-50"
+                    className="flex min-w-0 items-center gap-4 rounded-xl text-left transition hover:bg-slate-50"
                   >
                     {adminPost ? (
                       <div className="relative shrink-0">
                         <img
                           src={rubavuLogo}
                           alt="RubavuToday"
-                          className="h-11 w-11 rounded-full border-2 border-white object-cover shadow-md"
+                          className="h-16 w-16 rounded-full border-[3px] border-white object-cover shadow-lg sm:h-20 sm:w-20"
                         />
                         <span
                           className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-blue-600 shadow-md"
@@ -1342,11 +1448,11 @@ export default function PostDetails() {
                         <img
                           src={authorProfileImage}
                           alt={authorDisplayName}
-                          className="h-11 w-11 rounded-full border-2 border-white object-cover shadow-md"
+                          className="h-16 w-16 rounded-full border-[3px] border-white object-cover shadow-lg sm:h-20 sm:w-20"
                         />
                       </div>
                     ) : (
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-600 font-post-title text-lg font-black text-white">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-red-600 font-post-title text-2xl font-black text-white shadow-lg sm:h-20 sm:w-20 sm:text-3xl">
                         {employeeInitial || "E"}
                       </div>
                     )}
@@ -1356,7 +1462,7 @@ export default function PostDetails() {
                         <span className="news-meta news-meta--tiny font-body uppercase tracking-wider">
                           {language === "rw" ? "Yanditswe Na:" : t("writtenBy")}
                         </span>
-                        <span className="truncate font-body text-sm font-bold text-slate-950">
+                        <span className="truncate font-body text-base font-bold text-slate-950 sm:text-lg">
                           {authorDisplayName}
                         </span>
                         {adminPost && (
@@ -1379,11 +1485,22 @@ export default function PostDetails() {
                         )}
                       </div>
 
-                      <p className="mt-1 font-body text-xs text-slate-500">
-                        <time dateTime={postDate ? String(postDate) : undefined}>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 font-body">
+                        <time
+                          className="text-xs text-slate-500"
+                          dateTime={postDate ? String(postDate) : undefined}
+                        >
                           {formattedDate}
                         </time>
-                      </p>
+                        {isAmakuruCategory(post.category) && post.amakuru_department && (
+                          <Link
+                            to={`/amakuru/${getAmakuruDepartmentSlug(post.amakuru_department)}`}
+                            className="inline-flex items-center rounded-full border border-red-600 bg-red-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
+                          >
+                            {post.amakuru_department}
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </button>
                   <AuthorProfilePopup

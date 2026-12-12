@@ -62,10 +62,12 @@ function roleLabel(roleType) {
 function Section({ title, subtitle, children }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-4 py-3">
-        <h3 className="text-sm font-black text-slate-900">{title}</h3>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
-      </div>
+      {(title || subtitle) && (
+        <div className="border-b border-slate-100 px-4 py-3">
+          <h3 className="text-sm font-black text-slate-900">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
+        </div>
+      )}
       <div className="p-4">{children}</div>
     </div>
   );
@@ -473,10 +475,7 @@ export default function Performance() {
                   />
                 </div>
 
-                <Section
-                  title="Daily Performance"
-                  subtitle="Summary for today (target: 3 per day)"
-                >
+                <Section>
                   <DailyTable people={sortedPeople} />
                 </Section>
               </>

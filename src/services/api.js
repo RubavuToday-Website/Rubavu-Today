@@ -1,5 +1,7 @@
 
 
+import { imageSizeError } from "../utils/imageUpload";
+
 export const API_BASE_URL = (
   process.env.REACT_APP_API_URL ||
   `${window.location.origin}/api`
@@ -148,7 +150,7 @@ export const normalizePost = (post) => ({
       .map((value) => String(value || "").trim())
       .filter(Boolean);
 
-    return Array.from(new Set(combined)).slice(0, 2);
+    return Array.from(new Set(combined)).slice(0, 5);
   })(),
 
   author:
@@ -499,6 +501,9 @@ export async function uploadProfileImage(imageFile) {
   if (!imageFile) {
     throw new Error("No image file was selected.");
   }
+
+  const sizeError = imageSizeError(imageFile);
+  if (sizeError) throw new Error(sizeError);
 
   const formData = new FormData();
   formData.append("image", imageFile);
@@ -1070,16 +1075,16 @@ const buildPostFormData = (postData) => {
       list.unshift(String(postData.youtube_url).trim());
     }
 
-    return Array.from(new Set(list)).slice(0, 2);
+    return Array.from(new Set(list)).slice(0, 5);
   })();
 
-  if (youtubeList[0]) {
-    formData.append("youtube_url", youtubeList[0]);
-  }
-
-  if (youtubeList[1]) {
-    formData.append("youtube_url_2", youtubeList[1]);
-  }
+  youtubeList.forEach((url, index) => {
+    if (!url) return;
+    formData.append(
+      index === 0 ? "youtube_url" : `youtube_url_${index + 1}`,
+      url
+    );
+  });
 
   if (
     postData.author !== undefined &&
@@ -1320,6 +1325,9 @@ export async function uploadMedia(imageFile) {
   if (!imageFile) {
     throw new Error("No image file was selected.");
   }
+
+  const sizeError = imageSizeError(imageFile);
+  if (sizeError) throw new Error(sizeError);
 
   const formData = new FormData();
   formData.append("image", imageFile);
@@ -1660,6 +1668,8 @@ const appendAdvertisementFields = (
   }
 
   if (advertisementData.image) {
+    const sizeError = imageSizeError(advertisementData.image);
+    if (sizeError) throw new Error(sizeError);
     formData.append(
       "image",
       advertisementData.image

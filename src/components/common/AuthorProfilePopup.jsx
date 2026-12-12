@@ -146,13 +146,13 @@ export default function AuthorProfilePopup({
                         <img
                             src={normalizedAuthor.profile_image}
                             alt={normalizedAuthor.name}
-                            className="h-12 w-12 shrink-0 rounded-full border-2 border-white object-cover shadow-md"
+                            className="h-16 w-16 shrink-0 rounded-full border-[3px] border-white object-cover shadow-lg"
                             onError={(event) => {
                                 event.currentTarget.style.display = "none";
                             }}
                         />
                     ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-lg font-black text-white shadow-md">
+                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-red-600 text-2xl font-black text-white shadow-lg">
                             {initial}
                         </div>
                     )}

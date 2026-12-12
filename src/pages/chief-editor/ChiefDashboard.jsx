@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
+import { Link } from "react-router-dom";
 
 import {
   addPost,
@@ -19,10 +20,11 @@ import {
   updatePostStatus,
 } from "../../services/api";
 import { isAmakuruCategory } from "../../utils/amakuruDepartments";
+import { imageSizeError } from "../../utils/imageUpload";
 
 import { API_ROOT as SERVER_URL } from "../../services/api";
 import LoadingScreen from "../../components/common/LoadingScreen";
-import { DashboardLayout, StatusBadge as SharedStatusBadge, DailyTaskCard, WeeklyPerformance } from "../../components/dashboard";
+import { DashboardLayout, StatusBadge as SharedStatusBadge } from "../../components/dashboard";
 import ArticleEditor from "../../components/article/ArticleEditor";
 import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import AuthorProfileTrigger from "../../components/common/AuthorProfileTrigger";
@@ -54,7 +56,7 @@ const collectYoutubeUrls = (post) => {
         .map((value) => String(value || "").trim())
         .filter(Boolean)
     )
-  ).slice(0, 2);
+  ).slice(0, 5);
 };
 
 export default function ChiefDashboard({ onLogout }) {
@@ -126,6 +128,13 @@ export default function ChiefDashboard({ onLogout }) {
       )
     ) {
       setProfileError("Shyiramo ifoto ya JPG, PNG cyangwa WebP gusa.");
+      return;
+    }
+
+    const sizeError = imageSizeError(file);
+    if (sizeError) {
+      setProfileError(sizeError);
+      if (profileInputRef.current) profileInputRef.current.value = "";
       return;
     }
 
@@ -908,40 +917,36 @@ export default function ChiefDashboard({ onLogout }) {
 
   return (
     <DashboardLayout navigationSections={navSections} roleLabel="Umwanditsi Mukuru" onLogout={onLogout}>
-      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="flex flex-col p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <header className="sticky top-0 z-20 flex flex-col gap-3 border-b border-slate-200 bg-white/95 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Dashboard</p>
+            <h1 className="text-lg font-black text-slate-900">Umwanditsi Mukuru</h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => document.getElementById("chief-create-post")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200"
+          >
+            + Kora Inkuru
+          </button>
+        </header>
 
 
 
         <section className="mb-6">
-
           <div className="rounded-3xl bg-gradient-to-r from-blue-950 via-blue-800 to-cyan-700 p-6 text-white shadow-lg sm:p-8">
+            <div className="flex flex-col items-center justify-center text-center">
+              <div className="w-full max-w-md rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
+                <p className="text-xs font-bold text-blue-100">Winjiye nka</p>
 
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-
-              <div>
-
-                <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-blue-200">
-                  Imicungire y'inkuru
-                </p>
-
-                <h2 className="text-2xl font-black sm:text-3xl">
-                  Review and Approve Articles
-                </h2>
-
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
-                  Suzuma inkuru zatanzwe n'abakozi.
-                  Izemejwe zihita zisohoka ku rubuga.
-                </p>
-
-              </div>
-
-              <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-
-                <p className="text-xs font-bold text-blue-100">
-                  Winjiye nka
-                </p>
-
-                <div className="mt-1 flex items-center gap-3">
+                <Link
+                  to="/chief-editor/profile"
+                  className="mt-1 flex items-center justify-center gap-3 rounded-xl transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/60"
+                  aria-label="Fungura igenamiterere ya konti"
+                >
                   {profilePreview ? (
                     <img
                       src={profilePreview}
@@ -961,116 +966,77 @@ export default function ChiefDashboard({ onLogout }) {
                   )}
 
                   <div className="min-w-0">
-                    <p className="truncate font-black">
-                      {editorName}
+                    <p className="truncate font-black">{editorName}</p>
+                    <p className="mt-0.5 text-[10px] font-bold text-blue-100">
+                      Umwanditsi Mukuru
                     </p>
+                  </div>
+                </Link>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <input
-                        ref={profileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/jpg,image/png,image/webp"
-                        onChange={handleProfileFileSelect}
-                        className="hidden"
-                      />
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                  <input
+                    ref={profileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png,image/webp"
+                    onChange={handleProfileFileSelect}
+                    className="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => profileInputRef.current?.click()}
+                    className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/60"
+                  >
+                    {profilePreview ? "Edit" : "Ifoto"}
+                  </button>
+
+                  {profilePreview && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleProfileUpload}
+                        disabled={profileUploading}
+                        className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-600 disabled:opacity-50"
+                      >
+                        {profileUploading ? "..." : "Bika"}
+                      </button>
 
                       <button
                         type="button"
-                        onClick={() =>
-                          profileInputRef.current?.click()
-                        }
-                        className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/60"
+                        onClick={() => setProfilePreview(null)}
+                        className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
                       >
-                        {profilePreview ? "Edit" : "Ifoto"}
+                        Reka
                       </button>
+                    </>
+                  )}
 
-                      {profilePreview && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={handleProfileUpload}
-                            disabled={profileUploading}
-                            className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-600 disabled:opacity-50"
-                          >
-                            {profileUploading ? "..." : "Bika"}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setProfilePreview(null)
-                            }
-                            className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
-                          >
-                            Reka
-                          </button>
-                        </>
-                      )}
-                    </div>
-
-                    {profileMessage && (
-                      <p className="mt-1 text-[10px] font-bold text-emerald-300">
-                        ✓ {profileMessage}
-                      </p>
-                    )}
-
-                    {profileError && (
-                      <p className="mt-1 text-[10px] font-bold text-red-300">
-                        ✕ {profileError}
-                      </p>
-                    )}
-                  </div>
+                  {onLogout && (
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
+                    >
+                      Sohoka
+                    </button>
+                  )}
                 </div>
 
-              </div>
+                {profileMessage && (
+                  <p className="mt-1 text-[10px] font-bold text-emerald-300">
+                    ✓ {profileMessage}
+                  </p>
+                )}
 
+                {profileError && (
+                  <p className="mt-1 text-[10px] font-bold text-red-300">
+                    ✕ {profileError}
+                  </p>
+                )}
+              </div>
             </div>
-
           </div>
-
-          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <button onClick={() => { resetForm(); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xl">✍️</span>
-                <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Andika</span>
-              </div>
-              <p className="text-sm font-black text-blue-800">Kora inkuru</p>
-              <p className="mt-1 text-xs text-blue-700">Tangira inkuru nshya yo gutangazwa.</p>
-            </button>
-
-            <button onClick={() => setStatusFilter("pending")} className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xl">⏳</span>
-                <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Gusuzuma</span>
-              </div>
-              <p className="text-sm font-black text-amber-800">Zitegereje gusuzumwa</p>
-              <p className="mt-1 text-xs text-amber-700">Fungura inkuru zikiri gusuzumwa.</p>
-            </button>
-
-            <button onClick={() => bulkAction("approve")} className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xl">✅</span>
-                <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Gusohora</span>
-              </div>
-              <p className="text-sm font-black text-emerald-800">Approve byatoranijwe</p>
-              <p className="mt-1 text-xs text-emerald-700">Sohora inkuru zatoranijwe mu kanda kamwe.</p>
-            </button>
-
-            <button onClick={exportCSV} className="rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-xl">📥</span>
-                <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Raporo</span>
-              </div>
-              <p className="text-sm font-black text-slate-800">Kuramo raporo</p>
-              <p className="mt-1 text-xs text-slate-600">Kuramo imbonerahamwe y'ubwanditsi.</p>
-            </button>
-          </div>
-
         </section>
-
-        <DailyTaskCard writePath="/chief-editor/posts" />
-
-        <WeeklyPerformance />
 
         {message && (
           <div className="mb-5 flex items-start justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">
@@ -1166,8 +1132,51 @@ export default function ChiefDashboard({ onLogout }) {
 
 
 
+        <section id="chief-create-post" className="mb-8 scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+
+              <p className="text-xs font-black uppercase tracking-wide text-blue-600">
+                {editingPostId
+                  ? "Edit inkuru"
+                  : "Kora inkuru"}
+              </p>
+
+              <h2 className="mt-1 text-xl font-black text-slate-900">
+                {editingPostId
+                  ? "Vugurura inkuru"
+                  : "Kora inkuru nshya"}
+              </h2>
+
+            </div>
+
+            {editingPostId && (
+              <button
+                onClick={resetForm}
+                className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-100"
+              >
+                Reka guhindura
+              </button>
+            )}
+
+          </div>
+
+          <ArticleEditor
+            key={editingPostId ? `edit-${editingPostId}` : "create-new-form"}
+            initial={editInitial}
+            categories={categories.map((c) => ({ name: c }))}
+            submitLabel={editingPostId ? "Vugurura inkuru" : "Kora inkuru"}
+            saving={saving}
+            onSubmit={handleSubmit}
+            onCancel={resetForm}
+          />
+
+        </section>
+
         {/* ---- ALL COMMENTS (every reader comment on every post) ---- */}
-        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="order-last mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 
@@ -1270,61 +1279,12 @@ export default function ChiefDashboard({ onLogout }) {
 
 
 
-        <section className="mb-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
-            <div>
-
-              <p className="text-xs font-black uppercase tracking-wide text-blue-600">
-                {editingPostId
-                  ? "Edit inkuru"
-                  : "Kora inkuru"}
-              </p>
-
-              <h2 className="mt-1 text-xl font-black text-slate-900">
-                {editingPostId
-                  ? "Vugurura inkuru"
-                  : "Kora inkuru nshya"}
-              </h2>
-
-            </div>
-
-            {editingPostId && (
-              <button
-                onClick={resetForm}
-                className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-100"
-              >
-                Reka guhindura
-              </button>
-            )}
-
-          </div>
-
-          <ArticleEditor
-            key={editingPostId ? `edit-${editingPostId}` : "create-new-form"}
-            initial={editInitial}
-            categories={categories.map((c) => ({ name: c }))}
-            submitLabel={editingPostId ? "Vugurura inkuru" : "Kora inkuru"}
-            saving={saving}
-            onSubmit={handleSubmit}
-            onCancel={resetForm}
-          />
-
-        </section>
-
-
-
-        <section className="mb-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
 
           <div className="mb-4">
 
-            <p className="text-xs font-black uppercase tracking-wide text-blue-600">
-              Imicungire y'inkuru
-            </p>
-
-            <h2 className="mt-1 text-xl font-black text-slate-900">
-              Suzuma inkuru
+            <h2 className="text-base font-black text-slate-900">
+              Suzuma
             </h2>
 
           </div>

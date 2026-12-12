@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { getProfileImageUrl, getStoredUser, uploadProfileImage } from "../../services/api";
+import { imageSizeError } from "../../utils/imageUpload";
 import { useAuth } from "../../context/AuthContext";
 import rubavuLogo from "../../Rubavu.jpeg";
 
@@ -22,6 +23,13 @@ function Profile() {
 
     if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
       setErrorMessage("Shyiramo ifoto ya JPG, PNG cyangwa WebP gusa.");
+      return;
+    }
+
+    const sizeError = imageSizeError(file);
+    if (sizeError) {
+      setErrorMessage(sizeError);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 

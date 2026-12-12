@@ -1,14 +1,19 @@
 import React, { useCallback, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import LinkifiedMessage from "../common/LinkifiedMessage";
+import {
+  COMPRESS_IMAGE_URL,
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_KB,
+} from "../../utils/imageUpload";
 
-export const MAX_IMAGE_SIZE_BYTES = 120 * 1024;
+export const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_UPLOAD_BYTES;
 
 export const MAX_IMAGES_PER_POST = 2;
 
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export const COMPRESS_IMAGE_URL = "https://imresizer.com/resize-image-to-120kb";
+export { COMPRESS_IMAGE_URL };
 
 const ALLOWED_TYPES = ALLOWED_IMAGE_TYPES;
 
@@ -66,9 +71,7 @@ export const validateImageFile = async (file) => {
   }
 
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    return `Ifoto ni nini cyane. Buri foto ntiburenze ${Math.round(
-      MAX_IMAGE_SIZE_BYTES / 1024
-    )} KB. Kanda hano uyike: ${COMPRESS_IMAGE_URL}`;
+    return `Ifoto ni nini cyane. Buri foto ntiburenze ${MAX_IMAGE_UPLOAD_KB} KB. Kanda hano uyike: ${COMPRESS_IMAGE_URL}`;
   }
 
   let format = null;
@@ -91,7 +94,7 @@ const ImageUploader = ({
   onAdd,
   multiple = false,
   label = "Shyira amafoto hano",
-  hint = "JPEG, JPG, PNG cyangwa WebP, max 120 KB",
+  hint = `JPEG, JPG, PNG cyangwa WebP, max ${MAX_IMAGE_UPLOAD_KB} KB`,
 }) => {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");

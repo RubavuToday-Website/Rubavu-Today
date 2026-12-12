@@ -15,6 +15,7 @@ import {
   uploadProfileImage,
 } from "../../services/api";
 import { useToast } from "../../components/employee/EmployeeUI";
+import { imageSizeError } from "../../utils/imageUpload";
 import { errorMessage } from "./employeeHelpers";
 
 const DEPT_COLORS = {
@@ -64,6 +65,14 @@ export default function EmployeeProfile({ onLogout }) {
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const sizeError = imageSizeError(file);
+    if (sizeError) {
+      toast.error(sizeError);
+      e.target.value = "";
+      return;
+    }
+
     e.target.value = "";
     setProfileLoading(true);
     try {

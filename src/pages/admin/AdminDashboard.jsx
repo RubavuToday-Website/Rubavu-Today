@@ -44,6 +44,7 @@ import ArticleEditor from "../../components/article/ArticleEditor";
 import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import OptimizedImage from "../../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
+import { imageSizeError } from "../../utils/imageUpload";
 import { isAmakuruCategory } from "../../utils/amakuruDepartments";
 import { MessageSquare, Eye, EyeOff, ChevronDown, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -75,7 +76,7 @@ const collectYoutubeUrls = (post) => {
                 .map((value) => String(value || "").trim())
                 .filter(Boolean)
         )
-    ).slice(0, 2);
+    ).slice(0, 5);
 };
 
 const DEPARTMENTS = [
@@ -161,6 +162,13 @@ const AdminDashboard = ({
 
         if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
             setAdminProfileError("Shyiramo ifoto ya JPG, PNG cyangwa WebP gusa.");
+            return;
+        }
+
+        const sizeError = imageSizeError(file);
+        if (sizeError) {
+            setAdminProfileError(sizeError);
+            if (adminProfileInputRef.current) adminProfileInputRef.current.value = "";
             return;
         }
 
@@ -250,6 +258,7 @@ const AdminDashboard = ({
     const [adEndDate, setAdEndDate] = useState("");
     const [adStatus, setAdStatus] = useState("active");
     const [adImage, setAdImage] = useState(null);
+    const [adError, setAdError] = useState("");
 
     const [employees, setEmployees] = useState([]);
     const [chiefEditors, setChiefEditors] = useState([]);
@@ -281,6 +290,7 @@ const AdminDashboard = ({
     const [editAdEndDate, setEditAdEndDate] = useState("");
     const [editAdStatus, setEditAdStatus] = useState("active");
     const [editAdImage, setEditAdImage] = useState(null);
+    const [editAdError, setEditAdError] = useState("");
 
 
 
@@ -1140,6 +1150,7 @@ const AdminDashboard = ({
             setAdEndDate("");
             setAdStatus("active");
             setAdImage(null);
+            setAdError("");
         } catch (err) {
             console.error(err);
             setStatusMessage(
@@ -1274,6 +1285,7 @@ const AdminDashboard = ({
         setEditAdEndDate(a.end_date || "");
         setEditAdStatus(a.status || "active");
         setEditAdImage(null);
+        setEditAdError("");
         setShowEditAd(true);
     };
 
@@ -1474,7 +1486,19 @@ const AdminDashboard = ({
                             </div>
 
                             <FormField label="Ifoto (Byibuze)">
-                                <input type="file" accept="image/*" onChange={(e) => setEditAdImage(e.target.files?.[0] || null)} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700" />
+                                <input type="file" accept="image/*" onChange={(e) => {
+                                    const file = e.target.files?.[0] || null;
+                                    const sizeError = file ? imageSizeError(file) : "";
+                                    if (sizeError) {
+                                        setEditAdError(sizeError);
+                                        e.target.value = "";
+                                        setEditAdImage(null);
+                                        return;
+                                    }
+                                    setEditAdError("");
+                                    setEditAdImage(file);
+                                }} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700" />
+                                {editAdError && <p className="mt-1 text-xs font-semibold text-red-600">{editAdError}</p>}
                             </FormField>
 
                             <FormField label="Imimerere">
@@ -1810,13 +1834,21 @@ const AdminDashboard = ({
                                         <input
                                             type="file"
                                             accept="image/*"
-                                            onChange={(e) =>
-                                                setAdImage(
-                                                    e.target.files?.[0] || null
-                                                )
-                                            }
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0] || null;
+                                                const sizeError = file ? imageSizeError(file) : "";
+                                                if (sizeError) {
+                                                    setAdError(sizeError);
+                                                    e.target.value = "";
+                                                    setAdImage(null);
+                                                    return;
+                                                }
+                                                setAdError("");
+                                                setAdImage(file);
+                                            }}
                                             className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700"
                                         />
+                                        {adError && <p className="mt-1 text-xs font-semibold text-red-600">{adError}</p>}
                                     </FormField>
 
                                     {(adImage || adTitle || adDescription) && (
@@ -2001,7 +2033,7 @@ const AdminDashboard = ({
                 )}
 
 
-                <main className="mx-auto w-full max-w-[1700px] px-3 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-7">
+                <main className="mx-auto flex w-full max-w-[1700px] flex-col px-3 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-7">
 
 
                     <section className="mb-5 grid grid-cols-2 gap-3 sm:mb-6 sm:grid-cols-3 lg:grid-cols-5">
@@ -2075,7 +2107,7 @@ const AdminDashboard = ({
 
 
                     {/* ---- ALL COMMENTS (every reader comment on every post) ---- */}
-                    <section className="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <section className="order-last mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
                         <button
                             type="button"

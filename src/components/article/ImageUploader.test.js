@@ -10,8 +10,8 @@ const bytes = (values) => Uint8Array.from(values);
 
 test("constants match the publishing requirements", () => {
   expect(MAX_IMAGES_PER_POST).toBe(2);
-  expect(MAX_IMAGE_SIZE_BYTES).toBe(120 * 1024);
-  expect(COMPRESS_IMAGE_URL).toBe("https://imresizer.com/resize-image-to-120kb");
+  expect(MAX_IMAGE_SIZE_BYTES).toBe(300 * 1024);
+  expect(COMPRESS_IMAGE_URL).toBe("https://imresizer.com/resize-image-to-300kb");
 });
 
 test("detects supported formats from their content signatures", () => {
@@ -44,11 +44,11 @@ test("rejects unsupported mime types", async () => {
   expect(await validateImageFile(file)).toMatch(/JPEG/);
 });
 
-test("rejects files larger than 120 KB and shows the compression link", async () => {
-  const big = new File([new Uint8Array(130 * 1024)], "photo.png", {
+test("rejects files larger than 300 KB and shows the compression link", async () => {
+  const big = new File([new Uint8Array(310 * 1024)], "photo.png", {
     type: "image/png",
   });
   const message = await validateImageFile(big);
-  expect(message).toMatch(/120 KB/);
+  expect(message).toMatch(/300 KB/);
   expect(message).toContain(COMPRESS_IMAGE_URL);
 });

@@ -741,7 +741,7 @@ a {
   }
 
   .public-site .post-detail-page .rt-article-content h4 {
-    font-size: 1.125rem;
+    font-size: 0.9375rem;
   }
 
   .public-site .post-detail-page .rt-article-content blockquote {
@@ -752,6 +752,66 @@ a {
   .public-site .post-detail-page .rt-article-content figcaption {
     font-size: 0.75rem;
   }
+}
+
+/* Rich-text editor */
+.rt-editable:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.rt-editable a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.rt-editable:focus {
+  outline: none;
+}
+
+.rt-editable ul,
+.rt-editable ol {
+  margin: 0;
+}
+
+/* Rich article lists */
+.public-site .post-detail-page .rt-article-content ul,
+.public-site .post-detail-page .rt-article-content ol {
+  max-width: 740px;
+  margin: 0 auto 1.5rem;
+  padding-left: 1.5rem;
+  color: #1f2937;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.public-site .post-detail-page .rt-article-content ul {
+  list-style-type: disc;
+}
+
+.public-site .post-detail-page .rt-article-content ol {
+  list-style-type: decimal;
+}
+
+.public-site .post-detail-page .rt-article-content li {
+  margin-bottom: 0.5rem;
+  padding-left: 0.25rem;
+}
+
+.public-site .post-detail-page .rt-article-content li::marker {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.public-site .post-detail-page .rt-article-content blockquote {
+  border-left-width: 4px;
+  border-left-style: solid;
+  border-left-color: #dc2626;
+  background: rgba(220, 38, 38, 0.04);
+  padding: 0.75rem 1rem 0.75rem 1.25rem;
 }
 
 /* Horizontal rail (Amakuru sub-departments): keep the swipe scrolling but
