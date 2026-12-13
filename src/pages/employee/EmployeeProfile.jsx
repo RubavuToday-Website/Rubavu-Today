@@ -15,6 +15,7 @@ import {
   uploadProfileImage,
 } from "../../services/api";
 import { useToast } from "../../components/employee/EmployeeUI";
+import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 import { imageSizeError } from "../../utils/imageUpload";
 import { errorMessage } from "./employeeHelpers";
 
@@ -40,6 +41,7 @@ export default function EmployeeProfile({ onLogout }) {
 
   const [profileLoading, setProfileLoading] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [imageError, setImageError] = useState("");
 
   // Keep the field in sync with the session after a refresh or login.
   useEffect(() => {
@@ -68,11 +70,12 @@ export default function EmployeeProfile({ onLogout }) {
 
     const sizeError = imageSizeError(file);
     if (sizeError) {
-      toast.error(sizeError);
+      setImageError(sizeError);
       e.target.value = "";
       return;
     }
 
+    setImageError("");
     e.target.value = "";
     setProfileLoading(true);
     try {
@@ -156,6 +159,11 @@ export default function EmployeeProfile({ onLogout }) {
               </button>
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
             </div>
+            {imageError && (
+              <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600" role="alert">
+                <LinkifiedMessage message={imageError} />
+              </p>
+            )}
             <h3 className="text-lg font-bold text-slate-900">{userName}</h3>
             {savedNickname && (
               <p className="mt-0.5 text-sm font-semibold text-blue-600">

@@ -51,6 +51,7 @@ const Home = () => {
       ? ""
       : "Amakuru"
     : new URLSearchParams(location.search).get("category") || "";
+  const selectedAuthor = new URLSearchParams(location.search).get("author") || "";
   const [originalPosts, setOriginalPosts] = useState([]);
   const [advertisements, setAdvertisements] = useState([]);
 
@@ -119,22 +120,31 @@ const Home = () => {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const nextQuery = params.get("q") || "";
+    const nextAuthor = params.get("author") || "";
 
     setQuery(nextQuery);
-    setVisibleCount(16);
-    setArchiveVisibleCount(12);
+
+    if (nextAuthor) {
+      /* Author feed: show every article written by this author. */
+      setVisibleCount(9999);
+      setArchiveVisibleCount(9999);
+    } else {
+      setVisibleCount(16);
+      setArchiveVisibleCount(12);
+    }
   }, [location.search, location.pathname]);
 
   const filteredPosts = useMemo(() => {
     if (selectedDepartment) {
-      return filterAmakuruPosts(posts, { query });
+      return filterAmakuruPosts(posts, { query, author: selectedAuthor });
     }
 
     return filterAmakuruPosts(posts, {
       category: selectedCategory,
       query,
+      author: selectedAuthor,
     });
-  }, [posts, query, selectedCategory, selectedDepartment]);
+  }, [posts, query, selectedCategory, selectedDepartment, selectedAuthor]);
 
 
   const sortedPosts = useMemo(() => {
@@ -631,9 +641,13 @@ const Home = () => {
               )}
 
               <SectionHeader
-                title={query.trim()
-                  ? (language === "rw" ? "Ibyavuye mu gushakisha" : t("search"))
-                  : selectedCategory || ""}
+                title={
+                  query.trim()
+                    ? (language === "rw" ? "Ibyavuye mu gushakisha" : t("search"))
+                    : selectedAuthor
+                      ? (language === "rw" ? `Inkuru za: ${selectedAuthor}` : `Posts by: ${selectedAuthor}`)
+                      : selectedCategory || ""
+                }
               />
 
               <div className="space-y-4">

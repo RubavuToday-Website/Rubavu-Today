@@ -4,10 +4,6 @@ import InfoPage, {
   InfoSection,
   InfoParagraph,
 } from "../components/StaticPage/InfoPage";
-import {
-  useLanguage,
-  translateCategory,
-} from "../context/LanguageContext";
 
 const CONTENT = {
   rw: {
@@ -61,16 +57,15 @@ const CONTENT = {
 };
 
 const CATEGORY_NAMES = [
-  "Amakuru",
-  "Ubukungu",
-  "Imikino",
-  "Imyidagaduro",
-  "Uburezi",
+  { name: "Amakuru", label: "News" },
+  { name: "Ubukungu", label: "Economy" },
+  { name: "Imikino", label: "Sports" },
+  { name: "Imyidagaduro", label: "Entertainment" },
+  { name: "Uburezi", label: "Education" },
 ];
 
 const About = () => {
-  const { language, t } = useLanguage();
-  const content = CONTENT[language] || CONTENT.en;
+  const content = CONTENT.en;
 
   return (
     <InfoPage title={content.title} lede={content.lede}>
@@ -82,13 +77,13 @@ const About = () => {
         <InfoParagraph>{content.whatIntro}</InfoParagraph>
 
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {CATEGORY_NAMES.map((name) => (
-            <li key={name}>
+          {CATEGORY_NAMES.map((category) => (
+            <li key={category.name}>
               <Link
-                to={`/?category=${encodeURIComponent(name)}`}
+                to={`/?category=${encodeURIComponent(category.name)}`}
                 className="group flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-semibold text-slate-800 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
               >
-                <span>{translateCategory(name, language)}</span>
+                <span>{category.label}</span>
                 <span aria-hidden="true" className="text-slate-400 transition group-hover:text-red-600">
                   →
                 </span>
@@ -102,7 +97,7 @@ const About = () => {
             to={`/?category=${encodeURIComponent("Amakuru")}`}
             className="font-semibold text-red-600 hover:text-red-800"
           >
-            {t("viewAll")} →
+            View all →
           </Link>
         </InfoParagraph>
       </InfoSection>

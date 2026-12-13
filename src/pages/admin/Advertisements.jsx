@@ -12,6 +12,7 @@ import { ADMIN_NAV_SECTIONS } from "./adminNav";
 import OptimizedImage from "../../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
 import { imageSizeError, MAX_IMAGE_UPLOAD_KB } from "../../utils/imageUpload";
+import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 
 const DEFAULT_AD_POSITIONS = ["header", "sidebar", "footer", "inline", "between-posts"];
 
@@ -68,7 +69,7 @@ function Advertisements() {
                 end_date: newEnd || null, status: "active",
                 image: newImage || null,
             });
-            setMessage("Ikwamamaza ryongewe neza.");
+            setMessage("Advertisement added successfully.");
             setShowCreate(false);
             setNewTitle(""); setNewDesc(""); setNewTarget(""); setNewLink("");
             setNewPosition("sidebar"); setNewStart(""); setNewEnd(""); setNewImage(null);
@@ -103,7 +104,7 @@ function Advertisements() {
                 end_date: editEnd || null, status: editStatus || "active",
                 image: editImage || null,
             });
-            setMessage("Ikwamamaza ryahinduwe neza.");
+            setMessage("Advertisement updated successfully.");
             setShowEdit(false);
             await load();
         } catch (err) {
@@ -112,10 +113,10 @@ function Advertisements() {
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm("Siba ikwamamaza? Ntibishobora gusubizwa.")) return;
+        if (!window.confirm("Delete this advertisement? This cannot be undone.")) return;
         try {
             await deleteAdvertisement(id);
-            setMessage("Ikwamamaza ryasibwe.");
+            setMessage("Advertisement deleted.");
             await load();
         } catch (err) {
             setError(err?.message || "Failed to delete advertisement.");
@@ -135,18 +136,18 @@ function Advertisements() {
     return (
         <DashboardLayout
             navigationSections={ADMIN_NAV_SECTIONS}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Kwamamaza</h1>
-                        <p className="mt-0.5 text-sm text-slate-400">Imicungire y'ibyamamaza by'urubuga.</p>
+                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Advertisements</h1>
+                        <p className="mt-0.5 text-sm text-slate-400">Manage the website's advertisements.</p>
                     </div>
                     <button onClick={() => setShowCreate(true)}
                         className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-200 transition hover:bg-brand-700">
-                        + Ongera ikwamamaza
+                        + Add Advertisement
                     </button>
                 </div>
 
@@ -154,24 +155,24 @@ function Advertisements() {
                     <p className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">✓ {message}</p>
                 )}
                 {error && (
-                    <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">{error}</p>
+                    <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600"><LinkifiedMessage message={error} /></p>
                 )}
 
                 {loading ? (
-                    <p className="py-10 text-center text-sm text-slate-400">Birimo gutwara...</p>
+                    <p className="py-10 text-center text-sm text-slate-400">Loading...</p>
                 ) : ads.length === 0 ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                        <p className="text-lg font-bold text-slate-700">Nta byamamaza bibonetse</p>
-                        <p className="mt-1 text-sm text-slate-400">Kanda "+ Ongera ikwamamaza" utangire.</p>
+                        <p className="text-lg font-bold text-slate-700">No advertisements found</p>
+                        <p className="mt-1 text-sm text-slate-400">Click "+ Add Advertisement" to get started.</p>
                     </div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div className="hidden grid-cols-12 gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-400 md:grid">
-                            <span className="col-span-3">Ifoto</span>
-                            <span className="col-span-3">Amakuru</span>
-                            <span className="col-span-2">Umwanya</span>
-                            <span className="col-span-1">Ikibanza</span>
-                            <span className="col-span-3 text-right">Ibikorwa</span>
+                            <span className="col-span-3">Image</span>
+                            <span className="col-span-3">Details</span>
+                            <span className="col-span-2">Position</span>
+                            <span className="col-span-1">Status</span>
+                            <span className="col-span-3 text-right">Actions</span>
                         </div>
                         <ul className="divide-y divide-slate-100">
                             {ads.map((a) => (
@@ -187,7 +188,7 @@ function Advertisements() {
                                         <p className="truncate text-sm font-semibold text-slate-800">{a.title || "Untitled"}</p>
                                         {a.description && <p className="truncate text-xs text-slate-400">{a.description}</p>}
                                         {a.link && (
-                                            <a href={a.link} target="_blank" rel="noreferrer" className="text-[11px] font-semibold text-brand-600">Fungura link</a>
+                                            <a href={a.link} target="_blank" rel="noreferrer" className="text-[11px] font-semibold text-brand-600">Open link</a>
                                         )}
                                     </span>
                                     <span className="col-span-2 text-xs text-slate-500">{a.position || "sidebar"}</span>
@@ -199,12 +200,12 @@ function Advertisements() {
                                     <span className="col-span-3 flex flex-wrap justify-end gap-2">
                                         <button onClick={() => handleToggle(a)}
                                             className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${a.status === "active" ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}>
-                                            {a.status === "active" ? "Funga" : "Fungura"}
+                                            {a.status === "active" ? "Disable" : "Enable"}
                                         </button>
                                         <button onClick={() => openEdit(a)}
-                                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Hindura</button>
+                                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Edit</button>
                                         <button onClick={() => handleDelete(a.id)}
-                                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Siba</button>
+                                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
                                     </span>
                                 </li>
                             ))}
@@ -215,22 +216,22 @@ function Advertisements() {
                 {/* Create modal */}
                 {showCreate && (
                     <ModalShell onClose={() => setShowCreate(false)} maxWidth="max-w-lg">
-                        <ModalHeader title="Ongera ikwamamaza" description="Onjera ikwamamaza rishya." onClose={() => setShowCreate(false)} />
+                        <ModalHeader title="Add Advertisement" description="Add a new advertisement." onClose={() => setShowCreate(false)} />
                         <form onSubmit={handleCreate} className="space-y-4 p-5">
-                            <FormField label="Umutwe" required><input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Ibisobanuro"><textarea value={newDesc} onChange={(e) => setNewDesc(e.target.value)} className="form-input" rows={2} /></FormField>
+                            <FormField label="Title" required><input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Description"><textarea value={newDesc} onChange={(e) => setNewDesc(e.target.value)} className="form-input" rows={2} /></FormField>
                             <FormField label="Target URL"><input value={newTarget} onChange={(e) => setNewTarget(e.target.value)} className="form-input" /></FormField>
                             <FormField label="Link"><input value={newLink} onChange={(e) => setNewLink(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Umwanya">
+                            <FormField label="Position">
                                 <select value={newPosition} onChange={(e) => setNewPosition(e.target.value)} className="form-select">
                                     {DEFAULT_AD_POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
                                 </select>
                             </FormField>
                             <div className="grid grid-cols-2 gap-3">
-                                <FormField label="Itariki yo gutangira"><input type="date" value={newStart} onChange={(e) => setNewStart(e.target.value)} className="form-input" /></FormField>
-                                <FormField label="Itariki yo kurangira"><input type="date" value={newEnd} onChange={(e) => setNewEnd(e.target.value)} className="form-input" /></FormField>
+                                <FormField label="Start date"><input type="date" value={newStart} onChange={(e) => setNewStart(e.target.value)} className="form-input" /></FormField>
+                                <FormField label="End date"><input type="date" value={newEnd} onChange={(e) => setNewEnd(e.target.value)} className="form-input" /></FormField>
                             </div>
-                            <FormField label="Ifoto"><input type="file" accept="image/*" onChange={(e) => {
+                            <FormField label="Image"><input type="file" accept="image/*" onChange={(e) => {
                                 const file = e.target.files?.[0] || null;
                                 const sizeError = file ? imageSizeError(file) : "";
                                 if (sizeError) {
@@ -241,8 +242,8 @@ function Advertisements() {
                                 }
                                 setError("");
                                 setNewImage(file);
-                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Ifoto igomba kuba nto kuri {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
-                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Ongera" />
+                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Image must be smaller than {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
+                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Add" />
                         </form>
                     </ModalShell>
                 )}
@@ -250,28 +251,28 @@ function Advertisements() {
                 {/* Edit modal */}
                 {showEdit && (
                     <ModalShell onClose={() => setShowEdit(false)} maxWidth="max-w-lg">
-                        <ModalHeader title="Hindura ikwamamaza" description="Vugurura amakuru y'ikwamamaza." onClose={() => setShowEdit(false)} />
+                        <ModalHeader title="Edit Advertisement" description="Update the advertisement details." onClose={() => setShowEdit(false)} />
                         <form onSubmit={handleSave} className="space-y-4 p-5">
-                            <FormField label="Umutwe" required><input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Ibisobanuro"><textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} className="form-input" rows={2} /></FormField>
+                            <FormField label="Title" required><input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Description"><textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} className="form-input" rows={2} /></FormField>
                             <FormField label="Target URL"><input value={editTarget} onChange={(e) => setEditTarget(e.target.value)} className="form-input" /></FormField>
                             <FormField label="Link"><input value={editLink} onChange={(e) => setEditLink(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Umwanya">
+                            <FormField label="Position">
                                 <select value={editPosition} onChange={(e) => setEditPosition(e.target.value)} className="form-select">
                                     {DEFAULT_AD_POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
                                 </select>
                             </FormField>
                             <div className="grid grid-cols-2 gap-3">
-                                <FormField label="Itariki yo gutangira"><input type="date" value={editStart} onChange={(e) => setEditStart(e.target.value)} className="form-input" /></FormField>
-                                <FormField label="Itariki yo kurangira"><input type="date" value={editEnd} onChange={(e) => setEditEnd(e.target.value)} className="form-input" /></FormField>
+                                <FormField label="Start date"><input type="date" value={editStart} onChange={(e) => setEditStart(e.target.value)} className="form-input" /></FormField>
+                                <FormField label="End date"><input type="date" value={editEnd} onChange={(e) => setEditEnd(e.target.value)} className="form-input" /></FormField>
                             </div>
-                            <FormField label="Ikibanza">
+                            <FormField label="Status">
                                 <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} className="form-select">
                                     <option value="active">active</option>
                                     <option value="inactive">inactive</option>
                                 </select>
                             </FormField>
-                            <FormField label="Ifoto (idahinduye niba itarasimbuwe)"><input type="file" accept="image/*" onChange={(e) => {
+                            <FormField label="Image (unchanged if not replaced)"><input type="file" accept="image/*" onChange={(e) => {
                                 const file = e.target.files?.[0] || null;
                                 const sizeError = file ? imageSizeError(file) : "";
                                 if (sizeError) {
@@ -282,8 +283,8 @@ function Advertisements() {
                                 }
                                 setError("");
                                 setEditImage(file);
-                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Ifoto igomba kuba nto kuri {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
-                            <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSave} confirmText="Bika" />
+                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Image must be smaller than {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
+                            <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSave} confirmText="Save" />
                         </form>
                     </ModalShell>
                 )}

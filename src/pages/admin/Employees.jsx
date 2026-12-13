@@ -101,7 +101,7 @@ function Employees() {
                 email: newEmail, phone: newPhone || null,
                 password: newPassword, role: "reporter", status: "active",
             });
-            setMessage("Umukozi yongewe neza.");
+            setMessage("Employee added successfully.");
             setShowCreate(false);
             setNewName(""); setNewNickname(""); setNewEmail(""); setNewPhone(""); setNewPassword("");
             await load();
@@ -129,7 +129,7 @@ function Employees() {
                 email: editEmail, phone: editPhone || null,
                 status: editStatus || "active",
             });
-            setMessage("Umukozi yahinduwe neza.");
+            setMessage("Employee updated successfully.");
             setShowEdit(false);
             await load();
         } catch (err) {
@@ -138,10 +138,10 @@ function Employees() {
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm("Siba uyu mukozi? Ntibishobora gusubizwa.")) return;
+        if (!window.confirm("Delete this employee? This cannot be undone.")) return;
         try {
             await deleteEmployee(id);
-            setMessage("Umukozi yasibwe.");
+            setMessage("Employee deleted.");
             if (selectedEmployee?.id === id) {
                 setSelectedEmployee(null);
                 setPermissionDefinitions([]);
@@ -165,7 +165,7 @@ function Employees() {
                 .map(([key]) => key);
 
             await saveEmployeePermissions(selectedEmployee.id, selectedKeys);
-            setMessage(`Uburyo bw'uburenganzira bwa ${selectedEmployee.full_name || selectedEmployee.email} bwabitswe neza.`);
+            setMessage(`Permissions for ${selectedEmployee.full_name || selectedEmployee.email} were saved successfully.`);
             await openPermissionPanel(selectedEmployee);
         } catch (err) {
             setError(err?.message || "Failed to save employee permissions.");
@@ -177,18 +177,18 @@ function Employees() {
     return (
         <DashboardLayout
             navigationSections={ADMIN_NAV_SECTIONS}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Abakozi</h1>
-                        <p className="mt-0.5 text-sm text-slate-400">Imicungire y'abakozi.</p>
+                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Employees</h1>
+                        <p className="mt-0.5 text-sm text-slate-400">Employee management.</p>
                     </div>
                     <button onClick={() => setShowCreate(true)}
                         className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-200 transition hover:bg-brand-700">
-                        + Ongera Umukozi
+                        + Add Employee
                     </button>
                 </div>
 
@@ -196,7 +196,7 @@ function Employees() {
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Shakisha umukozi..."
+                        placeholder="Search employee..."
                         className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                     />
                 </div>
@@ -209,20 +209,20 @@ function Employees() {
                 )}
 
                 {loading ? (
-                    <p className="py-10 text-center text-sm text-slate-400">Birimo gutwara...</p>
+                    <p className="py-10 text-center text-sm text-slate-400">Loading...</p>
                 ) : filtered.length === 0 ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                        <p className="text-lg font-bold text-slate-700">Nta bakozi babonetse</p>
-                        <p className="mt-1 text-sm text-slate-400">Kanda "+ Ongera Umukozi" utangire.</p>
+                        <p className="text-lg font-bold text-slate-700">No employees found</p>
+                        <p className="mt-1 text-sm text-slate-400">Click "+ Add Employee" to get started.</p>
                     </div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div className="hidden grid-cols-12 gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-400 md:grid">
-                            <span className="col-span-4">Izina</span>
-                            <span className="col-span-3">Imeriyo</span>
-                            <span className="col-span-2">Umurimo</span>
-                            <span className="col-span-1">Ikibanza</span>
-                            <span className="col-span-2 text-right">Ibikorwa</span>
+                            <span className="col-span-4">Name</span>
+                            <span className="col-span-3">Email</span>
+                            <span className="col-span-2">Role</span>
+                            <span className="col-span-1">Status</span>
+                            <span className="col-span-2 text-right">Actions</span>
                         </div>
                         <ul className="divide-y divide-slate-100">
                             {filtered.map((emp) => (
@@ -242,8 +242,8 @@ function Employees() {
                                     </span>
                                     <span className="col-span-2 flex justify-end gap-2">
                                         <button onClick={() => openPermissionPanel(emp)} className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100">Permissions</button>
-                                        <button onClick={() => openEdit(emp)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Hindura</button>
-                                        <button onClick={() => handleDelete(emp.id)} className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Siba</button>
+                                        <button onClick={() => openEdit(emp)} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Edit</button>
+                                        <button onClick={() => handleDelete(emp.id)} className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
                                     </span>
                                 </li>
                             ))}
@@ -322,33 +322,33 @@ function Employees() {
 
                 {showCreate && (
                     <ModalShell onClose={() => setShowCreate(false)} maxWidth="max-w-md">
-                        <ModalHeader title="Ongera Umukozi" description="Onjera umukozi mushya." onClose={() => setShowCreate(false)} />
+                        <ModalHeader title="Add Employee" description="Add a new employee." onClose={() => setShowCreate(false)} />
                         <form onSubmit={handleCreate} className="space-y-4 p-5">
-                            <FormField label="Izina" required><input value={newName} onChange={(e) => setNewName(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Nickname" description="Ntihagenewe. Igaragara ku byanditswe nk' Izina (Nickname)."><input value={newNickname} onChange={(e) => setNewNickname(e.target.value)} maxLength={100} className="form-input" /></FormField>
-                            <FormField label="Imeriyo" required><input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Telefoni"><input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Ijambo ry'ibanga" required><input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} className="form-input" /></FormField>
-                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Ongera" />
+                            <FormField label="Name" required><input value={newName} onChange={(e) => setNewName(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Nickname" description="Optional. It appears on published content as the name (nickname)."><input value={newNickname} onChange={(e) => setNewNickname(e.target.value)} maxLength={100} className="form-input" /></FormField>
+                            <FormField label="Email" required><input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Phone"><input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="form-input" /></FormField>
+                            <FormField label="Password" required><input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} className="form-input" /></FormField>
+                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Add" />
                         </form>
                     </ModalShell>
                 )}
 
                 {showEdit && (
                     <ModalShell onClose={() => setShowEdit(false)} maxWidth="max-w-md">
-                        <ModalHeader title="Hindura Umukozi" description="Vugurura amakuru y'umukozi." onClose={() => setShowEdit(false)} />
+                        <ModalHeader title="Edit Employee" description="Update the employee's details." onClose={() => setShowEdit(false)} />
                         <form onSubmit={handleSaveEdit} className="space-y-4 p-5">
-                            <FormField label="Izina" required><input value={editName} onChange={(e) => setEditName(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Nickname" description="Urimwe usiga nk'oko ukubikira."><input value={editNickname} onChange={(e) => setEditNickname(e.target.value)} maxLength={100} className="form-input" /></FormField>
-                            <FormField label="Imeriyo" required><input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Telefoni"><input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Ikibanza">
+                            <FormField label="Name" required><input value={editName} onChange={(e) => setEditName(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Nickname" description="Leave it as is if unchanged."><input value={editNickname} onChange={(e) => setEditNickname(e.target.value)} maxLength={100} className="form-input" /></FormField>
+                            <FormField label="Email" required><input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Phone"><input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="form-input" /></FormField>
+                            <FormField label="Status">
                                 <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} className="form-select">
                                     <option value="active">active</option>
                                     <option value="inactive">inactive</option>
                                 </select>
                             </FormField>
-                            <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSaveEdit} confirmText="Bika" />
+                            <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSaveEdit} confirmText="Save" />
                         </form>
                     </ModalShell>
                 )}

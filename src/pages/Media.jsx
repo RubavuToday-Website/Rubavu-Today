@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { getPosts, API_ROOT } from "../services/api";
 import { getArticleUrl } from "../utils/slug";
 import { SiteSEO } from "../components/SEO/SEO";
-import { useLanguage } from "../context/LanguageContext";
 import { useTranslatedPosts } from "../hooks/useTranslatedPosts";
 import OptimizedImage from "../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS, isCloudinaryUrl } from "../utils/images";
@@ -53,7 +52,6 @@ const parseBlocks = (value) => {
 const getPostId = (post) => post?.id || post?._id;
 
 const Media = () => {
-  const { language } = useLanguage();
   const navigate = useNavigate();
 
   const [posts, setPosts] = useState([]);
@@ -71,7 +69,7 @@ const Media = () => {
         if (mounted) setPosts(Array.isArray(data) ? data : []);
       } catch (err) {
         if (mounted) {
-          setError(err?.message || "Ntibyashobotse kubona amashusho.");
+          setError(err?.message || "Could not load media.");
         }
       } finally {
         if (mounted) setLoading(false);
@@ -171,23 +169,23 @@ const Media = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {filterBtn("all", language === "rw" ? "Byose" : "All")}
-              {hasVideos && filterBtn("videos", language === "rw" ? "Videos" : "Videos")}
-              {hasPhotos && filterBtn("photos", language === "rw" ? "Amashusho" : "Photos")}
+              {filterBtn("all", "All")}
+              {hasVideos && filterBtn("videos", "Videos")}
+              {hasPhotos && filterBtn("photos", "Photos")}
 
               <button
                 type="button"
                 onClick={() => navigate("/")}
                 className="inline-flex items-center justify-center rounded-md border border-slate-900 bg-white px-3 py-1.5 sm:px-4 sm:py-2 font-body text-[8px] xs:text-[9px] sm:text-[10px] font-black uppercase tracking-[0.14em] text-slate-900 transition-all duration-200 hover:border-red-300 hover:text-red-600 hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,0.08)]"
               >
-                {language === "rw" ? "Gusohoka" : "Exit"}
+                Exit
               </button>
             </div>
           </div>
 
           {loading ? (
             <p className="py-16 text-center text-sm text-slate-500">
-              {language === "rw" ? "Birimo byizuzwa..." : "Loading..."}
+              Loading...
             </p>
           ) : error ? (
             <div className="mx-auto my-12 max-w-lg bg-red-50 border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-6 text-center">
@@ -196,7 +194,7 @@ const Media = () => {
           ) : filtered.length === 0 ? (
             <div className="mx-auto my-12 max-w-md bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-8 text-center">
               <h3 className="text-xl font-black uppercase tracking-tight text-slate-900">
-                {language === "rw" ? "Nta mashusho cyangwa video zihari" : "No media available"}
+                No media available
               </h3>
             </div>
           ) : (
@@ -266,7 +264,7 @@ const Media = () => {
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
                                   <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
                                 </svg>
-                                {language === "rw" ? `Video ${post.videos.length > 1 ? index + 1 : ""}` : `Watch${post.videos.length > 1 ? ` ${index + 1}` : ""}`}
+                                {`Watch${post.videos.length > 1 ? ` ${index + 1}` : ""}`}
                               </a>
                             ))}
                           </div>
@@ -275,7 +273,7 @@ const Media = () => {
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
                               <path d="M4.5 4.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h8.25a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3H4.5Z" />
                             </svg>
-                            {post.images.length} {language === "rw" ? "amashusho" : "photos"}
+                            {post.images.length} photos
                           </span>
                         )}
                       </div>
@@ -289,8 +287,8 @@ const Media = () => {
                   <button
                     type="button"
                     onClick={() => setVisibleCount((count) => count + 9)}
-                    aria-label={language === "rw" ? "Reba andi mashusho na videwo" : "Show more photos and videos"}
-                    title={language === "rw" ? "Reba andi mashusho na videwo" : "Show more photos and videos"}
+                    aria-label="Show more photos and videos"
+                    title="Show more photos and videos"
                     className="grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition hover:border-red-600 hover:bg-red-600 hover:text-white focus:outline-none focus:ring-2 focus:ring-red-200"
                   >
                     <ChevronDown className="h-5 w-5" aria-hidden="true" />

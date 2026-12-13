@@ -8,8 +8,8 @@ const normalizeStatus = (post) =>
     String(post?.status || post?.approval_status || post?.publication_status || "pending").toLowerCase();
 
 const REPORT_TYPES = [
-    { value: "posts", label: "Inkuru" },
-    { value: "authors", label: "Abanditsi" },
+    { value: "posts", label: "Articles" },
+    { value: "authors", label: "Authors" },
 ];
 
 function Reports() {
@@ -92,44 +92,44 @@ function Reports() {
     return (
         <DashboardLayout
             navigationSections={ADMIN_NAV_SECTIONS}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Kuramo raporo</h1>
-                        <p className="mt-0.5 text-sm text-slate-400">Ibipimo n'u kurura raporo.</p>
+                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Download Reports</h1>
+                        <p className="mt-0.5 text-sm text-slate-400">Metrics and report downloads.</p>
                     </div>
                     <button onClick={downloadCSV}
                         className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-200 transition hover:bg-brand-700">
-                        📥 Kuramo raporo ya CSV
+                        📥 Download CSV Report
                     </button>
                 </div>
 
                 {/* Filters */}
                 <div className="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-3">
                     <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-600">Ubwoko bwa raporo</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-600">Report type</label>
                         <select value={reportType} onChange={(e) => setReportType(e.target.value)}
                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500">
                             {REPORT_TYPES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                         </select>
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-600">Kuva (itariki)</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-600">From (date)</label>
                         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)}
                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-600">Kugeza (itariki)</label>
+                        <label className="mb-1 block text-xs font-bold text-slate-600">To (date)</label>
                         <input type="date" value={to} onChange={(e) => setTo(e.target.value)}
                             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500" />
                     </div>
                 </div>
 
                 {loading ? (
-                    <p className="py-10 text-center text-sm text-slate-400">Birimo gutwara...</p>
+                    <p className="py-10 text-center text-sm text-slate-400">Loading...</p>
                 ) : error ? (
                     <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
                 ) : (
@@ -137,27 +137,27 @@ function Reports() {
                         {reportType === "posts" ? (
                             <>
                                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                    <StatCard label="Inkuru zose" value={stats.total} icon="📰" color="blue" />
-                                    <StatCard label="Zasohotse" value={stats.approved} icon="✓" color="emerald" />
-                                    <StatCard label="Zitegereje" value={stats.pending} icon="⏳" color="amber" />
-                                    <StatCard label="Zanzwe" value={stats.rejected} icon="✕" color="red" />
+                                    <StatCard label="All Articles" value={stats.total} icon="📰" color="blue" />
+                                    <StatCard label="Published" value={stats.approved} icon="✓" color="emerald" />
+                                    <StatCard label="Pending" value={stats.pending} icon="⏳" color="amber" />
+                                    <StatCard label="Rejected" value={stats.rejected} icon="✕" color="red" />
                                 </div>
                                 <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                                    <h2 className="text-base font-black text-slate-900">Ibitekerezo</h2>
-                                    <p className="mt-1 text-sm text-slate-500">Igiteranyo cy'ibitekerezo: <span className="font-bold text-slate-800">{stats.comments}</span></p>
+                                    <h2 className="text-base font-black text-slate-900">Comments</h2>
+                                    <p className="mt-1 text-sm text-slate-500">Total comments: <span className="font-bold text-slate-800">{stats.comments}</span></p>
                                 </div>
                             </>
                         ) : (
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                                    <h2 className="text-base font-black text-slate-900">Abakozi</h2>
+                                    <h2 className="text-base font-black text-slate-900">Employees</h2>
                                     <p className="mt-2 text-3xl font-black text-brand-600">{employees.length}</p>
-                                    <p className="mt-1 text-xs text-slate-400">Igiteranyo cy'abakozi</p>
+                                    <p className="mt-1 text-xs text-slate-400">Total employees</p>
                                 </div>
                                 <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                                    <h2 className="text-base font-black text-slate-900">Abanditsi Bakuru</h2>
+                                    <h2 className="text-base font-black text-slate-900">Chief Editors</h2>
                                     <p className="mt-2 text-3xl font-black text-brand-600">{chiefs.length}</p>
-                                    <p className="mt-1 text-xs text-slate-400">Igiteranyo cy'abanditsi bakuru</p>
+                                    <p className="mt-1 text-xs text-slate-400">Total chief editors</p>
                                 </div>
                             </div>
                         )}

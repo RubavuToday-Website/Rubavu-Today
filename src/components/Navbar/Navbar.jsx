@@ -1008,7 +1008,7 @@ const TrendingWidget = ({ posts = [], postRefs }) => {
               </svg>
             </span>
             <div>
-              <h2 className="font-post-title text-sm font-black uppercase leading-none tracking-tight text-white">
+              <h2 className="font-post-title text-[9px] font-black uppercase leading-none tracking-wide text-white">
                 {language === "rw" ? "Inkuru zikunzwe" : "Most read"}
               </h2>
             </div>

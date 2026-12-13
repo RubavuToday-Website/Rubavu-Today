@@ -5,7 +5,6 @@ import InfoPage, {
   InfoParagraph,
   InfoList,
 } from "../components/StaticPage/InfoPage";
-import { useLanguage } from "../context/LanguageContext";
 
 const CONTENT = {
   en: {
@@ -263,8 +262,7 @@ const CONTENT = {
 };
 
 const Terms = () => {
-  const { language, t } = useLanguage();
-  const content = CONTENT[language] || CONTENT.en;
+  const content = CONTENT.en;
 
   return (
     <InfoPage title={content.title} lede={content.lede}>
@@ -282,7 +280,7 @@ const Terms = () => {
                 to="/contact"
                 className="font-semibold text-red-600 hover:text-red-800"
               >
-                {t("contactUs")} →
+                Contact Us →
               </Link>
             </InfoParagraph>
           )}

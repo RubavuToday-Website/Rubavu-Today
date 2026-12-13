@@ -40,6 +40,7 @@ import {
 
 import { DashboardLayout } from "../../components/dashboard";
 import AuthorProfileTrigger from "../../components/common/AuthorProfileTrigger";
+import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 import ArticleEditor from "../../components/article/ArticleEditor";
 import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import OptimizedImage from "../../components/common/OptimizedImage";
@@ -1498,7 +1499,7 @@ const AdminDashboard = ({
                                     setEditAdError("");
                                     setEditAdImage(file);
                                 }} className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700" />
-                                {editAdError && <p className="mt-1 text-xs font-semibold text-red-600">{editAdError}</p>}
+                                {editAdError && <p className="mt-1 text-xs font-semibold text-red-600"><LinkifiedMessage message={editAdError} /></p>}
                             </FormField>
 
                             <FormField label="Imimerere">
@@ -1659,7 +1660,7 @@ const AdminDashboard = ({
                                         )}
 
                                         {adminProfileError && (
-                                            <p className="text-[10px] font-bold text-red-600">✕ {adminProfileError}</p>
+                                            <p className="text-[10px] font-bold text-red-600">✕ <LinkifiedMessage message={adminProfileError} /></p>
                                         )}
                                     </div>
                                 </div>
@@ -1848,7 +1849,7 @@ const AdminDashboard = ({
                                             }}
                                             className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700"
                                         />
-                                        {adError && <p className="mt-1 text-xs font-semibold text-red-600">{adError}</p>}
+                                        {adError && <p className="mt-1 text-xs font-semibold text-red-600"><LinkifiedMessage message={adError} /></p>}
                                     </FormField>
 
                                     {(adImage || adTitle || adDescription) && (

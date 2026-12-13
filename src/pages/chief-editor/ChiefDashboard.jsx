@@ -28,6 +28,7 @@ import { DashboardLayout, StatusBadge as SharedStatusBadge } from "../../compone
 import ArticleEditor from "../../components/article/ArticleEditor";
 import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import AuthorProfileTrigger from "../../components/common/AuthorProfileTrigger";
+import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 import OptimizedImage from "../../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
 
@@ -1030,7 +1031,7 @@ export default function ChiefDashboard({ onLogout }) {
 
                 {profileError && (
                   <p className="mt-1 text-[10px] font-bold text-red-300">
-                    ✕ {profileError}
+                    ✕ <LinkifiedMessage message={profileError} />
                   </p>
                 )}
               </div>

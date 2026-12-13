@@ -43,54 +43,54 @@ function Overview() {
     return (
         <DashboardLayout
             navigationSections={ADMIN_NAV_SECTIONS}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6">
                     <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-                        Imbonerahamwe
+                        Dashboard
                     </h1>
                     <p className="mt-0.5 text-sm text-slate-400">
-                        Igice cy'inkuru n'ibikorwa byawe byose.
+                        Your articles and all your activity.
                     </p>
                 </div>
 
                 {loading ? (
-                    <p className="py-10 text-center text-sm text-slate-400">Birimo gutwara...</p>
+                    <p className="py-10 text-center text-sm text-slate-400">Loading...</p>
                 ) : error ? (
                     <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>
                 ) : (
                     <>
                         {/* Stat cards */}
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <StatCard label="Inkuru zose" value={total} icon="📰" color="blue" />
-                            <StatCard label="Zitegereje" value={pending} icon="⏳" color="amber" />
-                            <StatCard label="Zasohotse" value={approved} icon="✓" color="emerald" />
-                            <StatCard label="Zanzwe" value={rejected} icon="✕" color="red" />
+                            <StatCard label="All Articles" value={total} icon="📰" color="blue" />
+                            <StatCard label="Pending" value={pending} icon="⏳" color="amber" />
+                            <StatCard label="Published" value={approved} icon="✓" color="emerald" />
+                            <StatCard label="Rejected" value={rejected} icon="✕" color="red" />
                         </div>
 
                         {/* Quick navigation */}
                         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <a href="/admin/posts/pending" onClick={navigateTo("/admin/posts/pending", pending)}
                                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
-                                <p className="text-sm font-bold text-slate-800">Zitegereje gusuzumwa</p>
-                                <p className="mt-1 text-xs text-slate-400">{pending} inkuru itegereje gusuzumwa</p>
+                                <p className="text-sm font-bold text-slate-800">Pending Review</p>
+                                <p className="mt-1 text-xs text-slate-400">{pending} articles awaiting review</p>
                             </a>
                             <a href="/admin/posts/published" onClick={navigateTo("/admin/posts/published", approved)}
                                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
-                                <p className="text-sm font-bold text-slate-800">Inkuru zasohotse</p>
-                                <p className="mt-1 text-xs text-slate-400">{approved} inkuru zemejwe</p>
+                                <p className="text-sm font-bold text-slate-800">Published Articles</p>
+                                <p className="mt-1 text-xs text-slate-400">{approved} approved articles</p>
                             </a>
                             <a href="/admin/posts/rejected" onClick={navigateTo("/admin/posts/rejected", rejected)}
                                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
-                                <p className="text-sm font-bold text-slate-800">Zanzwe</p>
-                                <p className="mt-1 text-xs text-slate-400">{rejected} inkuru zanzwe</p>
+                                <p className="text-sm font-bold text-slate-800">Rejected</p>
+                                <p className="mt-1 text-xs text-slate-400">{rejected} rejected articles</p>
                             </a>
                             <a href="/admin/reports" onClick={(e) => { e.preventDefault(); navigate("/admin/reports"); }}
                                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
-                                <p className="text-sm font-bold text-slate-800">Kuramo raporo</p>
-                                <p className="mt-1 text-xs text-slate-400">Kurura raporo ya CSV</p>
+                                <p className="text-sm font-bold text-slate-800">Download Reports</p>
+                                <p className="mt-1 text-xs text-slate-400">Download CSV report</p>
                             </a>
                         </div>
 
@@ -98,8 +98,8 @@ function Overview() {
                         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h2 className="text-base font-black text-slate-900">Ibitekerezo</h2>
-                                    <p className="mt-0.5 text-xs text-slate-400">Igiteranyo cy'ibitekerezo ku nkuru zose.</p>
+                                    <h2 className="text-base font-black text-slate-900">Comments</h2>
+                                    <p className="mt-0.5 text-xs text-slate-400">Total comments across all articles.</p>
                                 </div>
                                 <span className="rounded-full bg-brand-50 px-3 py-1 text-sm font-black text-brand-700">
                                     {comments}

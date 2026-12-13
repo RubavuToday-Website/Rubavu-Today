@@ -59,7 +59,7 @@ function ChiefEditors() {
                 full_name: newName, email: newEmail, phone: newPhone || null,
                 password: newPassword, status: "active",
             });
-            setMessage("Umwanditsi mukuru yongewe neza.");
+            setMessage("Chief Editor added successfully.");
             setShowCreate(false);
             setNewName(""); setNewEmail(""); setNewPhone(""); setNewPassword("");
             await load();
@@ -85,7 +85,7 @@ function ChiefEditors() {
                 full_name: editName, email: editEmail, phone: editPhone || null,
                 status: editStatus || "active",
             });
-            setMessage("Umwanditsi mukuru yahinduwe neza.");
+            setMessage("Chief Editor updated successfully.");
             setShowEdit(false);
             await load();
         } catch (err) {
@@ -94,10 +94,10 @@ function ChiefEditors() {
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm("Siba uyu mwanditsi mukuru? Ntibishobora gusubizwa.")) return;
+        if (!window.confirm("Delete this chief editor? This cannot be undone.")) return;
         try {
             await deleteChiefEditor(id);
-            setMessage("Umwanditsi mukuru yasibwe.");
+            setMessage("Chief Editor deleted.");
             await load();
         } catch (err) {
             setError(err?.message || "Failed to delete chief editor.");
@@ -107,18 +107,18 @@ function ChiefEditors() {
     return (
         <DashboardLayout
             navigationSections={ADMIN_NAV_SECTIONS}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Abanditsi Bakuru</h1>
-                        <p className="mt-0.5 text-sm text-slate-400">Imicungire y'abanditsi bakuru.</p>
+                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Chief Editors</h1>
+                        <p className="mt-0.5 text-sm text-slate-400">Management of chief editors.</p>
                     </div>
                     <button onClick={() => setShowCreate(true)}
                         className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-200 transition hover:bg-brand-700">
-                        + Ongera umwanditsi mukuru
+                        + Add Chief Editor
                     </button>
                 </div>
 
@@ -126,7 +126,7 @@ function ChiefEditors() {
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Shakisha umwanditsi mukuru..."
+                        placeholder="Search chief editor..."
                         className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                     />
                 </div>
@@ -139,19 +139,19 @@ function ChiefEditors() {
                 )}
 
                 {loading ? (
-                    <p className="py-10 text-center text-sm text-slate-400">Birimo gutwara...</p>
+                    <p className="py-10 text-center text-sm text-slate-400">Loading...</p>
                 ) : filtered.length === 0 ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                        <p className="text-lg font-bold text-slate-700">Nta banditsi bakuru babonetse</p>
-                        <p className="mt-1 text-sm text-slate-400">Kanda "+ Ongera umwanditsi mukuru" utangire.</p>
+                        <p className="text-lg font-bold text-slate-700">No chief editors found</p>
+                        <p className="mt-1 text-sm text-slate-400">Click "+ Add Chief Editor" to get started.</p>
                     </div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div className="hidden grid-cols-12 gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-400 md:grid">
-                            <span className="col-span-4">Izina</span>
-                            <span className="col-span-4">Imeriyo</span>
-                            <span className="col-span-2">Ikibanza</span>
-                            <span className="col-span-2 text-right">Ibikorwa</span>
+                            <span className="col-span-4">Name</span>
+                            <span className="col-span-4">Email</span>
+                            <span className="col-span-2">Status</span>
+                            <span className="col-span-2 text-right">Actions</span>
                         </div>
                         <ul className="divide-y divide-slate-100">
                             {filtered.map((c) => (
@@ -167,9 +167,9 @@ function ChiefEditors() {
                                     </span>
                                     <span className="col-span-2 flex justify-end gap-2">
                                         <button onClick={() => openEdit(c)}
-                                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Hindura</button>
+                                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Edit</button>
                                         <button onClick={() => handleDelete(c.id)}
-                                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Siba</button>
+                                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
                                     </span>
                                 </li>
                             ))}
@@ -179,31 +179,31 @@ function ChiefEditors() {
 
                 {showCreate && (
                     <ModalShell onClose={() => setShowCreate(false)} maxWidth="max-w-md">
-                        <ModalHeader title="Ongera umwanditsi mukuru" description="Onjera umwanditsi mukuru mushya." onClose={() => setShowCreate(false)} />
+                        <ModalHeader title="Add Chief Editor" description="Add a new chief editor." onClose={() => setShowCreate(false)} />
                         <form onSubmit={handleCreate} className="space-y-4 p-5">
-                            <FormField label="Izina" required><input value={newName} onChange={(e) => setNewName(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Imeriyo" required><input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Telefoni"><input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Ijambo ry'ibanga" required><input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} className="form-input" /></FormField>
-                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Ongera" />
+                            <FormField label="Name" required><input value={newName} onChange={(e) => setNewName(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Email" required><input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Phone"><input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} className="form-input" /></FormField>
+                            <FormField label="Password" required><input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={6} className="form-input" /></FormField>
+                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Add" />
                         </form>
                     </ModalShell>
                 )}
 
                 {showEdit && (
                     <ModalShell onClose={() => setShowEdit(false)} maxWidth="max-w-md">
-                        <ModalHeader title="Hindura umwanditsi mukuru" description="Vugurura amakuru." onClose={() => setShowEdit(false)} />
+                        <ModalHeader title="Edit Chief Editor" description="Update the details." onClose={() => setShowEdit(false)} />
                         <form onSubmit={handleSaveEdit} className="space-y-4 p-5">
-                            <FormField label="Izina" required><input value={editName} onChange={(e) => setEditName(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Imeriyo" required><input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} required className="form-input" /></FormField>
-                            <FormField label="Telefoni"><input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Ikibanza">
+                            <FormField label="Name" required><input value={editName} onChange={(e) => setEditName(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Email" required><input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} required className="form-input" /></FormField>
+                            <FormField label="Phone"><input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="form-input" /></FormField>
+                            <FormField label="Status">
                                 <select value={editStatus} onChange={(e) => setEditStatus(e.target.value)} className="form-select">
                                     <option value="active">active</option>
                                     <option value="inactive">inactive</option>
                                 </select>
                             </FormField>
-                            <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSaveEdit} confirmText="Bika" />
+                            <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSaveEdit} confirmText="Save" />
                         </form>
                     </ModalShell>
                 )}

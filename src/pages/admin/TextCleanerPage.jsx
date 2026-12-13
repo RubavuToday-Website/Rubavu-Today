@@ -19,13 +19,13 @@ function TextCleanerPage() {
             items: [
                 {
                     icon: <span>▦</span>,
-                    label: "Imbonerahamwe",
+                    label: "Dashboard",
                     path: "/admin/dashboard",
                 },
             ],
         },
         {
-            label: "Ibikoresho",
+            label: "Tools",
             items: [
                 {
                     icon: <span>🧹</span>,
@@ -39,7 +39,7 @@ function TextCleanerPage() {
     return (
         <DashboardLayout
             navigationSections={navSections}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => {
                 logout();
                 navigate("/admin/login", { replace: true });

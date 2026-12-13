@@ -20,10 +20,34 @@ export const getAmakuruDepartmentSlug = (name) =>
     (department) => department.name.toLowerCase() === String(name || "").trim().toLowerCase()
   )?.slug || "";
 
-export const filterAmakuruPosts = (posts, { category = "", department = "", query = "" } = {}) => {
+const getPostAuthorCandidates = (post) => {
+  const author = post?.author;
+  const authorObject = author && typeof author === "object" ? author : null;
+
+  return [
+    post?.author_display_name,
+    post?.author_name,
+    post?.Author,
+    typeof author === "string" ? author : null,
+    authorObject?.display_name,
+    authorObject?.name,
+  ];
+};
+
+/* "Uwubuntu Michel (Mika)" -> "uwubuntu michel" so an author matches
+   regardless of whether the optional nickname is present. */
+const normalizeAuthorKey = (value) =>
+  String(value || "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+export const filterAmakuruPosts = (posts, { category = "", department = "", query = "", author = "" } = {}) => {
   const normalizedCategory = String(category || "").trim().toLowerCase();
   const normalizedDepartment = String(department || "").trim().toLowerCase();
   const normalizedQuery = String(query || "").trim().toLowerCase();
+  const normalizedAuthor = normalizeAuthorKey(author);
 
   return (Array.isArray(posts) ? posts : []).filter((post) => {
     if (
@@ -38,6 +62,14 @@ export const filterAmakuruPosts = (posts, { category = "", department = "", quer
       String(post.amakuru_department || "").trim().toLowerCase() !== normalizedDepartment
     ) {
       return false;
+    }
+
+    if (normalizedAuthor) {
+      const matchesAuthor = getPostAuthorCandidates(post).some(
+        (value) => normalizeAuthorKey(value) === normalizedAuthor
+      );
+
+      if (!matchesAuthor) return false;
     }
 
     if (!normalizedQuery) return true;

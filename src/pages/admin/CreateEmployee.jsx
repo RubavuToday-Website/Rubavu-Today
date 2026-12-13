@@ -41,9 +41,9 @@ const adminNav = [
   {
     label: "Admin",
     items: [
-      { icon: <span>▦</span>, label: "Imbonerahamwe", path: "/admin/dashboard" },
-      { icon: <span>👤</span>, label: "Umukozi mushya", path: "/admin/create-employee" },
-      { icon: <span>🛡️</span>, label: "Umwanditsi mukuru mushya", path: "/admin/create-chief-editor" },
+      { icon: <span>▦</span>, label: "Dashboard", path: "/admin/dashboard" },
+      { icon: <span>👤</span>, label: "New Employee", path: "/admin/create-employee" },
+      { icon: <span>🛡️</span>, label: "New Chief Editor", path: "/admin/create-chief-editor" },
     ],
   },
 ];
@@ -101,13 +101,13 @@ export default function CreateEmployee({ onLogout }) {
       <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto space-y-6">
 
         <button onClick={() => navigate("/admin/dashboard")} className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition">
-          <ArrowLeft size={16} /> Garuka ku mbonerahamwe
+          <ArrowLeft size={16} /> Back to dashboard
         </button>
 
         <div className="card overflow-hidden">
           <div className="border-b border-slate-100 p-5 sm:p-6">
-            <h1 className="text-xl font-bold text-slate-900">Kurema konti y'umukozi</h1>
-            <p className="mt-1 text-sm text-slate-500">Ongeraho umukozi mushya mu sisitemu ya Rubavu Today.</p>
+            <h1 className="text-xl font-bold text-slate-900">Create employee account</h1>
+            <p className="mt-1 text-sm text-slate-500">Add a new employee to the Rubavu Today system.</p>
           </div>
 
           <div className="p-5 sm:p-6">
@@ -120,33 +120,33 @@ export default function CreateEmployee({ onLogout }) {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
-              <FormField label="Izina ryuzuye" required>
-                <input type="text" name="full_name" placeholder="Andika izina ryuzuye" value={form.full_name} onChange={handleChange} className="form-input" required disabled={loading} />
+              <FormField label="Full name" required>
+                <input type="text" name="full_name" placeholder="Enter full name" value={form.full_name} onChange={handleChange} className="form-input" required disabled={loading} />
               </FormField>
 
-              <FormField label="Nickname" description="Byibuwe. Igaragara ku byanditswe by'umukozi nk' Izina (Nickname).">
-                <input type="text" name="nickname" placeholder="Urugero: TPLAY WARAKAYE" value={form.nickname} onChange={handleChange} maxLength={100} className="form-input" disabled={loading} />
+              <FormField label="Nickname" description="Optional. It appears on the employee's published content as the name (nickname).">
+                <input type="text" name="nickname" placeholder="Example: TPLAY WARAKAYE" value={form.nickname} onChange={handleChange} maxLength={100} className="form-input" disabled={loading} />
               </FormField>
 
-              <FormField label="Imeyili" required>
+              <FormField label="Email" required>
                 <input type="email" name="email" placeholder="umukozi@example.com" value={form.email} onChange={handleChange} className="form-input" required disabled={loading} />
               </FormField>
 
-              <FormField label="Telefoni" description="Byibuze">
-                <input type="text" name="phone" placeholder="Numero ya telefoni" value={form.phone} onChange={handleChange} className="form-input" disabled={loading} />
+              <FormField label="Phone" description="Optional">
+                <input type="text" name="phone" placeholder="Phone number" value={form.phone} onChange={handleChange} className="form-input" disabled={loading} />
               </FormField>
 
-              <FormField label="Ijambobanga" required>
-                <input type="password" name="password" placeholder="Andika ijambobanga" value={form.password} onChange={handleChange} className="form-input" required minLength={6} disabled={loading} />
-                <p className="mt-1.5 text-xs text-slate-400">Igomba kuba minota 6 byibura.</p>
+              <FormField label="Password" required>
+                <input type="password" name="password" placeholder="Enter password" value={form.password} onChange={handleChange} className="form-input" required minLength={6} disabled={loading} />
+                <p className="mt-1.5 text-xs text-slate-400">Must be at least 6 characters.</p>
               </FormField>
 
               <div className="flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
                 <button type="submit" disabled={loading} className="btn-primary flex-1">
-                  {loading ? "Kurema umukozi..." : "Kurema umukozi"}
+                  {loading ? "Creating employee..." : "Create employee"}
                 </button>
                 <button type="button" onClick={() => navigate("/admin/dashboard")} disabled={loading} className="btn-secondary">
-                  Hagarika
+                  Cancel
                 </button>
               </div>
             </form>

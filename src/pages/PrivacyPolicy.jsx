@@ -5,7 +5,6 @@ import InfoPage, {
   InfoParagraph,
   InfoList,
 } from "../components/StaticPage/InfoPage";
-import { useLanguage } from "../context/LanguageContext";
 
 const CONTENT = {
   en: {
@@ -207,8 +206,7 @@ const CONTENT = {
 };
 
 const PrivacyPolicy = () => {
-  const { language, t } = useLanguage();
-  const content = CONTENT[language] || CONTENT.en;
+  const content = CONTENT.en;
 
   return (
     <InfoPage title={content.title} lede={content.lede}>
@@ -222,18 +220,12 @@ const PrivacyPolicy = () => {
 
           {section.contact && (
             <InfoParagraph>
-              {language === "rw"
-                ? "Ushobora kuduhamagara kuri WhatsApp"
-                : language === "fr"
-                  ? "Vous pouvez nous joindre sur WhatsApp"
-                  : language === "sw"
-                    ? "Unaweza kutufikia kwenye WhatsApp"
-                    : "You can reach us on WhatsApp"}{" "}
+              You can reach us on WhatsApp{" "}
               <Link
                 to="/contact"
                 className="font-semibold text-red-600 hover:text-red-800"
               >
-                {t("contactUs")}
+                Contact Us
               </Link>
               .
             </InfoParagraph>

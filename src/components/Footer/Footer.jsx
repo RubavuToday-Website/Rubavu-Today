@@ -4,7 +4,6 @@ import { ChevronLeft, ChevronRight, Mail, MapPin, Phone } from "lucide-react";
 import logo from "../../Rubavu.jpeg";
 import { DEPARTMENTS } from "../Navbar/Navbar";
 import { getPosts } from "../../services/api";
-import { useLanguage, translateCategory } from "../../context/LanguageContext";
 import { useTranslatedPosts } from "../../hooks/useTranslatedPosts";
 import OptimizedImage from "../common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
@@ -17,6 +16,14 @@ const WHATSAPP_DISPLAY = "+250 788 945 200";
 const EMAIL_ADDRESS = "rubavutoday@gmail.com";
 
 const OFFICE_LOCATION = "Rubavu, Rwanda";
+
+const EN_CATEGORY_NAMES = {
+  Amakuru: "News",
+  Ubukungu: "Economy",
+  Imikino: "Sports",
+  Imyidagaduro: "Entertainment",
+  Uburezi: "Education",
+};
 
 const SOCIAL_LINKS = [
   {
@@ -84,7 +91,6 @@ const FooterLink = ({ to, children }) => (
 );
 
 const Footer = () => {
-  const { language, t } = useLanguage();
   const [mediaPosts, setMediaPosts] = useState([]);
   const [latestPosts, setLatestPosts] = useState([]);
   const [mediaLoadError, setMediaLoadError] = useState("");
@@ -129,26 +135,26 @@ const Footer = () => {
   };
 
   const quickLinks = [
-    { label: "Home", translationKey: "home", to: "/" },
-    { label: "About Us", translationKey: "aboutUs", to: "/about" },
-    { label: "Contact Us", translationKey: "contactUs", to: "/contact" },
-    { label: "Advertise With Us", translationKey: "advertiseWithUs", to: "/contact" },
-    { label: "Privacy Policy", translationKey: "privacyPolicy", to: "/privacy-policy" },
-    { label: "Terms", translationKey: "termsConditions", to: "/terms" },
+    { label: "Home", to: "/" },
+    { label: "About Us", to: "/about" },
+    { label: "Contact Us", to: "/contact" },
+    { label: "Advertise With Us", to: "/contact" },
+    { label: "Privacy Policy", to: "/privacy-policy" },
+    { label: "Terms & Conditions", to: "/terms" },
   ];
 
   return (
     <footer className="bg-slate-950 text-slate-300">
       {latestPosts.length > 0 && (
         <section
-          aria-label={language === "rw" ? "Amakuru mashya" : t("latestNews")}
+          aria-label="Latest News"
           className="overflow-hidden border-b border-slate-800 bg-slate-900/80"
         >
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-3 sm:px-8 lg:px-16">
             <div className="flex shrink-0 items-center gap-2">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500" />
               <h2 className="font-post-title text-[10px] font-black uppercase tracking-wider text-white">
-                {language === "rw" ? "Amakuru mashya" : t("latestNews")}
+                Latest News
               </h2>
             </div>
             <div className="latest-stories-marquee min-w-0 flex-1">
@@ -207,9 +213,9 @@ const Footer = () => {
             </Link>
 
             <p className="mt-1.5 max-w-md text-[10px] leading-snug text-slate-400">
-              {language === "rw"
-                ? "Rubavu Today ni urubuga rwa kijyambere rw'amakuru rutanga amakuru yizewe, inkuru, ibyidagaduro, imikino, ubucuruzi n'amakuru y'umuryango bivuye i Rubavu n'ahandi hose."
-                : t("footerDescription")}
+              Rubavu Today is a modern digital news platform delivering trusted news,
+              stories, entertainment, sports, business and community updates from
+              Rubavu and beyond.
             </p>
 
             <div className="mt-2 flex items-center gap-1.5">
@@ -230,7 +236,7 @@ const Footer = () => {
 
           {/* NEWS CATEGORIES */}
           <div className="lg:col-span-2">
-            <FooterHeading>{t("newsCategories")}</FooterHeading>
+            <FooterHeading>News Categories</FooterHeading>
 
             <ul className="mt-1.5 space-y-0">
               {DEPARTMENTS.map((department) => (
@@ -238,9 +244,7 @@ const Footer = () => {
                   key={department.name}
                   to={`/?category=${encodeURIComponent(department.name)}`}
                 >
-                  {language === "rw"
-                    ? department.name
-                    : translateCategory(department.name, language)}
+                  {EN_CATEGORY_NAMES[department.name] || department.name}
                 </FooterLink>
               ))}
             </ul>
@@ -248,12 +252,12 @@ const Footer = () => {
 
           {/* QUICK LINKS */}
           <div className="lg:col-span-2">
-            <FooterHeading>{t("quickLinks")}</FooterHeading>
+            <FooterHeading>Quick Links</FooterHeading>
 
             <ul className="mt-1.5 space-y-0">
               {quickLinks.map((link) => (
                 <FooterLink key={link.label} to={link.to}>
-                  {link.translationKey ? t(link.translationKey) : link.label}
+                  {link.label}
                 </FooterLink>
               ))}
             </ul>
@@ -261,7 +265,7 @@ const Footer = () => {
 
           {/* CONTACT */}
           <div className="lg:col-span-2">
-            <FooterHeading>{t("footerContact")}</FooterHeading>
+            <FooterHeading>Contact</FooterHeading>
 
             <ul className="mt-1.5 space-y-1 text-[10px]">
               <li>
@@ -276,7 +280,7 @@ const Footer = () => {
                   </span>
                   <span>
                     <span className="block text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                      {t("phoneWhatsapp")}
+                      Phone / WhatsApp
                     </span>
                     <span className="font-semibold text-slate-300 group-hover:text-white">
                       {WHATSAPP_DISPLAY}
@@ -291,7 +295,7 @@ const Footer = () => {
                 </span>
                 <span>
                   <span className="block text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                    {t("ourLocation")}
+                    Find Us
                   </span>
                   <span className="font-semibold text-slate-300">{OFFICE_LOCATION}</span>
                 </span>
@@ -307,7 +311,7 @@ const Footer = () => {
                   </span>
                   <span>
                     <span className="block text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                      {t("email")}
+                      Email
                     </span>
                     <span className="font-semibold text-slate-300 group-hover:text-white">
                       {EMAIL_ADDRESS}
@@ -321,14 +325,14 @@ const Footer = () => {
               to="/contact"
               className="mt-2 inline-flex items-center gap-1 rounded-md bg-red-600 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
             >
-              {t("contactUs")} →
+              Contact Us →
             </Link>
           </div>
 
           {/* RECENT PHOTOS AND VIDEOS */}
           <div className="lg:col-span-3">
             <div className="flex items-center justify-between gap-2">
-              <FooterHeading>{t("photosVideos")}</FooterHeading>
+              <FooterHeading>Photos &amp; Videos</FooterHeading>
               {mediaPosts.length > 3 && (
                 <div className="flex shrink-0 items-center gap-1">
                   <button
@@ -385,13 +389,13 @@ const Footer = () => {
                 ))}
               </div>
             ) : (
-              <p className="mt-2 text-[9px] text-slate-500">{t("noMedia")}</p>
+              <p className="mt-2 text-[9px] text-slate-500">Recent media will appear here.</p>
             )}
             <Link
               to="/media"
               className="mt-1.5 inline-block font-body text-[8px] font-bold uppercase tracking-wide text-slate-400 transition hover:text-white"
             >
-              {t("viewAllMedia")}
+              View all media
             </Link>
           </div>
         </div>
@@ -401,7 +405,7 @@ const Footer = () => {
       <div className="border-t border-slate-800">
         <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-5 py-2 text-[9px] text-slate-500 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-16">
           <p>
-            © 2026 Rubavu Today. <span className="text-slate-400">{t("footerRights")}</span>
+            © 2026 Rubavu Today. <span className="text-slate-400">All rights reserved.</span>
           </p>
         </div>
       </div>

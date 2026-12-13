@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { getProfileImageUrl, getStoredUser, uploadProfileImage } from "../../services/api";
 import { imageSizeError } from "../../utils/imageUpload";
+import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 import { useAuth } from "../../context/AuthContext";
 import rubavuLogo from "../../Rubavu.jpeg";
 
@@ -162,7 +163,7 @@ function Profile() {
 
             {errorMessage && (
               <p className="mt-2 text-xs font-semibold text-red-600" role="alert">
-                ✕ {errorMessage}
+                ✕ <LinkifiedMessage message={errorMessage} />
               </p>
             )}
           </div>

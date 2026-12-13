@@ -5,7 +5,6 @@ import InfoPage, {
   InfoSection,
   InfoParagraph,
 } from "../components/StaticPage/InfoPage";
-import { useLanguage } from "../context/LanguageContext";
 
 const WHATSAPP_URL = "https://wa.me/250788945200";
 const WHATSAPP_DISPLAY = "+250 788 945 200";
@@ -76,8 +75,7 @@ const ContactCard = ({ icon, label, children }) => (
 );
 
 const Contact = () => {
-  const { language, t } = useLanguage();
-  const content = CONTENT[language] || CONTENT.en;
+  const content = CONTENT.en;
 
   return (
     <InfoPage title={content.title} lede={content.lede}>
@@ -131,11 +129,11 @@ const Contact = () => {
 
         <p className="text-xs text-slate-500">
           <Link to="/privacy-policy" className="font-semibold text-slate-600 underline-offset-2 transition hover:text-red-600">
-            {t("privacyPolicy")}
+            Privacy Policy
           </Link>{" "}
           ·{" "}
           <Link to="/terms" className="font-semibold text-slate-600 underline-offset-2 transition hover:text-red-600">
-            {t("termsConditions")}
+            Terms &amp; Conditions
           </Link>
         </p>
       </InfoSection>
