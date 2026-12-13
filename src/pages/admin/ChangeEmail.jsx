@@ -7,7 +7,7 @@ const DEPARTMENTS_NAV = [
     {
         label: "Dashboard",
         items: [
-            { icon: <span>▦</span>, label: "Imbonerahamwe", path: "/admin/dashboard" },
+            { icon: <span>▦</span>, label: "Dashboard", path: "/admin/dashboard" },
         ],
     },
 ];
@@ -43,18 +43,18 @@ function ChangeEmail() {
         setSuccess("");
 
         if (!isValidEmail(newEmail)) {
-            setError("Imeriyo ntabwo ari yo imeriyo yemewe.");
+            setError("That is not a valid email address.");
             return;
         }
         if (newEmail.toLowerCase() === currentEmail.toLowerCase()) {
-            setError("Imeriyo nshya ntigishobora kuba iri yo imeriyo yo hano.");
+            setError("The new email cannot be the same as the current email.");
             return;
         }
 
         setLoading(true);
         try {
             await changeMyEmail(newEmail, password);
-            setSuccess("Imeriyo yahinduwe neza!");
+            setSuccess("Email changed successfully!");
             setNewEmail("");
             setPassword("");
             // Refresh stored user
@@ -64,7 +64,7 @@ function ChangeEmail() {
                 localStorage.setItem("user", JSON.stringify(updated));
             }
         } catch (err) {
-            setError(err.message || "Hari ikosa ryabaye. Ongera ugerageze.");
+            setError(err.message || "Something went wrong. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -81,7 +81,7 @@ function ChangeEmail() {
     return (
         <DashboardLayout
             navigationSections={DEPARTMENTS_NAV}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-2xl px-3 py-6 sm:px-6 lg:px-8">
@@ -90,7 +90,7 @@ function ChangeEmail() {
                     onClick={handleBack}
                     className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800"
                 >
-                    <span>←</span> Subira inyuma
+                    <span>←</span> Back
                 </button>
 
                 {/* Page header */}
@@ -100,10 +100,10 @@ function ChangeEmail() {
                     </span>
                     <div>
                         <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-                            Hindura imeyili
+                            Change Email
                         </h1>
                         <p className="mt-0.5 text-sm text-slate-400">
-                            Hindura imeyili y'akuntu.
+                            Change your account email.
                         </p>
                     </div>
                 </div>
@@ -112,7 +112,7 @@ function ChangeEmail() {
                 {currentEmail && (
                     <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                            Imeriyo yo hano
+                            Current email
                         </p>
                         <p className="mt-1.5 text-base font-bold text-slate-800">
                             {currentEmail}
@@ -129,7 +129,7 @@ function ChangeEmail() {
                         {/* New email */}
                         <div>
                             <label className="mb-1.5 block text-sm font-bold text-slate-700">
-                                Imeriyo nshya *
+                                New email *
                             </label>
                             <input
                                 type="email"
@@ -141,12 +141,12 @@ function ChangeEmail() {
                             />
                             {newEmail && !isValidEmail(newEmail) && (
                                 <p className="mt-1 text-xs text-red-500">
-                                    Imeriyo ntabwo ari yo imeriyo yemewe.
+                                    That is not a valid email address.
                                 </p>
                             )}
                             {newEmail && isValidEmail(newEmail) && newEmail.toLowerCase() === currentEmail.toLowerCase() && (
                                 <p className="mt-1 text-xs text-red-500">
-                                    Imeriyo nshya ntigishobora kuba iri yo imeriyo yo hano.
+                                    The new email cannot be the same as the current email.
                                 </p>
                             )}
                         </div>
@@ -154,14 +154,14 @@ function ChangeEmail() {
                         {/* Password confirmation */}
                         <div>
                             <label className="mb-1.5 block text-sm font-bold text-slate-700">
-                                Ijambo ry'ibanga *
+                                Password *
                             </label>
                             <div className="relative">
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    placeholder="Andika ijambo ry'ibanga"
+                                    placeholder="Enter password"
                                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100"
                                     required
                                 />
@@ -196,14 +196,14 @@ function ChangeEmail() {
                             disabled={!canSubmit || loading}
                             className="rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-brand-200 transition hover:bg-brand-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            {loading ? "Birimo guhindura..." : "Bika impinduka"}
+                            {loading ? "Updating..." : "Save changes"}
                         </button>
                         <button
                             type="button"
                             onClick={handleBack}
                             className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
                         >
-                            Subira inyuma
+                            Back
                         </button>
                     </div>
                 </form>

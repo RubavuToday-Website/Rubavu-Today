@@ -8,7 +8,7 @@ const DEPARTMENTS_NAV = [
     {
         label: "Dashboard",
         items: [
-            { icon: <span>▦</span>, label: "Imbonerahamwe", path: "/admin/dashboard" },
+            { icon: <span>▦</span>, label: "Dashboard", path: "/admin/dashboard" },
         ],
     },
 ];
@@ -35,9 +35,9 @@ function ChangePassword() {
         if (/[0-9]/.test(pw)) score++;
         if (/[^A-Za-z0-9]/.test(pw)) score++;
 
-        if (score <= 2) return { score, label: "Trashya", color: "bg-red-500" };
-        if (score <= 3) return { score, label: "Birakenewe", color: "bg-amber-500" };
-        return { score, label: "Yemewe", color: "bg-emerald-500" };
+        if (score <= 2) return { score, label: "Weak", color: "bg-red-500" };
+        if (score <= 3) return { score, label: "Medium", color: "bg-amber-500" };
+        return { score, label: "Strong", color: "bg-emerald-500" };
     }, []);
 
     const strength = passwordStrength(newPassword);
@@ -53,23 +53,23 @@ function ChangePassword() {
         setSuccess("");
 
         if (newPassword.length < 6) {
-            setError("Ijambo ry'ibanga rishobora kuba rigaragara neza (min 6).");
+            setError("Password must be at least 6 characters.");
             return;
         }
         if (newPassword !== confirmPassword) {
-            setError("Ijambo ry'ibanga rihuriije n'iryo washyizeho ntirihuriije.");
+            setError("The passwords do not match.");
             return;
         }
 
         setLoading(true);
         try {
             await changeMyPassword(currentPassword, newPassword);
-            setSuccess("Ijambo ry'ibanga ryahinduwe neza!");
+            setSuccess("Password changed successfully!");
             setCurrentPassword("");
             setNewPassword("");
             setConfirmPassword("");
         } catch (err) {
-            setError(err.message || "Hari ikosa ryabaye. Ongera ugerageze.");
+            setError(err.message || "Something went wrong. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -86,7 +86,7 @@ function ChangePassword() {
     return (
         <DashboardLayout
             navigationSections={DEPARTMENTS_NAV}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-2xl px-3 py-6 sm:px-6 lg:px-8">
@@ -95,7 +95,7 @@ function ChangePassword() {
                     onClick={handleBack}
                     className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800"
                 >
-                    <span>←</span> Subira inyuma
+                    <span>←</span> Back
                 </button>
 
                 {/* Page header */}
@@ -105,10 +105,10 @@ function ChangePassword() {
                     </span>
                     <div>
                         <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-                            Hindura ijambobanga
+                            Change Password
                         </h1>
                         <p className="mt-0.5 text-sm text-slate-400">
-                            Hindura ijambo ry'ibanga ry'akuntu.
+                            Change your account password.
                         </p>
                     </div>
                 </div>
@@ -122,14 +122,14 @@ function ChangePassword() {
                         {/* Current password */}
                         <div>
                             <label className="mb-1.5 block text-sm font-bold text-slate-700">
-                                Ijambo ry'ibanga ryo hano *
+                                Current password *
                             </label>
                             <div className="relative">
                                 <input
                                     type={showCurrent ? "text" : "password"}
                                     value={currentPassword}
                                     onChange={(e) => setCurrentPassword(e.target.value)}
-                                    placeholder="Andika ijambo ry'ibanga ryo hano"
+                                    placeholder="Enter current password"
                                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100"
                                     required
                                 />
@@ -147,14 +147,14 @@ function ChangePassword() {
                         {/* New password */}
                         <div>
                             <label className="mb-1.5 block text-sm font-bold text-slate-700">
-                                Ijambo ry'ibanga rishya *
+                                New password *
                             </label>
                             <div className="relative">
                                 <input
                                     type={showNew ? "text" : "password"}
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
-                                    placeholder="Andika ijambo ry'ibanga rishya (min 6)"
+                                    placeholder="Enter new password (min 6)"
                                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100"
                                     required
                                     minLength={6}
@@ -189,14 +189,14 @@ function ChangePassword() {
                         {/* Confirm password */}
                         <div>
                             <label className="mb-1.5 block text-sm font-bold text-slate-700">
-                                Emeza ijambo ry'ibanga rishya *
+                                Confirm new password *
                             </label>
                             <div className="relative">
                                 <input
                                     type={showConfirm ? "text" : "password"}
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                    placeholder="Emeza ijambo ry'ibanga rishya"
+                                    placeholder="Confirm new password"
                                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pr-12 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100"
                                     required
                                 />
@@ -211,7 +211,7 @@ function ChangePassword() {
                             </div>
                             {confirmPassword && newPassword !== confirmPassword && (
                                 <p className="mt-1 text-xs text-red-500">
-                                    Ijambo ry'ibanga ntirihuriije.
+                                    Passwords do not match.
                                 </p>
                             )}
                         </div>
@@ -236,14 +236,14 @@ function ChangePassword() {
                             disabled={!canSubmit || loading}
                             className="rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-brand-200 transition hover:bg-brand-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            {loading ? "Birimo guhindura..." : "Bika impinduka"}
+                            {loading ? "Updating..." : "Save changes"}
                         </button>
                         <button
                             type="button"
                             onClick={handleBack}
                             className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
                         >
-                            Subira inyuma
+                            Back
                         </button>
                     </div>
                 </form>

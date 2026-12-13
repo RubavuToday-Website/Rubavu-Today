@@ -11,6 +11,13 @@ const ROLE_LABELS = {
     chief_editor: "Chief Editor",
     admin: "Admin",
 };
+const CATEGORY_LABELS = {
+    Amakuru: "News",
+    Ubukungu: "Economy",
+    Imikino: "Sports",
+    Imyidagaduro: "Entertainment",
+    Uburezi: "Education",
+};
 
 function statusClass(status) {
     return {
@@ -107,31 +114,31 @@ function Accounts() {
     return (
         <DashboardLayout
             navigationSections={ADMIN_NAV_SECTIONS}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Editorial Management"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6">
-                    <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Konti n'Inkuru</h1>
-                    <p className="mt-1 text-sm text-slate-500">Reba konti zose n'amateka yuzuye y'inkuru zabo.</p>
+                    <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Accounts & Articles</h1>
+                    <p className="mt-1 text-sm text-slate-500">View all accounts and the complete history of their articles.</p>
                 </div>
 
                 <form onSubmit={submitAccountSearch} className="mb-5 flex flex-col gap-2 sm:flex-row">
-                    <input value={accountSearch} onChange={(event) => setAccountSearch(event.target.value)} placeholder="Shakisha izina, email cyangwa username..." className="form-input" />
-                    <button type="submit" className="btn-primary shrink-0">Shakisha konti</button>
+                    <input value={accountSearch} onChange={(event) => setAccountSearch(event.target.value)} placeholder="Search by name, email or username..." className="form-input" />
+                    <button type="submit" className="btn-primary shrink-0">Search accounts</button>
                 </form>
 
                 {error && <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">{error}</p>}
 
                 <section className="card overflow-hidden">
                     <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
-                        <h2 className="font-black text-slate-900">Konti zose ({accountMeta.total || 0})</h2>
+                        <h2 className="font-black text-slate-900">All accounts ({accountMeta.total || 0})</h2>
                     </div>
-                    {loading ? <p className="p-8 text-center text-sm text-slate-500">Birimo gutwara...</p> : (
+                    {loading ? <p className="p-8 text-center text-sm text-slate-500">Loading...</p> : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[760px] text-left text-sm">
                                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                                    <tr><th className="px-4 py-3">Konti</th><th className="px-2 py-3">Role</th><th className="px-2 py-3">Status</th><th className="px-2 py-3 text-center">Inkuru</th><th className="px-2 py-3">Created</th><th className="px-2 py-3">Last activity</th><th className="px-4 py-3 text-right">Action</th></tr>
+                                    <tr><th className="px-4 py-3">Account</th><th className="px-2 py-3">Role</th><th className="px-2 py-3">Status</th><th className="px-2 py-3 text-center">Articles</th><th className="px-2 py-3">Created</th><th className="px-2 py-3">Last activity</th><th className="px-4 py-3 text-right">Action</th></tr>
                                 </thead>
                                 <tbody>
                                     {accounts.map((account) => (
@@ -142,14 +149,14 @@ function Accounts() {
                                             <td className="px-2 py-3 text-center font-black text-slate-900">{account.post_count || 0}</td>
                                             <td className="px-2 py-3 text-slate-500">{formatDate(account.created_at)}</td>
                                             <td className="px-2 py-3 text-slate-500">{formatDate(account.last_activity)}</td>
-                                            <td className="px-4 py-3 text-right"><button type="button" onClick={() => loadPosts(account, 1)} className="btn-secondary px-3 py-2 text-xs">👁️ Reba Inkuru</button></td>
+                                            <td className="px-4 py-3 text-right"><button type="button" onClick={() => loadPosts(account, 1)} className="btn-secondary px-3 py-2 text-xs">👁️ View Articles</button></td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
                     )}
-                    {!loading && accounts.length === 0 && <p className="p-8 text-center text-sm text-slate-500">Nta konti ibonetse.</p>}
+                    {!loading && accounts.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No accounts found.</p>}
                     <Pagination page={accountMeta.page || 1} pageCount={accountMeta.pageCount || 1} onChange={(page) => loadAccounts(page)} />
                 </section>
 
@@ -163,14 +170,14 @@ function Accounts() {
                             {[["Total", postData.stats?.total], ["Published", postData.stats?.published], ["Pending", postData.stats?.pending], ["Rejected", postData.stats?.rejected], ["Drafts", postData.stats?.drafts]].map(([label, value]) => <div key={label} className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-xl font-black text-slate-900">{value || 0}</p></div>)}
                         </div>}
                         <form onSubmit={submitPostSearch} className="flex flex-col gap-2 border-b border-slate-200 p-4 sm:flex-row">
-                            <input value={postSearch} onChange={(event) => setPostSearch(event.target.value)} placeholder="Shakisha inkuru cyangwa icyiciro..." className="form-input" />
-                            <select value={postStatus} onChange={(event) => setPostStatus(event.target.value)} className="form-select sm:max-w-48"><option value="">Status zose</option><option value="approved">Published</option><option value="pending">Pending</option><option value="rejected">Rejected</option><option value="draft">Draft</option></select>
-                            <button type="submit" className="btn-secondary shrink-0">Shakisha</button>
+                            <input value={postSearch} onChange={(event) => setPostSearch(event.target.value)} placeholder="Search articles or category..." className="form-input" />
+                            <select value={postStatus} onChange={(event) => setPostStatus(event.target.value)} className="form-select sm:max-w-48"><option value="">All statuses</option><option value="approved">Published</option><option value="pending">Pending</option><option value="rejected">Rejected</option><option value="draft">Draft</option></select>
+                            <button type="submit" className="btn-secondary shrink-0">Search</button>
                         </form>
-                        {loadingPosts ? <p className="p-8 text-center text-sm text-slate-500">Birimo gutwara inkuru...</p> : (
-                            <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Title</th><th className="px-2 py-3">Category</th><th className="px-2 py-3">Status</th><th className="px-2 py-3">Created</th><th className="px-2 py-3">Updated</th><th className="px-2 py-3">Views</th></tr></thead><tbody>{(postData?.posts || []).map((post) => <tr key={post.id} className="border-t border-slate-100"><td className="px-4 py-3"><div className="flex items-center gap-3">{post.image && <OptimizedImage src={post.image} alt="" widths={[80]} sizes="40px" className="h-10 w-10 rounded-lg object-cover" />}<span className="font-bold text-slate-900">{post.title}</span></div></td><td className="px-2 py-3 text-slate-600">{post.category}</td><td className="px-2 py-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${statusClass(post.status)}`}>{post.status}</span></td><td className="px-2 py-3 text-slate-500">{formatDate(post.created_at)}</td><td className="px-2 py-3 text-slate-500">{formatDate(post.updated_at || post.published_at)}</td><td className="px-2 py-3 text-slate-600">{post.views ?? 0}</td></tr>)}</tbody></table></div>
+                        {loadingPosts ? <p className="p-8 text-center text-sm text-slate-500">Loading articles...</p> : (
+                            <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Title</th><th className="px-2 py-3">Category</th><th className="px-2 py-3">Status</th><th className="px-2 py-3">Created</th><th className="px-2 py-3">Updated</th><th className="px-2 py-3">Views</th></tr></thead><tbody>{(postData?.posts || []).map((post) => <tr key={post.id} className="border-t border-slate-100"><td className="px-4 py-3"><div className="flex items-center gap-3">{post.image && <OptimizedImage src={post.image} alt="" widths={[80]} sizes="40px" className="h-10 w-10 rounded-lg object-cover" />}<span className="font-bold text-slate-900">{post.title}</span></div></td><td className="px-2 py-3 text-slate-600">{CATEGORY_LABELS[post.category] || post.category}</td><td className="px-2 py-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${statusClass(post.status)}`}>{post.status}</span></td><td className="px-2 py-3 text-slate-500">{formatDate(post.created_at)}</td><td className="px-2 py-3 text-slate-500">{formatDate(post.updated_at || post.published_at)}</td><td className="px-2 py-3 text-slate-600">{post.views ?? 0}</td></tr>)}</tbody></table></div>
                         )}
-                        {!loadingPosts && postData?.posts?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">Nta nkuru ibonetse.</p>}
+                        {!loadingPosts && postData?.posts?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No articles found.</p>}
                         <Pagination page={postData?.page || postPage} pageCount={postData?.pageCount || 1} onChange={(page) => loadPosts(selected, page)} />
                     </section>
                 )}

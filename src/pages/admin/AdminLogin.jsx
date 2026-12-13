@@ -298,8 +298,8 @@ const AdminLogin = ({ onLogin }) => {
                     className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-700 hover:text-white"
                     aria-label={
                       showPassword
-                        ? "Hisha ijambo ry'ibanga"
-                        : "Erekana ijambo ry'ibanga"
+                        ? "Hide password"
+                        : "Show password"
                     }
                   >
                     <EyeIcon
@@ -329,9 +329,9 @@ const AdminLogin = ({ onLogin }) => {
                 onClick={() =>
                   changeMode("forgot")
                 }
-                className="w-full rounded-xl border border-slate-700 px-4 py-3 font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                className="w-full rounded-xl border border-slate-700 px-4 py-3 font-medium text-slate-300 transition                 hover:bg-slate-800 hover:text-white"
               >
-                Wibagiwe ijambo ry'ibanga?
+                Forgot password?
               </button>
 
             </form>
@@ -347,11 +347,11 @@ const AdminLogin = ({ onLogin }) => {
 
               <div>
                 <h2 className="text-xl font-semibold text-white">
-                  Wibagiwe ijambo ry'ibanga
+                  Forgot password
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-400">
-                  Andika imeyili y'umuyobozi kugira ngo ubone kode yo gusubizamo.
+                  Enter the administrator email to receive a reset code.
                 </p>
               </div>
 
@@ -359,7 +359,7 @@ const AdminLogin = ({ onLogin }) => {
 
               <label className="block">
                 <span className="text-sm font-medium text-slate-300">
-                  Imeyili y'umuyobozi
+                  Administrator email
                 </span>
 
                 <input
@@ -368,7 +368,7 @@ const AdminLogin = ({ onLogin }) => {
                   onChange={(e) =>
                     setEmail(e.target.value)
                   }
-                  placeholder="Andika imeyili y'umuyobozi"
+                  placeholder="Enter the administrator email"
                   autoComplete="email"
                   className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3.5 text-white outline-none placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
@@ -383,8 +383,8 @@ const AdminLogin = ({ onLogin }) => {
                 className="w-full rounded-xl bg-blue-600 px-4 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading
-                  ? "Kode irimo gutegurwa..."
-                  : "Saba kode yo gusubizamo"}
+                  ? "Preparing code..."
+                  : "Request reset code"}
               </button>
 
 
@@ -396,7 +396,7 @@ const AdminLogin = ({ onLogin }) => {
                 }
                 className="w-full rounded-xl border border-slate-700 px-4 py-3 font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
               >
-                Subira ku kwinjira
+                Back to login
               </button>
 
             </form>
@@ -412,11 +412,11 @@ const AdminLogin = ({ onLogin }) => {
 
               <div>
                 <h2 className="text-xl font-semibold text-slate-900">
-                  Hindura ijambo ry'ibanga
+                  Change password
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-500">
-                  Andika kode n'ijambo ry'ibanga rishya.
+                  Enter the code and your new password.
                 </p>
               </div>
 
@@ -424,7 +424,7 @@ const AdminLogin = ({ onLogin }) => {
 
               <label className="block">
                 <span className="text-sm font-medium text-slate-300">
-                  Kode yo gusubizamo
+                  Reset code
                 </span>
 
                 <input
@@ -432,7 +432,7 @@ const AdminLogin = ({ onLogin }) => {
                   onChange={(e) =>
                     setResetToken(e.target.value)
                   }
-                  placeholder="Andika kode yo gusubizamo"
+                  placeholder="Enter reset code"
                   autoComplete="off"
                   className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3.5 text-white outline-none placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                   required
@@ -443,7 +443,7 @@ const AdminLogin = ({ onLogin }) => {
 
               <label className="block">
                 <span className="text-sm font-medium text-slate-300">
-                  Ijambo ry'ibanga rishya
+                  New password
                 </span>
 
                 <div className="relative mt-2">
@@ -458,7 +458,7 @@ const AdminLogin = ({ onLogin }) => {
                     onChange={(e) =>
                       setPassword(e.target.value)
                     }
-                    placeholder="Andika ijambo ry'ibanga rishya"
+                    placeholder="Enter new password"
                     autoComplete="new-password"
                     className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3.5 text-white outline-none placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                     required
@@ -475,8 +475,8 @@ const AdminLogin = ({ onLogin }) => {
                     className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-700 hover:text-white"
                     aria-label={
                       showNewPassword
-                        ? "Hisha ijambo ry'ibanga"
-                        : "Erekana ijambo ry'ibanga"
+                        ? "Hide password"
+                        : "Show password"
                     }
                   >
                     <EyeIcon
@@ -497,8 +497,8 @@ const AdminLogin = ({ onLogin }) => {
                 className="w-full rounded-xl bg-blue-600 px-4 py-3.5 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading
-                  ? "Birimo guhindura..."
-                  : "Hindura ijambo ry'ibanga"}
+                  ? "Updating..."
+                  : "Change password"}
               </button>
 
 
@@ -510,7 +510,7 @@ const AdminLogin = ({ onLogin }) => {
                 }
                 className="w-full rounded-xl border border-slate-700 px-4 py-3 font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
               >
-                Subira ku kwinjira
+                Back to login
               </button>
 
             </form>
