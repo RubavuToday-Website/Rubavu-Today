@@ -1,6 +1,26 @@
 
 
 import { imageSizeError } from "../utils/imageUpload";
+import {
+  ARTICLE_LANGUAGE_STORAGE_KEY,
+  DEFAULT_ARTICLE_LANGUAGE,
+  getArticleLanguageFromSearch,
+  normalizeArticleLanguage,
+} from "../utils/articleLanguage";
+
+const getCurrentArticleLanguage = () => {
+  try {
+    return (
+      getArticleLanguageFromSearch(window.location.search) ||
+      normalizeArticleLanguage(
+        window.localStorage.getItem(ARTICLE_LANGUAGE_STORAGE_KEY),
+        DEFAULT_ARTICLE_LANGUAGE
+      )
+    );
+  } catch {
+    return DEFAULT_ARTICLE_LANGUAGE;
+  }
+};
 
 export const API_BASE_URL = (
   process.env.REACT_APP_API_URL ||
@@ -110,6 +130,8 @@ export const normalizePost = (post) => ({
   title: post.title || "",
 
   category: post.category || "",
+
+  language: normalizeArticleLanguage(post.language, DEFAULT_ARTICLE_LANGUAGE),
 
   amakuru_department: post.amakuru_department || null,
 
@@ -579,9 +601,10 @@ export const isEmployee = () => {
   );
 };
 
-let postsInFlightPromise = null;
+const postsInFlightPromises = new Map();
 let cachedPosts = null;
 let cachedPostsAt = 0;
+let cachedPostsLanguage = null;
 
 const POSTS_CACHE_TTL_MS = 45 * 1000;
 
@@ -611,43 +634,51 @@ const readPostDetailCache = (key) => {
 export const invalidatePostsCache = () => {
   cachedPosts = null;
   cachedPostsAt = 0;
+  cachedPostsLanguage = null;
   departmentPostsCache.clear();
   postDetailCache.clear();
 };
 
 export const getPosts = async () => {
   // Return a short-TTL snapshot of the last successful fetch so
-  // repeated mounts (Navbar, Home, WebsiteChat, related posts) don't
-  // hammer the backend. The same resolved promise is shared between
-  // concurrent callers while a request is in flight; both layers are
-  // dropped once the data is stale or explicitly invalidated.
+  // repeated mounts don't hammer the backend. Concurrent callers share
+  // an in-flight request per selected language.
+  const articleLanguage = getCurrentArticleLanguage();
+
   if (
     cachedPosts &&
+    cachedPostsLanguage === articleLanguage &&
     Date.now() - cachedPostsAt < POSTS_CACHE_TTL_MS
   ) {
     return cachedPosts;
   }
 
-  if (postsInFlightPromise) return postsInFlightPromise;
+  const inFlight = postsInFlightPromises.get(articleLanguage);
+  if (inFlight) return inFlight;
 
   const load = async () => {
-    const data = await fetchPostPages({});
+    const data = await fetchPostPages({ language: articleLanguage });
 
     const posts = data
       .filter((post) => String(post.status || "").toLowerCase() === "approved")
-      .map(normalizePost);
+      .map(normalizePost)
+      .filter((post) => post.language === articleLanguage);
 
     cachedPosts = posts;
+    cachedPostsLanguage = articleLanguage;
     cachedPostsAt = Date.now();
 
     return posts;
   };
 
-  postsInFlightPromise = load().finally(() => {
-    postsInFlightPromise = null;
+  const promise = load().finally(() => {
+    if (postsInFlightPromises.get(articleLanguage) === promise) {
+      postsInFlightPromises.delete(articleLanguage);
+    }
   });
+  postsInFlightPromises.set(articleLanguage, promise);
 
-  return postsInFlightPromise;
+  return promise;
 };
 
 /* Pages are fetched in parallel. The old implementation downloaded the
@@ -706,7 +737,9 @@ export const getPostsByDepartment = async (department) => {
     return [];
   }
 
-  const cached = departmentPostsCache.get(normalizedDepartment);
+  const articleLanguage = getCurrentArticleLanguage();
+  const cacheKey = `${normalizedDepartment}:${articleLanguage}`;
+  const cached = departmentPostsCache.get(cacheKey);
 
   if (
     cached &&
@@ -718,23 +751,34 @@ export const getPostsByDepartment = async (department) => {
   const matchesDepartment = (post) =>
     String(post?.amakuru_department || "").trim().toLowerCase() === normalizedDepartment;
 
-  let raw = await fetchPostPages({ department: String(department).trim() });
-  let matching = raw.filter(matchesDepartment);
+  let raw = await fetchPostPages({
+    department: String(department).trim(),
+    language: articleLanguage,
+  });
+  let matching = raw
+    .filter(matchesDepartment)
+    .map(normalizePost)
+    .filter((post) => post.language === articleLanguage);
 
   if (!matching.length) {
-    const fallback = await fetchPostPages({ category: String(department).trim() });
+    const fallback = await fetchPostPages({
+      category: String(department).trim(),
+      language: articleLanguage,
+    });
 
     matching = fallback.filter(
       (post) =>
         String(post?.category || "").trim().toLowerCase() === normalizedDepartment
-    );
+    )
+      .map(normalizePost)
+      .filter((post) => post.language === articleLanguage);
   }
 
   const posts = matching
     .filter((post) => String(post?.status || "").toLowerCase() === "approved")
-    .map(normalizePost);
+    .filter((post) => post.language === articleLanguage);
 
-  departmentPostsCache.set(normalizedDepartment, {
+  departmentPostsCache.set(cacheKey, {
     at: Date.now(),
     posts,
   });
@@ -742,11 +786,13 @@ export const getPostsByDepartment = async (department) => {
   return posts;
 };
 
-export const searchPosts = async (query, { page = 1, limit = 12, signal } = {}) => {
+export const searchPosts = async (query, { page = 1, limit = 12, signal, language } = {}) => {
+  const articleLanguage = normalizeArticleLanguage(language, getCurrentArticleLanguage());
   const params = new URLSearchParams({
     q: String(query || '').trim(),
     page: String(page),
     limit: String(limit),
+    language: articleLanguage,
   });
   const response = await fetch(`${API_BASE_URL}/search?${params.toString()}`, { signal });
 
@@ -757,12 +803,17 @@ export const searchPosts = async (query, { page = 1, limit = 12, signal } = {}) 
   const data = await response.json();
   return {
     ...data,
-    posts: Array.isArray(data.posts) ? data.posts.map(normalizePost) : [],
+    posts: Array.isArray(data.posts)
+      ? data.posts
+        .map(normalizePost)
+        .filter((post) => post.language === articleLanguage)
+      : [],
   };
 };
 
-export const getPostById = async (id) => {
-  const cacheKey = `id:${id}`;
+export const getPostById = async (id, language = getCurrentArticleLanguage()) => {
+  const articleLanguage = normalizeArticleLanguage(language, getCurrentArticleLanguage());
+  const cacheKey = `id:${id}:${articleLanguage}`;
 
   const cached = readPostDetailCache(cacheKey);
 
@@ -771,7 +822,7 @@ export const getPostById = async (id) => {
   }
 
   const response = await fetch(
-    `${API_BASE_URL}/posts/${id}`
+    `${API_BASE_URL}/posts/${id}?language=${articleLanguage}`
   );
 
   if (!response.ok) {
@@ -796,13 +847,15 @@ export const getPostById = async (id) => {
   }
 
   const post = normalizePost(data);
+  if (post.language !== articleLanguage) return null;
 
   cachePostDetail(cacheKey, post);
 
   return post;
 };
 
-export const getPostBySlug = async (slug) => {
+export const getPostBySlug = async (slug, language = getCurrentArticleLanguage()) => {
+  const articleLanguage = normalizeArticleLanguage(language, getCurrentArticleLanguage());
   const safeSlug = String(slug || "")
     .replace(/\.html$/i, "")
     .trim()
@@ -812,7 +865,7 @@ export const getPostBySlug = async (slug) => {
     return null;
   }
 
-  const cacheKey = `slug:${safeSlug}`;
+  const cacheKey = `slug:${safeSlug}:${articleLanguage}`;
 
   const cached = readPostDetailCache(cacheKey);
 
@@ -821,7 +874,7 @@ export const getPostBySlug = async (slug) => {
   }
 
   const response = await fetch(
-    `${API_BASE_URL}/posts/slug/${encodeURIComponent(safeSlug)}`
+    `${API_BASE_URL}/posts/slug/${encodeURIComponent(safeSlug)}?language=${articleLanguage}`
   );
 
   if (!response.ok) {
@@ -846,6 +899,7 @@ export const getPostBySlug = async (slug) => {
   }
 
   const post = normalizePost(data);
+  if (post.language !== articleLanguage) return null;
 
   cachePostDetail(cacheKey, post);
 
@@ -856,8 +910,10 @@ export const getPostBySlug = async (slug) => {
    Pass the article the reader is on (`id` or `slug`); omit both to start
    from the newest article. A `null` post means the oldest article was
    reached. */
-export const getNextArticle = async ({ id, slug } = {}) => {
+export const getNextArticle = async ({ id, slug, language } = {}) => {
+  const articleLanguage = normalizeArticleLanguage(language, getCurrentArticleLanguage());
   const params = new URLSearchParams();
+  params.set("language", articleLanguage);
 
   if (id !== undefined && id !== null && String(id).trim()) {
     params.set("id", String(id));
@@ -887,18 +943,20 @@ export const getNextArticle = async ({ id, slug } = {}) => {
 
   const data = await response.json();
 
+  const post = data?.post ? normalizePost(data.post) : null;
+
   return {
-    post: data?.post ? normalizePost(data.post) : null,
-    hasMore: Boolean(data?.hasMore),
+    post: post?.language === articleLanguage ? post : null,
+    hasMore: post?.language === articleLanguage && Boolean(data?.hasMore),
   };
 };
 
 export async function getPublicPosts() {
-  return request("/api/posts");
+  return request(`/api/posts?language=${getCurrentArticleLanguage()}`);
 }
 
 export async function getPost(id) {
-  return request(`/api/posts/${id}`);
+  return request(`/api/posts/${id}?language=${getCurrentArticleLanguage()}`);
 }
 
 export async function getAdminPosts() {
@@ -1045,6 +1103,13 @@ const buildPostFormData = (postData) => {
     formData.append(
       "category",
       postData.category
+    );
+  }
+
+  if (postData.language !== undefined) {
+    formData.append(
+      "language",
+      normalizeArticleLanguage(postData.language, DEFAULT_ARTICLE_LANGUAGE)
     );
   }
 

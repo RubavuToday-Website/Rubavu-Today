@@ -32,7 +32,7 @@ export default function MediaLibrary() {
       const data = await getMediaLibrary();
       setItems(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(errorMessage(err, "Ntanabonye guheruka amafoto."));
+      setError(errorMessage(err, "Unable to load your media library."));
     } finally {
       setLoading(false);
     }
@@ -47,11 +47,11 @@ export default function MediaLibrary() {
     setDeleting(true);
     try {
       await deleteMedia(deleteTarget.id);
-      toast.success("Ifoto yakukuruweho neza.");
+      toast.success("Image deleted successfully.");
       setItems((prev) => prev.filter((item) => item.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(errorMessage(err, "Ntanabonye gukuraho ifoto."));
+      toast.error(errorMessage(err, "Unable to delete the image."));
     } finally {
       setDeleting(false);
     }
@@ -88,7 +88,7 @@ export default function MediaLibrary() {
         <></>
       ) : (
         <>
-          <p className="text-xs font-medium text-slate-500">{visible.length} {visible.length === 1 ? "ifoto" : "amafoto"}</p>
+          <p className="text-xs font-medium text-slate-500">{visible.length} {visible.length === 1 ? "image" : "images"}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {visible.slice(0, MAX_PREVIEW).map((item) => (
               <div
@@ -113,7 +113,7 @@ export default function MediaLibrary() {
           </div>
           {visible.length > MAX_PREVIEW && (
             <p className="text-center text-xs font-medium text-slate-400">
-              +{visible.length - MAX_PREVIEW} izindi zirembere. Hitamo ifoto kugira ngo ushake izirerereye.
+              +{visible.length - MAX_PREVIEW} more. Select an image to view it.
             </p>
           )}
         </>
@@ -132,10 +132,10 @@ export default function MediaLibrary() {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Kuraho ifoto?"
-        description={`Ifoto "${deleteTarget?.filename || ""}" izakurwa mu bubiko kandi irandwe ku rubuga rw'ifoto.`}
-        confirmText="Kuraho"
-        cancelText="Reka"
+        title="Delete image?"
+        description={`"${deleteTarget?.filename || ""}" will be removed from your media library.`}
+        confirmText="Delete"
+        cancelText="Cancel"
         danger
         loading={deleting}
         onConfirm={handleDelete}
@@ -163,7 +163,7 @@ function MediaDetailsModal({ item, onClose, onDelete, onCopy, copiedId }) {
         </div>
         <div className="p-5">
           <p className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
-            <Camera className="h-3.5 w-3.5" /> Yashyirwe muri {formatShortDate(item.created_at)}
+            <Camera className="h-3.5 w-3.5" /> Uploaded on {formatShortDate(item.created_at)}
           </p>
           <p className="mt-1 break-all font-mono text-[11px] text-slate-500">{item.image_url}</p>
 
@@ -173,13 +173,13 @@ function MediaDetailsModal({ item, onClose, onDelete, onCopy, copiedId }) {
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
             >
               {copiedId === item.id ? <Check className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />}
-              {copiedId === item.id ? "Yafatirwe" : "Kosoroza URL"}
+              {copiedId === item.id ? "Copied" : "Copy URL"}
             </button>
             <button
               onClick={onDelete}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
             >
-              <Trash2 className="h-4 w-4" /> Kuraho
+              <Trash2 className="h-4 w-4" /> Delete
             </button>
           </div>
         </div>

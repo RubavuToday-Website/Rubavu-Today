@@ -36,6 +36,8 @@ import ArticleEditor from "../../components/article/ArticleEditor";
 import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import AuthorProfileTrigger from "../../components/common/AuthorProfileTrigger";
 import OptimizedImage from "../../components/common/OptimizedImage";
+import { translateAmakuruDepartment } from "../../utils/amakuruDepartments";
+import { translateCategory } from "../../context/LanguageContext";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
 
 function Employee() {
@@ -294,12 +296,7 @@ function Employee() {
         err
       );
 
-      setError(
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        err?.message ||
-        "Failed to load posts."
-      );
+      setError("Failed to load articles.");
 
       setPosts([]);
     } finally {
@@ -526,18 +523,14 @@ function Employee() {
       setEditingPost(full);
       setIsUploadModalOpen(true);
     } catch (err) {
-      setError(
-        err?.response?.data?.error ||
-          err?.message ||
-          "Ntitwashoboye guhindura iyi nkuru."
-      );
+      setError("Unable to load this article for editing.");
     } finally {
       setActionLoading(false);
     }
   };
 
   const handleDeletePost = async (post) => {
-    if (!window.confirm("Siba iyi nkuru? Ikigizeho ntibizakomeretsa.")) {
+    if (!window.confirm("Delete this article? This action cannot be undone.")) {
       return;
     }
 
@@ -550,11 +543,7 @@ function Employee() {
         previous.filter((item) => String(item.id || item._id) !== String(post.id || post._id))
       );
     } catch (err) {
-      setError(
-        err?.response?.data?.error ||
-          err?.message ||
-          "Ntitwashoboye gusiba iyi nkuru."
-      );
+      setError("Unable to delete this article.");
     } finally {
       setActionLoading(false);
     }
@@ -657,12 +646,7 @@ function Employee() {
         err
       );
 
-      setError(
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        err?.message ||
-        "Failed to publish post."
-      );
+      setError("Failed to submit the article.");
     } finally {
       setActionLoading(false);
     }
@@ -713,7 +697,7 @@ function Employee() {
             <div className="min-w-0">
 
               <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-500">
-                Winjiye nka
+                Signed in as
               </p>
 
               <p className="max-w-[180px] truncate text-sm font-bold text-blue-900">
@@ -737,7 +721,7 @@ function Employee() {
           >
             <Upload className="h-4 w-4" />
 
-            Shyiraho inkuru
+            Create Article
           </button>
 
         </div>
@@ -755,11 +739,11 @@ function Employee() {
           <div className="flex-1">
 
             <p className="text-sm font-semibold text-emerald-900">
-              Izina ryawe ryishyirwaho ubwaryo
+              Your name is added automatically
             </p>
 
             <p className="mt-1 text-xs leading-5 text-emerald-700 sm:text-sm">
-              Inkuru zashyizweho zigaragaza izina rya konti yawe:
+              Articles you submit will display your account name:
               <strong className="ml-1">{getCurrentUserName()}</strong>.
             </p>
 
@@ -850,12 +834,11 @@ function Employee() {
           <div>
 
             <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              Inkuru
+              Articles
             </h2>
 
             <p className="mt-0.5 text-xs text-slate-500">
-              Inkuru zose zo mu biro by'amakuru —
-              kuzireba no kuzisoma gusa
+              All articles from the newsroom — browse and read them here
             </p>
 
           </div>
@@ -863,7 +846,7 @@ function Employee() {
           <div className="flex items-center gap-2">
 
             <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
-              {posts.length} Inkuru
+              {posts.length} articles
             </span>
 
             {hasViewAllPostsPermission && (
@@ -910,11 +893,11 @@ function Employee() {
             </div>
 
             <p className="text-sm font-semibold text-slate-700">
-              Inkuru zose zihishe
+              All articles are hidden
             </p>
 
             <p className="mt-1 text-xs text-slate-500">
-              Kanda “Erekana zose” kugira ngo uzibone.
+              Select “Show all” to view them.
             </p>
 
             <button
@@ -937,7 +920,7 @@ function Employee() {
 
             <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
 
-            Inkuru zirimo gutegurwa...
+            Loading articles...
 
           </div>
 
@@ -952,12 +935,11 @@ function Employee() {
             </div>
 
             <p className="text-sm font-medium text-slate-700">
-              Nta nkuru zihari.
+              No articles available.
             </p>
 
             <p className="mt-1 text-xs text-slate-500">
-              Kanda “Shyiraho inkuru” ukore
-              inkuru yawe ya mbere.
+              Select “Create Article” to write your first article.
             </p>
 
           </div>
@@ -1034,10 +1016,9 @@ function Employee() {
 
                     <span className="absolute left-2.5 top-2.5 rounded-full bg-red-600 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
 
-                      {post.category ||
-                        "General"}
+                      {translateCategory(post.category || "General", "en")}
                       {post.category === "Amakuru" && post.amakuru_department
-                        ? ` · ${post.amakuru_department}`
+                        ? ` · ${translateAmakuruDepartment(post.amakuru_department, "en")}`
                         : ""}
 
                     </span>
@@ -1133,7 +1114,7 @@ function Employee() {
 
                             <BookOpen className="h-4 w-4" />
 
-                            Soma Inkuru
+                            Read Article
 
                           </button>
 
@@ -1149,15 +1130,15 @@ function Employee() {
                             disabled={actionLoading}
                             title={
                               capabilities.isOwner
-                                ? "Hindura iyi nkuru"
-                                : "Hindura inkuru y'uwundi mukozi"
+                                ? "Edit this article"
+                                : "Edit another employee's article"
                             }
                             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
                           >
 
                             <Pencil className="h-4 w-4" />
 
-                            Hindura
+                            Edit
 
                           </button>
 
@@ -1173,15 +1154,15 @@ function Employee() {
                             disabled={actionLoading}
                             title={
                               capabilities.isOwner
-                                ? "Siba iyi nkuru"
-                                : "Siba inkuru y'uwundi mukozi"
+                                ? "Delete this article"
+                                : "Delete another employee's article"
                             }
                             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
                           >
 
                             <Trash2 className="h-4 w-4" />
 
-                            Siba
+                            Delete
 
                           </button>
 
@@ -1190,7 +1171,7 @@ function Employee() {
                         {!canOpen && !canEdit && !capabilities.canDelete && (
 
                           <p className="text-xs italic text-slate-400">
-                            Nta gukubira uyu mukozi.
+                            No actions are available for this employee.
                           </p>
 
                         )}
@@ -1200,7 +1181,7 @@ function Employee() {
                       {!capabilities.isOwner && capabilities.canView && (
 
                         <p className="mt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                          Inkuru y'uwundi mukozi
+                          Another employee's article
                         </p>
 
                       )}
@@ -1519,8 +1500,8 @@ function Employee() {
                 authorText={getCurrentUserName()}
                 submitLabel={
                   editingPost
-                    ? "Bika Impinduka"
-                    : "Tangaza Inkuru"
+                    ? "Save Changes"
+                    : "Publish Article"
                 }
                 saving={actionLoading}
                 onSubmit={handleSubmit}

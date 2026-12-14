@@ -22,8 +22,8 @@ export default function EmployeeNavbar({ onOpenSidebar, onLogout }) {
   const menuRef = useRef(null);
 
   const navItems = [
-    { to: "/employee/dashboard", label: "Imbonerahamwe" },
-    { to: "/employee/profile", label: "Umwirondoro" },
+    { to: "/employee/dashboard", label: "Dashboard" },
+    { to: "/employee/profile", label: "Profile" },
   ];
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export default function EmployeeNavbar({ onOpenSidebar, onLogout }) {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const userName = user?.full_name || user?.name || user?.email || "Umukozi";
+  const userName = user?.full_name || user?.name || user?.email || "Employee";
   const userInitial = String(userName).charAt(0).toUpperCase();
   const profileImage = getProfileImageUrl(user);
 
@@ -50,7 +50,7 @@ export default function EmployeeNavbar({ onOpenSidebar, onLogout }) {
         <button
           onClick={onOpenSidebar}
           className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 lg:hidden"
-          aria-label="Fungura sidebar"
+          aria-label="Open sidebar"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -86,13 +86,13 @@ export default function EmployeeNavbar({ onOpenSidebar, onLogout }) {
             className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200"
           >
             <PenSquare className="h-4 w-4" />
-            <span className="hidden sm:inline">Kora Inkuru</span>
+            <span className="hidden sm:inline">Create Article</span>
           </Link>
 
           <Link
             to="/employee/notifications"
             className="relative rounded-xl p-2 text-slate-500 transition hover:bg-slate-100"
-            aria-label="Amanotisi"
+            aria-label="Notifications"
           >
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && (
@@ -129,14 +129,14 @@ export default function EmployeeNavbar({ onOpenSidebar, onLogout }) {
                   className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 >
                   <UserRound className="h-4 w-4 text-slate-400" />
-                  Umwirondoro
+                  Profile
                 </Link>
                 <button
                   onClick={onLogout}
                   className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50"
                 >
                   <LogOut className="h-4 w-4" />
-                  Sohoka
+                  Log out
                 </button>
               </div>
             )}

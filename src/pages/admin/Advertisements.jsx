@@ -50,7 +50,7 @@ function Advertisements() {
             const data = await getAdvertisements();
             setAds(Array.isArray(data) ? data : []);
         } catch (err) {
-            setError(err?.message || "Unable to load advertisements.");
+            setError("Unable to load advertisements.");
         } finally {
             setLoading(false);
         }
@@ -75,7 +75,7 @@ function Advertisements() {
             setNewPosition("sidebar"); setNewStart(""); setNewEnd(""); setNewImage(null);
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to add advertisement.");
+            setError("Failed to add the advertisement.");
         }
     };
 
@@ -108,7 +108,7 @@ function Advertisements() {
             setShowEdit(false);
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to update advertisement.");
+            setError("Failed to update the advertisement.");
         }
     };
 
@@ -119,7 +119,7 @@ function Advertisements() {
             setMessage("Advertisement deleted.");
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to delete advertisement.");
+            setError("Failed to delete the advertisement.");
         }
     };
 
@@ -129,7 +129,7 @@ function Advertisements() {
             await updateAdvertisement(a.id, { status: next });
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to change status.");
+            setError("Failed to change the advertisement status.");
         }
     };
 

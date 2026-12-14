@@ -84,12 +84,12 @@ export default function CreateEmployee({ onLogout }) {
       setLoading(true);
       const payload = { full_name: fullName, nickname: nickname || null, email, phone: phone || null, role: "reporter", password };
       const result = await createEmployee(payload);
-      setMessage(result.message || "Employee created successfully.");
+      setMessage("Employee created successfully.");
       setMessageType("success");
       setForm({ full_name: "", nickname: "", email: "", phone: "", password: "" });
       navigate("/admin");
     } catch (error) {
-      setMessage(error.message || "Unable to create employee.");
+      setMessage("Unable to create the employee.");
       setMessageType("error");
     } finally {
       setLoading(false);

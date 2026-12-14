@@ -96,19 +96,19 @@ const RichTextListEditor = ({
   const handleLink = () => {
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
-      window.alert("Banza ushyireho amagambo hanyuma ukore link.");
+      window.alert("Select some text before inserting a link.");
       return;
     }
 
     const input = window.prompt(
-      "Shyiramo URL ya link (https://... cyangwa /relative)",
+      "Enter a link URL (https://... or /relative)",
       "https://"
     );
     if (input === null) return;
 
     const href = sanitizeHref(input);
     if (!href) {
-      window.alert("URL ntiyemewe.");
+      window.alert("Invalid URL.");
       return;
     }
 

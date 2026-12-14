@@ -64,7 +64,7 @@ function Sidebar({ navigationSections, roleLabel, collapsed: controlledCollapsed
           <button
             onClick={toggleCollapse}
             className="hidden lg:flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white/10 hover:text-white"
-            aria-label={collapsed ? "Gugura ibara ry'ibikorwa" : "Gufunga ibara ry'ibikorwa"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
             <svg className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -75,7 +75,7 @@ function Sidebar({ navigationSections, roleLabel, collapsed: controlledCollapsed
           <button
             onClick={() => setMobileOpen(false)}
             className="rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
-            aria-label="Gufunga menu"
+            aria-label="Close menu"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -138,7 +138,7 @@ function Sidebar({ navigationSections, roleLabel, collapsed: controlledCollapsed
           to={profilePath}
           onClick={() => { if (isMobile) setMobileOpen(false); }}
           className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-white ${collapsed && !isMobile ? "justify-center px-2" : ""}`}
-          title={collapsed && !isMobile ? "Ibyerekeye" : undefined}
+          title={collapsed && !isMobile ? "Profile" : undefined}
         >
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
             {userInitial}
@@ -154,12 +154,12 @@ function Sidebar({ navigationSections, roleLabel, collapsed: controlledCollapsed
           <button
             onClick={() => { if (isMobile) setMobileOpen(false); onLogout(); }}
             className={`mt-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-red-500/10 hover:text-red-400 ${collapsed && !isMobile ? "justify-center px-2" : ""}`}
-            title={collapsed && !isMobile ? "Sohoka" : undefined}
+            title={collapsed && !isMobile ? "Log out" : undefined}
           >
             <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
-            {(!collapsed || isMobile) && <span>Sohoka</span>}
+            {(!collapsed || isMobile) && <span>Log out</span>}
           </button>
         )}
       </div>

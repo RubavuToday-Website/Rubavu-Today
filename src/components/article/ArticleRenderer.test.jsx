@@ -2,10 +2,14 @@ import { render, screen } from "@testing-library/react";
 import ArticleRenderer from "./ArticleRenderer";
 import { LanguageProvider } from "../../context/LanguageContext";
 
-const renderBlocks = (blocks) =>
+const renderBlocks = (blocks, interfaceLanguage) =>
   render(
     <LanguageProvider>
-      <ArticleRenderer blocks={blocks} post={{ title: "Test article" }} />
+      <ArticleRenderer
+        blocks={blocks}
+        post={{ title: "Test article" }}
+        interfaceLanguage={interfaceLanguage}
+      />
     </LanguageProvider>
   );
 
@@ -72,5 +76,22 @@ describe("ArticleRenderer rich blocks", () => {
     expect(iframe?.getAttribute("src")).toContain(
       "youtube-nocookie.com/embed/dQw4w9WgXcQ"
     );
+    expect(screen.getByRole("link", { name: /Reba kuri YouTube/i })).toBeInTheDocument();
+  });
+
+  it("keeps embedded editor controls in English when the public language is Kinyarwanda", () => {
+    renderBlocks(
+      [
+        {
+          type: "video",
+          url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          videoId: "dQw4w9WgXcQ",
+          provider: "youtube",
+        },
+      ],
+      "en"
+    );
+
+    expect(screen.getByRole("link", { name: /Watch on YouTube/i })).toBeInTheDocument();
   });
 });

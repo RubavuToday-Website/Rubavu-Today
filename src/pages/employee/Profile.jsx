@@ -23,7 +23,7 @@ function Profile() {
     if (!file) return;
 
     if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
-      setErrorMessage("Shyiramo ifoto ya JPG, PNG cyangwa WebP gusa.");
+      setErrorMessage("Only JPG, PNG, or WebP images are allowed.");
       return;
     }
 
@@ -52,7 +52,7 @@ function Profile() {
     const file = selectedFile;
 
     if (!file) {
-      setErrorMessage("Hitamo ifoto mbere yo kuyibika.");
+      setErrorMessage("Select a photo before saving.");
       return;
     }
 
@@ -62,14 +62,14 @@ function Profile() {
 
     try {
       await uploadProfileImage(file);
-      setStatusMessage("Ifoto yavuguruwe neza.");
+      setStatusMessage("Photo updated successfully.");
       await refreshUser();
       const updated = getStoredUser();
       setPreviewImage(getProfileImageUrl(updated));
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
-      setErrorMessage(err?.message || "Ntibyashobotse kubika ifoto.");
+      setErrorMessage("Unable to save the photo.");
     } finally {
       setUploading(false);
     }
@@ -85,7 +85,7 @@ function Profile() {
         <div className="flex items-center space-x-3 mb-6">
           <img src={rubavuLogo} alt="Rubavu Logo" className="w-10 h-10 rounded-xl object-cover shrink-0 shadow-sm border border-slate-200" />
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight font-sans">
-            Umwirondoro w'umukoresha
+            User Profile
           </h1>
         </div>
 
@@ -106,10 +106,10 @@ function Profile() {
 
           <div className="w-full min-w-0">
             <p className="text-sm font-bold text-slate-900">
-              Ifoto y'umwirondoro
+              Profile photo
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Hitamo ifoto (JPG, PNG cyangwa WebP) kugira ngo iboneke ku nkuru zawe.
+              Choose a photo (JPG, PNG, or WebP) to display with your articles.
             </p>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -126,7 +126,7 @@ function Profile() {
                 onClick={triggerFileSelect}
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
               >
-                Hitamo ifoto
+                Choose photo
               </button>
 
               {selectedFile && (
@@ -136,7 +136,7 @@ function Profile() {
                   disabled={uploading}
                   className="rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {uploading ? "Birimo kubikwa..." : "Bika ifoto"}
+                  {uploading ? "Saving..." : "Save photo"}
                 </button>
               )}
 
@@ -181,7 +181,7 @@ function Profile() {
 
           <div className="border-b border-slate-100 pb-4">
             <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Imeyili
+              Email
             </span>
             <p className="font-semibold text-slate-800 mt-1 font-serif text-base">
               {user?.email || "N/A"}

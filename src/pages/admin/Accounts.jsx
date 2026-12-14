@@ -4,6 +4,8 @@ import { getAdminAccountPosts, getAdminAccounts, logout } from "../../services/a
 import { DashboardLayout } from "../../components/dashboard";
 import { ADMIN_NAV_SECTIONS } from "./adminNav";
 import OptimizedImage from "../../components/common/OptimizedImage";
+import ArticleLanguageBadge from "../../components/common/ArticleLanguageBadge";
+import { translateCategory } from "../../context/LanguageContext";
 
 const PAGE_SIZE = 20;
 const ROLE_LABELS = {
@@ -11,14 +13,6 @@ const ROLE_LABELS = {
     chief_editor: "Chief Editor",
     admin: "Admin",
 };
-const CATEGORY_LABELS = {
-    Amakuru: "News",
-    Ubukungu: "Economy",
-    Imikino: "Sports",
-    Imyidagaduro: "Entertainment",
-    Uburezi: "Education",
-};
-
 function statusClass(status) {
     return {
         active: "bg-emerald-100 text-emerald-700",
@@ -32,7 +26,7 @@ function statusClass(status) {
 function formatDate(value) {
     if (!value) return "-";
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("en-US");
 }
 
 function Pagination({ page, pageCount, onChange }) {
@@ -71,7 +65,7 @@ function Accounts() {
             setAccountMeta(payload);
             setError("");
         } catch (err) {
-            setError(err?.message || "Unable to load accounts.");
+            setError("Unable to load accounts.");
         } finally {
             setLoading(false);
         }
@@ -92,7 +86,7 @@ function Accounts() {
             setPostPage(page);
             setError("");
         } catch (err) {
-            setError(err?.message || "Unable to load account posts.");
+            setError("Unable to load account articles.");
         } finally {
             setLoadingPosts(false);
         }
@@ -175,7 +169,7 @@ function Accounts() {
                             <button type="submit" className="btn-secondary shrink-0">Search</button>
                         </form>
                         {loadingPosts ? <p className="p-8 text-center text-sm text-slate-500">Loading articles...</p> : (
-                            <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Title</th><th className="px-2 py-3">Category</th><th className="px-2 py-3">Status</th><th className="px-2 py-3">Created</th><th className="px-2 py-3">Updated</th><th className="px-2 py-3">Views</th></tr></thead><tbody>{(postData?.posts || []).map((post) => <tr key={post.id} className="border-t border-slate-100"><td className="px-4 py-3"><div className="flex items-center gap-3">{post.image && <OptimizedImage src={post.image} alt="" widths={[80]} sizes="40px" className="h-10 w-10 rounded-lg object-cover" />}<span className="font-bold text-slate-900">{post.title}</span></div></td><td className="px-2 py-3 text-slate-600">{CATEGORY_LABELS[post.category] || post.category}</td><td className="px-2 py-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${statusClass(post.status)}`}>{post.status}</span></td><td className="px-2 py-3 text-slate-500">{formatDate(post.created_at)}</td><td className="px-2 py-3 text-slate-500">{formatDate(post.updated_at || post.published_at)}</td><td className="px-2 py-3 text-slate-600">{post.views ?? 0}</td></tr>)}</tbody></table></div>
+                            <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Title</th><th className="px-2 py-3">Category</th><th className="px-2 py-3">Language</th><th className="px-2 py-3">Status</th><th className="px-2 py-3">Created</th><th className="px-2 py-3">Updated</th><th className="px-2 py-3">Views</th></tr></thead><tbody>{(postData?.posts || []).map((post) => <tr key={post.id} className="border-t border-slate-100"><td className="px-4 py-3"><div className="flex items-center gap-3">{post.image && <OptimizedImage src={post.image} alt="" widths={[80]} sizes="40px" className="h-10 w-10 rounded-lg object-cover" />}<span className="font-bold text-slate-900">{post.title}</span></div></td>                            <td className="px-2 py-3 text-slate-600">{translateCategory(post.category, "en")}</td><td className="px-2 py-3"><ArticleLanguageBadge language={post.language} /></td><td className="px-2 py-3"><span className={`rounded-full px-2 py-1 text-xs font-bold ${statusClass(post.status)}`}>{post.status}</span></td><td className="px-2 py-3 text-slate-500">{formatDate(post.created_at)}</td><td className="px-2 py-3 text-slate-500">{formatDate(post.updated_at || post.published_at)}</td><td className="px-2 py-3 text-slate-600">{post.views ?? 0}</td></tr>)}</tbody></table></div>
                         )}
                         {!loadingPosts && postData?.posts?.length === 0 && <p className="p-8 text-center text-sm text-slate-500">No articles found.</p>}
                         <Pagination page={postData?.page || postPage} pageCount={postData?.pageCount || 1} onChange={(page) => loadPosts(selected, page)} />

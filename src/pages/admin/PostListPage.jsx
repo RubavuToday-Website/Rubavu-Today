@@ -11,7 +11,9 @@ import {
 import { DashboardLayout } from "../../components/dashboard";
 import { ADMIN_NAV_SECTIONS } from "./adminNav";
 import OptimizedImage from "../../components/common/OptimizedImage";
+import ArticleLanguageBadge from "../../components/common/ArticleLanguageBadge";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
+import { translateCategory } from "../../context/LanguageContext";
 
 const DEPARTMENTS = [
     "Amakuru",
@@ -28,23 +30,23 @@ const normalizeStatus = (post) =>
 
 const MODE_CONFIG = {
     all: {
-        title: "Inkuru zose",
-        desc: "Inkuru zose zanditswe, zemejwe cyangwa zanzwe.",
+        title: "All Articles",
+        desc: "All submitted, approved, and rejected articles.",
         status: null,
     },
     pending: {
-        title: "Zitegereje gusuzumwa",
-        desc: "Inkuru zitegereje gusuzumwa n'abayobozi.",
+        title: "Pending Review",
+        desc: "Articles waiting for review.",
         status: "pending",
     },
     published: {
-        title: "Inkuru zasohotse",
-        desc: "Inkuru zemejwe zisohotse.",
+        title: "Published Articles",
+        desc: "Approved articles published on the website.",
         status: "approved",
     },
     rejected: {
-        title: "Zanzwe",
-        desc: "Inkuru zanzwe.",
+        title: "Rejected Articles",
+        desc: "Articles that were rejected.",
         status: "rejected",
     },
 };
@@ -83,7 +85,7 @@ function PostListPage() {
             setPosts(Array.isArray(data) ? data : []);
             setError("");
         } catch (err) {
-            setError(err?.message || "Unable to load posts.");
+            setError("Unable to load posts.");
         } finally {
             setLoading(false);
         }
@@ -114,34 +116,34 @@ function PostListPage() {
     useEffect(() => { setPage(1); }, [config.status, category, search]);
 
     const handleApprove = async (post) => {
-        if (!window.confirm(`Emeza "${post.title}"?`)) return;
+        if (!window.confirm(`Approve "${post.title}"?`)) return;
         try { await approvePost(post.id); await loadPosts(); }
-        catch (err) { setError(err?.message || "Failed to approve."); }
+        catch (err) { setError("Failed to approve the article."); }
     };
 
     const handleReject = async (post) => {
-        const reason = window.prompt("Imyandikire y'impamvu yo kwanza? (ni yo mpamvu ya raporo)", "") || "";
-        if (!window.confirm(`Zana "${post.title}"?`)) return;
+        const reason = window.prompt("Enter a reason for rejecting this article:", "") || "";
+        if (!window.confirm(`Reject "${post.title}"?`)) return;
         try { await rejectPost(post.id, reason); await loadPosts(); }
-        catch (err) { setError(err?.message || "Failed to reject."); }
+        catch (err) { setError("Failed to reject the article."); }
     };
 
     const handlePending = async (post) => {
-        if (!window.confirm(`Subiza "${post.title}" mu zitegereje?`)) return;
+        if (!window.confirm(`Return "${post.title}" to pending review?`)) return;
         try { await reviewPost(post.id); await loadPosts(); }
-        catch (err) { setError(err?.message || "Failed to change status."); }
+        catch (err) { setError("Failed to change the article status."); }
     };
 
     const handleDelete = async (post) => {
-        if (!window.confirm(`Siba "${post.title}"?\n\nNtibishobora gusubizwa.`)) return;
+        if (!window.confirm(`Delete "${post.title}"?\n\nThis action cannot be undone.`)) return;
         try { await deletePost(post.id); await loadPosts(); }
-        catch (err) { setError(err?.message || "Failed to delete."); }
+        catch (err) { setError("Failed to delete the article."); }
     };
 
     return (
         <DashboardLayout
             navigationSections={ADMIN_NAV_SECTIONS}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Administration"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
@@ -160,7 +162,7 @@ function PostListPage() {
                     <input
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Shakisha inkuru..."
+                        placeholder="Search articles..."
                         className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                     />
                     <select
@@ -168,7 +170,7 @@ function PostListPage() {
                         onChange={(e) => setCategory(e.target.value)}
                         className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-brand-500"
                     >
-                        <option value="All">Icyiciro cyose</option>
+                        <option value="All">All categories</option>
                         {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
                     </select>
                 </div>
@@ -178,11 +180,11 @@ function PostListPage() {
                 )}
 
                 {loading ? (
-                    <p className="py-10 text-center text-sm text-slate-400">Birimo gutwara...</p>
+                    <p className="py-10 text-center text-sm text-slate-400">Loading...</p>
                 ) : paginated.length === 0 ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                        <p className="text-lg font-bold text-slate-700">Nta nkuru ibonetse</p>
-                        <p className="mt-1 text-sm text-slate-400">Nta inkuru muri iki gice kiriho.</p>
+                        <p className="text-lg font-bold text-slate-700">No articles found</p>
+                        <p className="mt-1 text-sm text-slate-400">There are no articles in this section.</p>
                     </div>
                 ) : (
                     <>
@@ -202,17 +204,18 @@ function PostListPage() {
 
                                     <div className="p-3">
                                         {post.category && (
-                                            <span className="text-[10px] font-bold uppercase tracking-wide text-red-600">{post.category}</span>
+                                            <span className="text-[10px] font-bold uppercase tracking-wide text-red-600">{translateCategory(post.category, "en")}</span>
                                         )}
+                                        <ArticleLanguageBadge language={post.language} className="ml-1" />
                                         <h3 className="mt-1 line-clamp-2 text-[13px] font-bold leading-[1.35] text-slate-900 sm:text-sm">{post.title || "Untitled"}</h3>
                                         <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500 sm:text-xs">{post.description || ""}</p>
                                         <div className="mt-2 space-y-1 text-[10px] leading-4 text-slate-400">
                                             {post.author?.name || post.author ? (
-                                                <p>N'umwanditsi: <span className="font-semibold text-slate-600">{post.author?.name || post.author}</span></p>
+                                                <p>Author: <span className="font-semibold text-slate-600">{post.author?.name || post.author}</span></p>
                                             ) : null}
-                                            <p>Itariki: <span className="font-semibold text-slate-600">{post.createdDate || "—"}</span></p>
+                                            <p>Date: <span className="font-semibold text-slate-600">{post.createdDate || "—"}</span></p>
                                             {normalizeStatus(post) === "rejected" && post.rejection_reason && (
-                                                <p className="text-red-500">Impamvu: {post.rejection_reason}</p>
+                                                <p className="text-red-500">Reason: {post.rejection_reason}</p>
                                             )}
                                         </div>
 
@@ -220,43 +223,43 @@ function PostListPage() {
                                         <div className="mt-3 flex flex-wrap gap-1.5">
                                             <button
                                                 onClick={() => navigate(`/admin/posts/${post.id}/view`)}
-                                                title="Reba inkuru"
+                                                title="View article"
                                                 className="rounded-md bg-blue-600 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-blue-700"
                                             >
-                                                👁 Reba
+                                                👁 View
                                             </button>
                                             <button
                                                 onClick={() => navigate(`/admin/posts/${post.id}/edit`)}
-                                                title="Hindura inkuru"
+                                                title="Edit article"
                                                 className="rounded-md border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
                                             >
-                                                ✎ Hindura
+                                                ✎ Edit
                                             </button>
                                             {config.status !== "approved" && (
                                                 <button onClick={() => handleApprove(post)}
-                                                    title="Emeza inkuru"
+                                                    title="Approve article"
                                                     className="rounded-md bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-emerald-700">
-                                                    ✓ Emeza
+                                                    ✓ Approve
                                                 </button>
                                             )}
                                             {config.status !== "rejected" && (
                                                 <button onClick={() => handleReject(post)}
-                                                    title="Anga inkuru"
+                                                    title="Reject article"
                                                     className="rounded-md bg-red-600 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-red-700">
-                                                    ✕ Zana
+                                                    ✕ Reject
                                                 </button>
                                             )}
                                             {config.status !== "pending" && (
                                                 <button onClick={() => handlePending(post)}
-                                                    title="Subiza pending"
+                                                    title="Return to pending review"
                                                     className="rounded-md bg-amber-500 px-2 py-1 text-[10px] font-semibold text-white transition hover:bg-amber-600">
                                                     ↩ Pending
                                                 </button>
                                             )}
                                             <button onClick={() => handleDelete(post)}
-                                                title="Siba inkuru"
+                                                title="Delete article"
                                                 className="rounded-md border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-600 transition hover:bg-red-50">
-                                                🗑 Siba
+                                                🗑 Delete
                                             </button>
                                         </div>
                                     </div>

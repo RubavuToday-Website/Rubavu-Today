@@ -9,6 +9,56 @@ export const AMAKURU_DEPARTMENTS = [
   { name: "Uburezi", slug: "uburezi" },
 ];
 
+const AMAKURU_DEPARTMENT_LABELS = {
+  rw: {
+    Byose: "Byose",
+    Ubuzima: "Ubuzima",
+    Iyobokamana: "Iyobokamana",
+    Poritike: "Poritike",
+    Ikoranabuhanga: "Ikoranabuhanga",
+    "Mu Karere": "Mu Karere",
+    "Mu Mahanga": "Mu Mahanga",
+    Ubuvumbuzi: "Ubuvumbuzi",
+    Uburezi: "Uburezi",
+  },
+  en: {
+    Byose: "All",
+    Ubuzima: "Health",
+    Iyobokamana: "Religion",
+    Poritike: "Politics",
+    Ikoranabuhanga: "Technology",
+    "Mu Karere": "Local",
+    "Mu Mahanga": "World",
+    Ubuvumbuzi: "Innovation",
+    Uburezi: "Education",
+  },
+  fr: {
+    Byose: "Tout",
+    Ubuzima: "Santé",
+    Iyobokamana: "Religion",
+    Poritike: "Politique",
+    Ikoranabuhanga: "Technologie",
+    "Mu Karere": "Régional",
+    "Mu Mahanga": "International",
+    Ubuvumbuzi: "Innovation",
+    Uburezi: "Éducation",
+  },
+  sw: {
+    Byose: "Zote",
+    Ubuzima: "Afya",
+    Iyobokamana: "Dini",
+    Poritike: "Siasa",
+    Ikoranabuhanga: "Teknolojia",
+    "Mu Karere": "Kikanda",
+    "Mu Mahanga": "Kimataifa",
+    Ubuvumbuzi: "Ubunifu",
+    Uburezi: "Elimu",
+  },
+};
+
+export const translateAmakuruDepartment = (department, language = "rw") =>
+  AMAKURU_DEPARTMENT_LABELS[language]?.[department] || department;
+
 export const isAmakuruCategory = (category) =>
   String(category || "").trim().toLowerCase() === "amakuru";
 

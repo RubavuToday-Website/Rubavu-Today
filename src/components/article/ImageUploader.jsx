@@ -9,7 +9,7 @@ import {
 
 export const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_UPLOAD_BYTES;
 
-export const MAX_IMAGES_PER_POST = 2;
+export const MAX_IMAGES_PER_POST = 3;
 
 export const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -18,7 +18,7 @@ export { COMPRESS_IMAGE_URL };
 const ALLOWED_TYPES = ALLOWED_IMAGE_TYPES;
 
 const FORMAT_ERROR =
-  "Ubwoko bw'ifoto ntibushyigikiwe. Emerera JPEG, JPG, PNG cyangwa WebP gusa.";
+  "Unsupported image format. Use JPEG, JPG, PNG, or WebP.";
 
 export const formatFileSize = (bytes) => {
   if (!Number.isFinite(bytes) || bytes < 0) return "";
@@ -64,14 +64,14 @@ export const detectImageFormat = (bytes) => {
 };
 
 export const validateImageFile = async (file) => {
-  if (!file) return "Nta file wahisemo.";
+  if (!file) return "No file selected.";
 
   if (!ALLOWED_TYPES.includes(file.type)) {
     return FORMAT_ERROR;
   }
 
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    return `Ifoto ni nini cyane. Buri foto ntiburenze ${MAX_IMAGE_UPLOAD_KB} KB. Kanda hano uyike: ${COMPRESS_IMAGE_URL}`;
+    return `Image is too large. Each image must be under ${MAX_IMAGE_UPLOAD_KB} KB. Compress it here: ${COMPRESS_IMAGE_URL}`;
   }
 
   let format = null;
@@ -93,7 +93,7 @@ export const validateImageFile = async (file) => {
 const ImageUploader = ({
   onAdd,
   multiple = false,
-  label = "Shyira amafoto hano",
+  label = "Upload images here",
   hint = `JPEG, JPG, PNG cyangwa WebP, max ${MAX_IMAGE_UPLOAD_KB} KB`,
 }) => {
   const [dragging, setDragging] = useState(false);
@@ -105,7 +105,7 @@ const ImageUploader = ({
       const files = Array.from(fileList || []).filter(Boolean);
 
       if (files.length === 0) {
-        setError("Hitamo ifoto.");
+        setError("Select an image.");
         return;
       }
 
@@ -161,7 +161,7 @@ const ImageUploader = ({
         </div>
         <p className="text-sm font-semibold text-slate-700">{label}</p>
         <p className="text-xs text-slate-400">
-          Kanda kugira uhitemo cyangwa ushye amafoto hano
+          Click to select or drag and drop images here
         </p>
         {hint && <span className="text-[10px] text-slate-400">{hint}</span>}
       </div>

@@ -185,7 +185,7 @@ function AdminCreateChiefPortal() {
 function AdminProfileRoute() {
     const navigate = useNavigate();
     return (
-        <DashboardLayout navigationSections={[]} roleLabel="Imicungire y'ubwanditsi" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
+        <DashboardLayout navigationSections={[]} roleLabel="Administration" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
             <Profile />
         </DashboardLayout>
     );
@@ -194,7 +194,7 @@ function AdminProfileRoute() {
 function ChiefProfileRoute() {
     const navigate = useNavigate();
     return (
-        <DashboardLayout navigationSections={[]} roleLabel="Umwanditsi Mukuru" onLogout={() => { logout(); navigate("/chief/login", { replace: true }); }}>
+        <DashboardLayout navigationSections={[]} roleLabel="Chief Editor" onLogout={() => { logout(); navigate("/chief/login", { replace: true }); }}>
             <Profile />
         </DashboardLayout>
     );

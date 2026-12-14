@@ -1,6 +1,7 @@
 import {
   AMAKURU_DEPARTMENTS,
   filterAmakuruPosts,
+  translateAmakuruDepartment,
 } from "./amakuruDepartments";
 
 const samplePosts = [
@@ -12,6 +13,11 @@ const samplePosts = [
   { category: "Amakuru", amakuru_department: null, title: "Old Amakuru post" },
   { category: "Ubukungu", amakuru_department: null, title: "Economy post" },
 ];
+
+test("translates news department labels without changing their stored names", () => {
+  expect(translateAmakuruDepartment("Ubuzima", "en")).toBe("Health");
+  expect(translateAmakuruDepartment("Ubuzima")).toBe("Ubuzima");
+});
 
 test("Byose keeps every Amakuru post, including legacy posts without a department", () => {
   const posts = filterAmakuruPosts(samplePosts, { category: "Amakuru" });

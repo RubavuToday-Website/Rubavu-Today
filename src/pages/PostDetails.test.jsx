@@ -3,12 +3,14 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import PostDetails from "./PostDetails";
 import { LanguageProvider } from "../context/LanguageContext";
+import { ArticleLanguageProvider } from "../context/ArticleLanguageContext";
 
 const POST = {
   id: 123,
   slug: "123",
   title: "Inkuru ya mbere",
   category: "Amakuru",
+  language: "rw",
   status: "approved",
   createdDate: "2026-10-01T10:00:00.000Z",
   summary: "Incamisake y'inkuru",
@@ -34,15 +36,8 @@ const jsonResponse = (data) => ({
 });
 
 const mockFetch = () => {
-  global.fetch = jest.fn(async (url, options) => {
+  global.fetch = jest.fn(async (url) => {
     const target = String(url);
-
-    if (target.includes("/api/translate")) {
-      const body = JSON.parse(options.body);
-      return jsonResponse({
-        translations: (body.texts || []).map((text) => `[EN] ${text}`),
-      });
-    }
 
     if (target.includes("/api/comments")) {
       return jsonResponse([]);
@@ -64,22 +59,24 @@ const mockFetch = () => {
   });
 };
 
-const renderPost = () =>
+const renderPost = (entry = "/post/123?lang=rw") =>
   render(
     <HelmetProvider>
-      <MemoryRouter initialEntries={["/post/123"]}>
+      <MemoryRouter initialEntries={[entry]}>
         <LanguageProvider>
-          <Routes>
-            <Route path="/post/:id" element={<PostDetails />} />
-            <Route path="/:slug" element={<PostDetails />} />
-            <Route path="/:slug.html" element={<PostDetails />} />
-          </Routes>
+          <ArticleLanguageProvider>
+            <Routes>
+              <Route path="/post/:id" element={<PostDetails />} />
+              <Route path="/:slug" element={<PostDetails />} />
+              <Route path="/:slug.html" element={<PostDetails />} />
+            </Routes>
+          </ArticleLanguageProvider>
         </LanguageProvider>
       </MemoryRouter>
     </HelmetProvider>
   );
 
-describe("PostDetails language switching", () => {
+describe("PostDetails article language", () => {
   beforeEach(() => {
     window.localStorage.clear();
     window.localStorage.setItem("selectedLanguage", "en");
@@ -96,34 +93,34 @@ describe("PostDetails language switching", () => {
     mockFetch();
   });
 
-  it("shows the opened article in the selected language", async () => {
+  it("shows the article in its saved language without translating it", async () => {
     renderPost();
 
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "[EN] Inkuru ya mbere",
+        name: "Inkuru ya mbere",
       }, { timeout: 4000 })
     ).toBeInTheDocument();
 
     expect(
-      await screen.findByText("[EN] Incamisake y'inkuru", {}, { timeout: 4000 })
+      await screen.findByText("Umubwiriza wa mbere.", {}, { timeout: 4000 })
     ).toBeInTheDocument();
 
     expect(
-      await screen.findByText("[EN] Umubwiriza wa mbere.", {}, { timeout: 4000 })
+      await screen.findByText("Umubwiriza wa kabiri.", {}, { timeout: 4000 })
     ).toBeInTheDocument();
+  });
+
+  it("does not display a direct article URL when its language differs from the selection", async () => {
+    renderPost("/post/123?lang=en");
 
     expect(
-      await screen.findByText("[EN] Umubwiriza wa kabiri.", {}, { timeout: 4000 })
+      await screen.findByRole("heading", {
+        name: "Article not found",
+      }, { timeout: 4000 })
     ).toBeInTheDocument();
 
-    expect(
-      await screen.findByText("[EN] Ipfoto y'ikirere", {}, { timeout: 4000 })
-    ).toBeInTheDocument();
-
-    expect(
-      screen.queryByText("Umubwiriza wa kabiri.")
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

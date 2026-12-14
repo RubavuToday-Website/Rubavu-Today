@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { getPosts, API_ROOT } from "../services/api";
 import { getArticleUrl } from "../utils/slug";
 import { SiteSEO } from "../components/SEO/SEO";
-import { useTranslatedPosts } from "../hooks/useTranslatedPosts";
+import { useArticleLanguage } from "../context/ArticleLanguageContext";
 import OptimizedImage from "../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS, isCloudinaryUrl } from "../utils/images";
 import { ChevronDown } from "lucide-react";
@@ -53,6 +53,9 @@ const getPostId = (post) => post?.id || post?._id;
 
 const Media = () => {
   const navigate = useNavigate();
+  const { articleLanguage } = useArticleLanguage();
+  const mediaTitle =
+    articleLanguage === "en" ? "PHOTOS & VIDEOS" : "AMASHUSHO N'AMAVIDIYO";
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,12 +84,10 @@ const Media = () => {
     return () => {
       mounted = false;
     };
-  }, []);
-
-  const translatedPosts = useTranslatedPosts(posts);
+  }, [articleLanguage]);
 
   const gallery = useMemo(() => {
-    return translatedPosts
+    return posts
       .filter((post) => post.image || post.images || post.youtube_url || post.youtube_urls || post.content_blocks)
       .map((post) => {
         const images = [];
@@ -122,7 +123,7 @@ const Media = () => {
       })
       .filter((post) => post.images.length > 0 || post.videos.length > 0)
       .sort((a, b) => new Date(b.createdDate || 0) - new Date(a.createdDate || 0));
-  }, [translatedPosts]);
+  }, [posts]);
 
   const filtered = useMemo(() => {
     if (filter === "videos") {
@@ -164,7 +165,7 @@ const Media = () => {
           <div className="flex flex-col gap-3 border-b-2 border-black pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="font-masthead text-2xl font-black uppercase tracking-tight text-slate-900">
-                PHOTOS & VIDEOS
+                {mediaTitle}
               </h1>
             </div>
 

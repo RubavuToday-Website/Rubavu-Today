@@ -16,7 +16,7 @@ const DEPARTMENTS_NAV = [
     {
         label: "Dashboard",
         items: [
-            { icon: <span>▦</span>, label: "Imbonerahamwe", path: "/admin/dashboard" },
+            { icon: <span>▦</span>, label: "Dashboard", path: "/admin/dashboard" },
         ],
     },
 ];
@@ -35,7 +35,7 @@ function CreatePost() {
             navigate("/admin/dashboard", { replace: true });
         } catch (err) {
             console.error("[CreatePost] Failed:", err);
-            alert(err.message || "Hari ikosa ryabaye mu gutanga inkuru.");
+            alert("An error occurred while creating the article.");
         } finally {
             setSaving(false);
         }
@@ -60,7 +60,7 @@ function CreatePost() {
     return (
         <DashboardLayout
             navigationSections={DEPARTMENTS_NAV}
-            roleLabel="Imicungire y'ubwanditsi"
+            roleLabel="Administration"
             onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}
         >
             <div className="mx-auto max-w-4xl px-3 py-6 sm:px-6 lg:px-8">
@@ -69,7 +69,7 @@ function CreatePost() {
                     onClick={handleBack}
                     className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800"
                 >
-                    <span>←</span> Subira inyuma
+                    <span>←</span> Go back
                 </button>
 
                 {/* Page header */}
@@ -79,10 +79,10 @@ function CreatePost() {
                     </span>
                     <div>
                         <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-                            Kora Inkuru Nshya
+                            Create New Article
                         </h1>
                         <p className="mt-0.5 text-sm text-slate-400">
-                            Onjera inkuru nshya mu miryango.
+                            Add a new article to the site.
                         </p>
                     </div>
                 </div>
@@ -93,7 +93,7 @@ function CreatePost() {
                         key={editorKey}
                         initial={null}
                         categories={DEPARTMENTS}
-                        submitLabel="Tanga inkuru"
+                        submitLabel="Create article"
                         saving={saving}
                         onSubmit={handleCreate}
                         onCancel={handleCancel}

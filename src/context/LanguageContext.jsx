@@ -23,13 +23,6 @@ import {
     translateBatch,
 } from "../services/translation";
 
-/* Multilingual site (Kinyarwanda, English, French, Kiswahili).
-   Posts are authored in Kinyarwanda (rw). When another language is selected:
-   - the site UI dictionary (rw.json) is machine-translated and cached;
-   - article titles, summaries and bodies are translated on demand.
-   The provider keeps the same public surface (useLanguage, t, setLanguage,
-   flags, translateCategory) so every existing component keeps working. */
-
 const STORAGE_KEY = "selectedLanguage";
 const DICTIONARIES = { rw, en, fr, sw };
 

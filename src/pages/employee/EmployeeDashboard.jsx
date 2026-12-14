@@ -19,6 +19,7 @@ import {
 } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationsContext";
+import ArticleLanguageBadge from "../../components/common/ArticleLanguageBadge";
 import {
   EmployeeStatCard,
   EmployeeStatusBadge,
@@ -38,8 +39,8 @@ import {
 const STATUS_META = {
   draft: { accent: "slate", icon: FileText, label: "Drafts", valueKey: "draft" },
   pending: { accent: "amber", icon: Clock, label: "Pending", valueKey: "pending" },
-  approved: { accent: "blue", icon: CheckCircle2, label: "Approved / Zisohowe", valueKey: "approved" },
-  rejected: { accent: "red", icon: XCircle, label: "Zanzwe", valueKey: "rejected" },
+  approved: { accent: "blue", icon: CheckCircle2, label: "Approved", valueKey: "approved" },
+  rejected: { accent: "red", icon: XCircle, label: "Rejected", valueKey: "rejected" },
 };
 
 function Dashboard({ onLogout }) {
@@ -79,10 +80,10 @@ function Dashboard({ onLogout }) {
     Promise.all([loadPosts(), loadNotifications()]);
   }, [loadPosts, loadNotifications]);
 
-  const userName = user?.full_name || user?.name || user?.email || "Umukozi";
+  const userName = user?.full_name || user?.name || user?.email || "Employee";
   const userInitial = String(userName).charAt(0).toUpperCase();
 
-  const todayLabel = new Date().toLocaleDateString("rw-RW", {
+  const todayLabel = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -160,7 +161,7 @@ function Dashboard({ onLogout }) {
             </div>
             <div>
               <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-blue-200">{todayLabel}</p>
-              <h1 className="text-2xl font-black sm:text-3xl">Muraho, {userName}! 👋</h1>
+              <h1 className="text-2xl font-black sm:text-3xl">Hello, {userName}! 👋</h1>
             </div>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -169,7 +170,7 @@ function Dashboard({ onLogout }) {
               className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-md transition duration-200 hover:-translate-y-0.5 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-white/80"
             >
               <PenSquare className="h-4 w-4" />
-              Work Inkuru
+              Create Article
             </Link>
             <Link
               to="/employee/articles"
@@ -240,32 +241,32 @@ function Dashboard({ onLogout }) {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <EmployeeStatCard
-            label="Inkuru zose"
+            label="Total articles"
             value={total}
             icon={<Newspaper className="h-5 w-5" />}
             accent="blue"
-            hint={`${totalViews.toLocaleString()} views zose`}
+            hint={`${totalViews.toLocaleString()} total views`}
           />
           <EmployeeStatCard
             label="Drafts"
             value={counts.draft}
             icon={<FileText className="h-5 w-5" />}
             accent="slate"
-            hint="Uzikoramo ukira"
+            hint="Articles you are still drafting"
           />
           <EmployeeStatCard
-            label="Pending gusuzumwa"
+            label="Pending review"
             value={counts.pending}
             icon={<Clock className="h-5 w-5" />}
             accent="amber"
-            hint="Chief Editor azi'i urugero gusuzuma"
+            hint="Awaiting review by a Chief Editor"
           />
           <EmployeeStatCard
             label="Approval rate"
             value={`${approvalRate}%`}
             icon={<TrendingUp className="h-5 w-5" />}
             accent="emerald"
-            hint={`${counts.approved} zemejwe, ${counts.rejected} zanzwe`}
+            hint={`${counts.approved} approved, ${counts.rejected} rejected`}
           />
         </div>
       )}
@@ -274,11 +275,11 @@ function Dashboard({ onLogout }) {
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Ibikorwa biheruka</h2>
-              <p className="text-xs text-slate-500">Inkuru 5 za nyuma z'ubwanditsi bwawe</p>
+              <h2 className="text-lg font-bold text-slate-900">Recent activity</h2>
+              <p className="text-xs text-slate-500">Your 5 most recent articles</p>
             </div>
             <Link to="/employee/articles" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 transition hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200">
-              Reba zose <ArrowRight className="h-4 w-4" />
+              View all <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
@@ -289,13 +290,13 @@ function Dashboard({ onLogout }) {
           ) : recentPosts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-14 text-center">
               <p className="text-2xl">📝</p>
-              <h3 className="mt-3 text-base font-semibold text-slate-700">Urahano inkuru zawe</h3>
-              <p className="mt-1 text-sm text-slate-500">Tangira ukore inkuru ya mbere utangaze kuri Rubavu Today.</p>
+              <h3 className="mt-3 text-base font-semibold text-slate-700">No articles yet</h3>
+              <p className="mt-1 text-sm text-slate-500">Create your first article to publish on Rubavu Today.</p>
               <Link
                 to="/employee/create"
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
               >
-                <PenSquare className="h-4 w-4" /> Work Inkuru
+                <PenSquare className="h-4 w-4" /> Create Article
               </Link>
             </div>
           ) : (
@@ -311,6 +312,7 @@ function Dashboard({ onLogout }) {
                       {post.title}
                     </Link>
                     <p className="mt-0.5 text-xs text-slate-400">{formatDate(post)}</p>
+                    <ArticleLanguageBadge language={post.language} className="mt-1" />
                   </div>
                   <EmployeeStatusBadge status={getStatus(post)} size="xs" />
                 </div>
@@ -321,9 +323,9 @@ function Dashboard({ onLogout }) {
 
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Amanotisi</h2>
+            <h2 className="text-lg font-bold text-slate-900">Notifications</h2>
             <Link to="/employee/notifications" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700">
-              All <ArrowRight className="h-4 w-4" />
+              View all <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
@@ -334,8 +336,8 @@ function Dashboard({ onLogout }) {
           ) : recentNotifications.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
               <Bell className="mx-auto h-7 w-7 text-slate-300" />
-              <p className="mt-3 text-sm font-semibold text-slate-600">Nta manotisi</p>
-              <p className="mt-1 text-xs text-slate-500">Nta sera yatanzwe ubu.</p>
+              <p className="mt-3 text-sm font-semibold text-slate-600">No notifications</p>
+              <p className="mt-1 text-xs text-slate-500">You have no new notifications.</p>
             </div>
           ) : (
             <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
@@ -359,11 +361,11 @@ function Dashboard({ onLogout }) {
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-5 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Ubwanditsi ku byiciro</h2>
-            <p className="text-xs text-slate-500">Imigabane y'inkuru zawe muri buri cyiciro</p>
+            <h2 className="text-lg font-bold text-slate-900">Articles by category</h2>
+            <p className="text-xs text-slate-500">Your articles in each category</p>
           </div>
           <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
-            <LayoutDashboard className="h-4 w-4" /> {total} zose
+            <LayoutDashboard className="h-4 w-4" /> {total} total
           </div>
         </div>
         <div className="space-y-5">
@@ -418,7 +420,7 @@ function Dashboard({ onLogout }) {
 function formatNotificationTime(value) {
   const date = value ? new Date(value) : null;
   return date && !isNaN(date.getTime())
-    ? date.toLocaleString("rw-RW", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+    ? date.toLocaleString("en-US", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
     : "";
 }
 

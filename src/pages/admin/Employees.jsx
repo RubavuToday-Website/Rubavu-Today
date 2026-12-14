@@ -46,7 +46,7 @@ function Employees() {
             const data = await getEmployees();
             setEmployees(Array.isArray(data) ? data : []);
         } catch (err) {
-            setError(err?.message || "Unable to load employees.");
+            setError("Unable to load employees.");
         } finally {
             setLoading(false);
         }
@@ -77,7 +77,7 @@ function Employees() {
             setPermissionDefinitions(list);
             setPermissionMap(nextMap);
         } catch (err) {
-            setError(err?.message || "Unable to load employee permissions.");
+            setError("Unable to load employee permissions.");
         }
     };
 
@@ -106,7 +106,7 @@ function Employees() {
             setNewName(""); setNewNickname(""); setNewEmail(""); setNewPhone(""); setNewPassword("");
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to add employee.");
+            setError("Failed to add the employee.");
         }
     };
 
@@ -133,7 +133,7 @@ function Employees() {
             setShowEdit(false);
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to update employee.");
+            setError("Failed to update the employee.");
         }
     };
 
@@ -149,7 +149,7 @@ function Employees() {
             }
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to delete employee.");
+            setError("Failed to delete the employee.");
         }
     };
 
@@ -168,7 +168,7 @@ function Employees() {
             setMessage(`Permissions for ${selectedEmployee.full_name || selectedEmployee.email} were saved successfully.`);
             await openPermissionPanel(selectedEmployee);
         } catch (err) {
-            setError(err?.message || "Failed to save employee permissions.");
+            setError("Failed to save employee permissions.");
         } finally {
             setSavingPermissions(false);
         }

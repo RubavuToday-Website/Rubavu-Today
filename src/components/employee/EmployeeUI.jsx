@@ -70,7 +70,7 @@ export function EmployeeUIProvider({ children }) {
               <button
                 onClick={() => dismiss(toast.id)}
                 className="shrink-0 opacity-60 transition hover:opacity-100"
-                aria-label="Funga"
+                aria-label="Dismiss notification"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -120,10 +120,10 @@ export function EmployeeStatusBadge({ status, size = "sm" }) {
 
 export function ConfirmModal({
   open,
-  title = "Emeza igikorwa",
+  title = "Confirm action",
   description,
-  confirmText = "Emeza",
-  cancelText = "Reka",
+  confirmText = "Confirm",
+  cancelText = "Cancel",
   danger = false,
   loading = false,
   onConfirm,

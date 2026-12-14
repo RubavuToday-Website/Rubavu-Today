@@ -69,7 +69,7 @@ function ChangePassword() {
             setNewPassword("");
             setConfirmPassword("");
         } catch (err) {
-            setError(err.message || "Something went wrong. Please try again.");
+            setError("Unable to change the password. Please try again.");
         } finally {
             setLoading(false);
         }

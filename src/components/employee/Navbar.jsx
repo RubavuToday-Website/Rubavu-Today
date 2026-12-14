@@ -26,7 +26,7 @@ function Navbar() {
             className="text-xl sm:text-2xl font-bold tracking-tight hover:text-blue-100 transition flex items-center gap-2.5 font-sans"
           >
             <img src={rubavuLogo} alt="Rubavu Logo" className="w-8 h-8 rounded-lg object-cover" />
-            <span>Imbonerahamwe y'umukozi</span>
+            <span>Employee Dashboard</span>
           </Link>
         </div>
 
@@ -36,21 +36,21 @@ function Navbar() {
             to="/employee/dashboard"
             className="text-sm font-medium hover:text-yellow-300 transition"
           >
-            Imbonerahamwe
+            Dashboard
           </Link>
 
           <Link
             to="/employee/workspace"
             className="text-sm font-medium hover:text-yellow-300 transition"
           >
-            Inkuru
+            Articles
           </Link>
 
           <Link
             to="/employee/profile"
             className="text-sm font-medium hover:text-yellow-300 transition"
           >
-            Umwirondoro
+            Profile
           </Link>
 
           <button
@@ -58,7 +58,7 @@ function Navbar() {
             onClick={logout}
             className="bg-red-600 hover:bg-red-700 px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer shadow-sm"
           >
-            Sohoka
+            Log out
           </button>
         </div>
 
@@ -68,7 +68,7 @@ function Navbar() {
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className="text-white hover:text-yellow-300 focus:outline-none p-2 transition rounded-lg hover:bg-blue-800 cursor-pointer"
-            aria-label="Fungura cyangwa ufunge menu"
+            aria-label="Open or close menu"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {isMobileMenuOpen ? (
@@ -90,7 +90,7 @@ function Navbar() {
               onClick={closeMenu}
               className="block px-3 py-3 rounded-lg text-base font-medium hover:bg-blue-700 hover:text-yellow-300 transition"
             >
-              Imbonerahamwe
+              Dashboard
             </Link>
 
             <Link
@@ -98,7 +98,7 @@ function Navbar() {
               onClick={closeMenu}
               className="block px-3 py-3 rounded-lg text-base font-medium hover:bg-blue-700 hover:text-yellow-300 transition"
             >
-              Inkuru
+              Articles
             </Link>
 
             <Link
@@ -106,7 +106,7 @@ function Navbar() {
               onClick={closeMenu}
               className="block px-3 py-3 rounded-lg text-base font-medium hover:bg-blue-700 hover:text-yellow-300 transition"
             >
-              Umwirondoro
+              Profile
             </Link>
 
             <button
@@ -117,7 +117,7 @@ function Navbar() {
               }}
               className="mt-2 w-full text-center block px-3 py-3 bg-red-600 hover:bg-red-700 rounded-xl text-base font-semibold transition shadow-sm cursor-pointer"
             >
-              Sohoka
+              Log out
             </button>
           </div>
         </div>

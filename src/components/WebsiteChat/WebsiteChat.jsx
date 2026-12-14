@@ -3,6 +3,7 @@ import { MessageCircle, Send, Volume2, VolumeX, X } from "lucide-react";
 import { API_BASE_URL, getPosts } from "../../services/api";
 import { getArticleUrl } from "../../utils/slug";
 import { useLanguage } from "../../context/LanguageContext";
+import { useArticleLanguage } from "../../context/ArticleLanguageContext";
 import websiteLogo from "../../Rubavu.jpeg";
 
 const MAX_POSTS = 200;
@@ -343,6 +344,7 @@ export default function WebsiteChat() {
     ]);
     const messagesEndRef = useRef(null);
     const { language } = useLanguage();
+    const { articleLanguage } = useArticleLanguage();
     const [voiceReply, setVoiceReply] = useState(() => readStoredFlag(VOICE_REPLY_STORAGE_KEY));
     const spokenRef = useRef(null);
 
@@ -391,7 +393,7 @@ export default function WebsiteChat() {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [articleLanguage]);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

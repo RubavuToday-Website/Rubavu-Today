@@ -47,7 +47,7 @@ const EmbedMediaDialog = ({
             type="button"
             onClick={onClose}
             className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
-            aria-label="Funga"
+            aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
@@ -56,7 +56,7 @@ const EmbedMediaDialog = ({
         <div className="space-y-4 px-5 py-5">
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">
-              YouTube URL cyangwa iframe embed code
+              YouTube URL or iframe embed code
             </label>
             <textarea
               rows={4}
@@ -69,16 +69,15 @@ const EmbedMediaDialog = ({
               className="w-full resize-y rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 font-mono text-xs leading-6 text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
             />
             <p className="mt-1.5 text-[10px] font-medium text-slate-400">
-              YouTube na YouTube No-Cookie gusa. HTML cyangwa scripts bitemewe
-              ntibizabikwa.
+              Only YouTube and YouTube No-Cookie embeds are supported. Invalid
+              HTML and scripts will not be saved.
             </p>
           </div>
 
           {showError && (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3">
               <p className="text-xs font-semibold text-red-600">
-                Iyi media ntiyemewe. Koresha umurongo wa YouTube cyangwa iframe
-                ya YouTube yuzuye.
+                Invalid media. Enter a YouTube URL or a complete YouTube iframe.
               </p>
             </div>
           )}
@@ -124,14 +123,14 @@ const EmbedMediaDialog = ({
             onClick={onClose}
             className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           >
-            Reka
+            Cancel
           </button>
           <button
             type="submit"
             disabled={!isValid}
             className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {initialValue ? "Bika media" : "Ongeraho media"}
+            {initialValue ? "Save media" : "Add media"}
           </button>
         </div>
       </form>

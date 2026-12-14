@@ -13,7 +13,7 @@ const DEPARTMENTS = [
 ];
 
 const DEPARTMENTS_NAV = [
-    { label: "Dashboard", items: [{ icon: <span>▦</span>, label: "Imbonerahamwe", path: "/admin/dashboard" }] },
+    { label: "Dashboard", items: [{ icon: <span>▦</span>, label: "Dashboard", path: "/admin/dashboard" }] },
 ];
 
 function EditPost() {
@@ -35,13 +35,13 @@ function EditPost() {
                 const data = await getAdminPostById(id);
                 if (cancelled) return;
                 if (!data) {
-                    setError("Ntitwashoboye kubona iyi nkuru.");
+                    setError("Unable to find this article.");
                 } else {
                     setPost(data);
                 }
             } catch (err) {
                 if (!cancelled) {
-                    setError(err?.message || "Ntitwashoboye kubona iyi nkuru.");
+                    setError("Unable to load this article.");
                 }
             } finally {
                 if (!cancelled) setLoading(false);
@@ -60,7 +60,7 @@ function EditPost() {
             navigate(`/admin/posts/${id}/view`, { replace: true });
         } catch (err) {
             console.error("[EditPost] Failed:", err);
-            alert(err.message || "Hari ikosa ryabaye mu guhindura inkuru.");
+            alert("An error occurred while updating the article.");
         } finally {
             setSaving(false);
         }
@@ -76,7 +76,7 @@ function EditPost() {
 
     if (loading) {
         return (
-            <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Imicungire y'ubwanditsi" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
+            <DashboardLayout navigationSections={DEPARTMENTS_NAV}             roleLabel="Administration" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
                 <div className="mx-auto max-w-4xl px-3 py-10 sm:px-6 lg:px-8">
                     <div className="animate-pulse space-y-4">
                         <div className="h-6 w-32 rounded bg-slate-200" />
@@ -94,12 +94,12 @@ function EditPost() {
 
     if (error || !post) {
         return (
-            <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Imicungire y'ubwanditsi" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
+            <DashboardLayout navigationSections={DEPARTMENTS_NAV}             roleLabel="Administration" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
                 <div className="mx-auto max-w-4xl px-3 py-10 sm:px-6 lg:px-8 text-center">
-                    <h2 className="text-lg font-bold text-slate-800">Ntitwashoboye kubona iyi nkuru.</h2>
+                    <h2 className="text-lg font-bold text-slate-800">Unable to load this article.</h2>
                     <p className="mt-2 text-sm text-slate-400">{error}</p>
                     <button onClick={() => navigate(-1)} className="mt-4 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-                        ← Subira inyuma
+                        ← Go back
                     </button>
                 </div>
             </DashboardLayout>
@@ -107,14 +107,14 @@ function EditPost() {
     }
 
     return (
-        <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Imicungire y'ubwanditsi" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
+        <DashboardLayout navigationSections={DEPARTMENTS_NAV}         roleLabel="Administration" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
             <div className="mx-auto max-w-4xl px-3 py-6 sm:px-6 lg:px-8">
                 {/* Back button */}
                 <button
                     onClick={handleCancel}
                     className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800"
                 >
-                    <span>←</span> Subira inyuma
+                    <span>←</span> Go back
                 </button>
 
                 {/* Page header */}
@@ -124,10 +124,10 @@ function EditPost() {
                     </span>
                     <div>
                         <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-                            Hindura Inkuru
+                            Edit Article
                         </h1>
                         <p className="mt-0.5 text-sm text-slate-400">
-                            Hindura amakuru y'inkuru iriho.
+                            Update the article details.
                         </p>
                     </div>
                 </div>
@@ -139,7 +139,7 @@ function EditPost() {
                         initial={post}
                         categories={DEPARTMENTS}
                         authorText={post.author || ""}
-                        submitLabel="Bika impinduka"
+                        submitLabel="Save changes"
                         saving={saving}
                         onSubmit={handleSave}
                         onCancel={handleCancel}

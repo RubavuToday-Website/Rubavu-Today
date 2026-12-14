@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Mail, MapPin, Phone } from "lucide-react";
 import logo from "../../Rubavu.jpeg";
 import { DEPARTMENTS } from "../Navbar/Navbar";
 import { getPosts } from "../../services/api";
-import { useTranslatedPosts } from "../../hooks/useTranslatedPosts";
+import { useArticleLanguage } from "../../context/ArticleLanguageContext";
 import OptimizedImage from "../common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
 import { getArticleUrl } from "../../utils/slug";
@@ -91,6 +91,7 @@ const FooterLink = ({ to, children }) => (
 );
 
 const Footer = () => {
+  const { articleLanguage } = useArticleLanguage();
   const [mediaPosts, setMediaPosts] = useState([]);
   const [latestPosts, setLatestPosts] = useState([]);
   const [mediaLoadError, setMediaLoadError] = useState("");
@@ -120,10 +121,7 @@ const Footer = () => {
     return () => {
       mounted = false;
     };
-  }, []);
-
-  const translatedLatestPosts = useTranslatedPosts(latestPosts);
-  const translatedMediaPosts = useTranslatedPosts(mediaPosts);
+  }, [articleLanguage]);
 
   const scrollMedia = (direction) => {
     const strip = mediaStripRef.current;
@@ -165,7 +163,7 @@ const Footer = () => {
                     className="latest-stories-marquee__group"
                     aria-hidden={isDuplicate || undefined}
                   >
-                    {translatedLatestPosts.map((post, index) => (
+                    {latestPosts.map((post, index) => (
                       <Link
                         key={`${post.id || post._id || post.title}-${index}`}
                         to={getArticleUrl(post)}
@@ -362,7 +360,7 @@ const Footer = () => {
                 className="mt-2 flex snap-x snap-mandatory gap-1 overflow-x-auto scroll-smooth"
                 style={{ scrollbarWidth: "none" }}
               >
-                {translatedMediaPosts.map((post) => (
+                {mediaPosts.map((post) => (
                   <Link
                     key={post.id || post._id || post.title}
                     to={getArticleUrl(post)}

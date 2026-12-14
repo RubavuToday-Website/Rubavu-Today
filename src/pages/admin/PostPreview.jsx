@@ -12,10 +12,12 @@ import { DashboardLayout } from "../../components/dashboard";
 import ArticleRenderer from "../../components/article/ArticleRenderer";
 import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import OptimizedImage from "../../components/common/OptimizedImage";
+import ArticleLanguageBadge from "../../components/common/ArticleLanguageBadge";
 import { RESOLUTION_WIDTHS, isCloudinaryUrl } from "../../utils/images";
+import { translateCategory } from "../../context/LanguageContext";
 
 const DEPARTMENTS_NAV = [
-    { label: "Dashboard", items: [{ icon: <span>▦</span>, label: "Imbonerahamwe", path: "/admin/dashboard" }] },
+    { label: "Dashboard", items: [{ icon: <span>▦</span>, label: "Dashboard", path: "/admin/dashboard" }] },
 ];
 
 const normalizeStatus = (post) =>
@@ -51,12 +53,12 @@ function PostPreview() {
         try {
             const data = await getAdminPostById(id);
             if (!data) {
-                setError("Ntitwashoboye kubona iyi nkuru.");
+                setError("Unable to find this article.");
             } else {
                 setPost(data);
             }
         } catch (err) {
-            setError(err?.message || "Ntitwashoboye kubona iyi nkuru.");
+            setError("Unable to load this article.");
         } finally {
             setLoading(false);
         }
@@ -122,46 +124,46 @@ function PostPreview() {
     };
 
     const handleApprove = async () => {
-        if (!window.confirm(`Emeza "${post.title}"?`)) return;
+        if (!window.confirm(`Approve "${post.title}"?`)) return;
         try {
             await approvePost(post.id);
-            setMessage("Inkuru yemejwe neza.");
+            setMessage("Article approved successfully.");
             await loadPost();
         } catch (err) {
-            setError(err?.message || "Failed to approve.");
+            setError("Failed to approve the article.");
         }
     };
 
     const handleReject = async () => {
-        const reason = window.prompt("Imyandikire y'impamvu yo kwanza?", "") || "";
-        if (!window.confirm(`Zana "${post.title}"?`)) return;
+        const reason = window.prompt("Enter a reason for rejecting this article:", "") || "";
+        if (!window.confirm(`Reject "${post.title}"?`)) return;
         try {
             await rejectPost(post.id, reason);
-            setMessage("Inkuru yanzwe neza.");
+            setMessage("Article rejected successfully.");
             await loadPost();
         } catch (err) {
-            setError(err?.message || "Failed to reject.");
+            setError("Failed to reject the article.");
         }
     };
 
     const handlePending = async () => {
-        if (!window.confirm(`Subiza "${post.title}" mu zitegereje?`)) return;
+        if (!window.confirm(`Return "${post.title}" to pending review?`)) return;
         try {
             await reviewPost(post.id);
-            setMessage("Inkuru yasubijwe mu zitegereje.");
+            setMessage("Article returned for review.");
             await loadPost();
         } catch (err) {
-            setError(err?.message || "Failed to change status.");
+            setError("Failed to change the article status.");
         }
     };
 
     const handleDelete = async () => {
-        if (!window.confirm(`Siba "${post.title}"?\n\nNtibishobora gusubizwa.`)) return;
+        if (!window.confirm(`Delete "${post.title}"?\n\nThis action cannot be undone.`)) return;
         try {
             await deletePost(post.id);
             navigate("/admin/posts/pending", { replace: true });
         } catch (err) {
-            setError(err?.message || "Failed to delete.");
+            setError("Failed to delete the article.");
         }
     };
 
@@ -183,7 +185,7 @@ function PostPreview() {
 
     if (loading) {
         return (
-            <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Imicungire y'ubwanditsi" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
+            <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Administration" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
                 <div className="mx-auto max-w-4xl px-3 py-10 sm:px-6 lg:px-8">
                     <div className="animate-pulse space-y-4">
                         <div className="h-8 w-1/3 rounded-lg bg-slate-200" />
@@ -202,12 +204,12 @@ function PostPreview() {
 
     if (error && !post) {
         return (
-            <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Imicungire y'ubwanditsi" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
+            <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Administration" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
                 <div className="mx-auto max-w-4xl px-3 py-10 sm:px-6 lg:px-8 text-center">
-                    <h2 className="text-lg font-bold text-slate-800">Ntitwashoboye kubona iyi nkuru.</h2>
+                    <h2 className="text-lg font-bold text-slate-800">Unable to load this article.</h2>
                     <p className="mt-2 text-sm text-slate-400">{error}</p>
                     <button onClick={() => navigate("/admin/posts/pending")} className="mt-4 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-700">
-                        ← Subira ku nkuru
+                        ← Back to articles
                     </button>
                 </div>
             </DashboardLayout>
@@ -218,14 +220,14 @@ function PostPreview() {
 
     const authorName = getAuthorName(post);
     const postDate = post.createdDate || post.created_at || post.createdAt || post.date;
-    const formattedDate = postDate ? new Date(postDate).toLocaleDateString("rw-RW", { year: "numeric", month: "long", day: "numeric" }) : "Uyu munsi";
+    const formattedDate = postDate ? new Date(postDate).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "Today";
 
     return (
-        <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Imicungire y'ubwanditsi" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
+        <DashboardLayout navigationSections={DEPARTMENTS_NAV} roleLabel="Administration" onLogout={() => { logout(); navigate("/admin/login", { replace: true }); }}>
             <div className="mx-auto max-w-4xl px-3 py-6 sm:px-6 lg:px-8">
                 {/* Back */}
                 <button onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800">
-                    ← Subira inyuma
+                    ← Go back
                 </button>
 
                 {/* Admin header */}
@@ -233,8 +235,8 @@ function PostPreview() {
                     <div className="mb-3 flex items-center gap-2">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600">👁</span>
                         <div>
-                            <h1 className="text-lg font-black text-slate-900">Reba inkuru mbere yo kuyemeza</h1>
-                            <p className="text-xs text-slate-400">Reba inkuru mbere yo kuyoboza.</p>
+                            <h1 className="text-lg font-black text-slate-900">Article Review</h1>
+                            <p className="text-xs text-slate-400">Review this article before taking action.</p>
                         </div>
                     </div>
 
@@ -243,13 +245,13 @@ function PostPreview() {
 
                         {status === "rejected" && post.rejection_reason && (
                             <span className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600">
-                                Impamvu: {post.rejection_reason}
+                                Reason: {post.rejection_reason}
                             </span>
                         )}
 
                         {post.approved_by && (
                             <span className="text-xs text-slate-400">
-                                Yemejwe na: <span className="font-semibold text-slate-600">{post.approved_by}</span>
+                                Approved by: <span className="font-semibold text-slate-600">{post.approved_by}</span>
                             </span>
                         )}
                     </div>
@@ -257,30 +259,30 @@ function PostPreview() {
                     {/* Action buttons */}
                     <div className="mt-4 flex flex-wrap gap-2">
                         {status !== "approved" && (
-                            <button onClick={handleApprove} title="Emeza inkuru"
+                            <button onClick={handleApprove} title="Approve article"
                                 className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700">
-                                ✓ Emeza
+                                ✓ Approve
                             </button>
                         )}
                         {status !== "rejected" && (
-                            <button onClick={handleReject} title="Anga inkuru"
+                            <button onClick={handleReject} title="Reject article"
                                 className="rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700">
-                                ✕ Zana
+                                ✕ Reject
                             </button>
                         )}
                         {status !== "pending" && (
-                            <button onClick={handlePending} title="Subiza pending"
+                            <button onClick={handlePending} title="Return to pending review"
                                 className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-amber-600">
-                                ↩ Subiza pending
+                                ↩ Return to review
                             </button>
                         )}
-                        <button onClick={() => navigate(`/admin/posts/${post.id}/edit`)} title="Hindura inkuru"
+                        <button onClick={() => navigate(`/admin/posts/${post.id}/edit`)} title="Edit article"
                             className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50">
-                            ✎ Hindura
+                            ✎ Edit
                         </button>
-                        <button onClick={handleDelete} title="Siba inkuru"
+                        <button onClick={handleDelete} title="Delete article"
                             className="rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50">
-                            🗑 Siba
+                            🗑 Delete
                         </button>
                     </div>
 
@@ -311,7 +313,7 @@ function PostPreview() {
                                 </div>
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-body text-[10px] font-bold uppercase tracking-wider text-slate-400">Yanditswe Na:</span>
+                                        <span className="font-body text-[10px] font-bold uppercase tracking-wider text-slate-400">Written by:</span>
                                         <span className="truncate font-body text-sm font-bold text-slate-950">{authorName}</span>
                                     </div>
                                     <p className="mt-1 font-body text-xs text-slate-500">
@@ -324,8 +326,9 @@ function PostPreview() {
                         {/* Metadata */}
                         <div className="mt-4 flex flex-wrap gap-3 text-xs text-slate-500">
                             {post.category && (
-                                <span className="rounded-full bg-brand-50 px-3 py-1 font-bold text-brand-700">{post.category}</span>
+                                <span className="rounded-full bg-brand-50 px-3 py-1 font-bold text-brand-700">{translateCategory(post.category, "en")}</span>
                             )}
+                            <ArticleLanguageBadge language={post.language} />
                             <span className="rounded-full bg-slate-100 px-3 py-1">ID: {post.id}</span>
                             {post.slug && <span className="rounded-full bg-slate-100 px-3 py-1">Slug: {post.slug}</span>}
                         </div>
@@ -354,6 +357,7 @@ function PostPreview() {
                                 showHero={false}
                                 heroUrl={post?.image}
                                 post={post}
+                                interfaceLanguage="en"
                             />
                         ) : (
                             articleBlocks.length > 0 && (
@@ -401,7 +405,7 @@ function PostPreview() {
                                 <YouTubeEmbeds urls={post.youtube_urls} title={post.title || "YouTube video"} />
                                 <a href={post.youtube_url || post.youtube_urls[0]} target="_blank" rel="noopener noreferrer"
                                     className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-xs font-bold uppercase text-white transition hover:bg-red-700">
-                                    ▶ Reba kuri YouTube
+                                    ▶ Watch on YouTube
                                 </a>
                             </div>
                         )}
@@ -411,17 +415,17 @@ function PostPreview() {
                 {/* Bottom actions */}
                 <div className="mt-6 flex flex-wrap justify-between gap-3">
                     <button onClick={() => navigate(-1)} className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50">
-                        ← Subira inyuma
+                        ← Go back
                     </button>
                     <div className="flex gap-2">
                         {status !== "approved" && (
                             <button onClick={handleApprove} className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700">
-                                ✓ Emeza
+                                ✓ Approve
                             </button>
                         )}
                         <button onClick={() => navigate(`/admin/posts/${post.id}/edit`)}
                             className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50">
-                            ✎ Hindura
+                            ✎ Edit
                         </button>
                     </div>
                 </div>

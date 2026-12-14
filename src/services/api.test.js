@@ -1,12 +1,27 @@
-import { API_BASE_URL, addPost, deletePost, getPosts, updatePost, uploadProfileImage } from './api';
+import {
+  API_BASE_URL,
+  addPost,
+  deletePost,
+  getPostBySlug,
+  getPosts,
+  invalidatePostsCache,
+  searchPosts,
+  updatePost,
+  uploadProfileImage,
+} from './api';
+import { ARTICLE_LANGUAGE_STORAGE_KEY } from '../utils/articleLanguage';
 
 describe('api service', () => {
   beforeEach(() => {
     global.fetch = jest.fn();
+    localStorage.removeItem(ARTICLE_LANGUAGE_STORAGE_KEY);
+    invalidatePostsCache();
   });
 
   afterEach(() => {
     jest.resetAllMocks();
+    localStorage.removeItem(ARTICLE_LANGUAGE_STORAGE_KEY);
+    invalidatePostsCache();
   });
 
   it('fetches posts from the backend API', async () => {
@@ -31,9 +46,67 @@ describe('api service', () => {
     const result = await getPosts();
 
     expect(global.fetch).toHaveBeenCalledWith(
-      `${API_BASE_URL}/posts?page=1&limit=100`
+      `${API_BASE_URL}/posts?language=rw&page=1&limit=100`
     );
     expect(result).toMatchObject(expected);
+  });
+
+  it('filters mixed feed responses to the visitor selected article language', async () => {
+    localStorage.setItem(ARTICLE_LANGUAGE_STORAGE_KEY, 'en');
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { id: 1, title: 'English story', language: 'en', status: 'approved' },
+        { id: 2, title: 'Inkuru', language: 'rw', status: 'approved' },
+      ],
+    });
+
+    const result = await getPosts();
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}/posts?language=en&page=1&limit=100`
+    );
+    expect(result.map((post) => post.language)).toEqual(['en']);
+  });
+
+  it('filters search responses to the requested article language', async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        posts: [
+          { id: 1, title: 'English story', language: 'en' },
+          { id: 2, title: 'Inkuru', language: 'rw' },
+        ],
+      }),
+    });
+
+    const result = await searchPosts('news', { language: 'en' });
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}/search?q=news&page=1&limit=12&language=en`,
+      { signal: undefined }
+    );
+    expect(result.posts.map((post) => post.language)).toEqual(['en']);
+  });
+
+  it('does not return a direct article URL when its language differs from the selection', async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: 2,
+        slug: 'inkuru',
+        title: 'Inkuru',
+        language: 'rw',
+        status: 'approved',
+      }),
+    });
+
+    const result = await getPostBySlug('inkuru', 'en');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}/posts/slug/inkuru?language=en`
+    );
+    expect(result).toBeNull();
   });
 
   it('uploads a post with its fields and image as multipart form data', async () => {
@@ -41,6 +114,7 @@ describe('api service', () => {
     formData.append('title', 'New post');
     formData.append('description', 'Uploaded from admin dashboard');
     formData.append('category', 'Amakuru');
+    formData.append('language', 'en');
     formData.append('image', new File(['image content'], 'news.png', { type: 'image/png' }));
 
     const expected = {
@@ -70,8 +144,21 @@ describe('api service', () => {
     expect(requestBody.get('title')).toBe('New post');
     expect(requestBody.get('description')).toBe('Uploaded from admin dashboard');
     expect(requestBody.get('category')).toBe('Amakuru');
+    expect(requestBody.get('language')).toBe('en');
     expect(requestBody.get('image')).toBeInstanceOf(File);
     expect(result).toEqual(expected);
+  });
+
+  it('includes the article language when converting post objects to form data', async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 3, title: 'English story', language: 'en' }),
+    });
+
+    await addPost({ title: 'English story', language: 'en' });
+
+    const requestBody = global.fetch.mock.calls[0][1].body;
+    expect(requestBody.get('language')).toBe('en');
   });
 
   it('updates and deletes posts through the API service', async () => {

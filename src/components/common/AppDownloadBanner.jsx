@@ -21,9 +21,15 @@ const getApkDownloadUrl = () => {
 
 export const APK_DOWNLOAD_URL = getApkDownloadUrl();
 
-export const AppDownloadButton = ({ className = "" }) => {
+export const AppDownloadButton = ({ className = "", language }) => {
   const { t } = useLanguage();
   const { openDialog } = useAppInstall();
+  const label =
+    language === "en"
+      ? "Download App"
+      : language === "rw"
+        ? "Kurura App"
+        : t("downloadApp");
 
   return (
     <button
@@ -33,7 +39,7 @@ export const AppDownloadButton = ({ className = "" }) => {
       className={className}
     >
       <Download size={14} aria-hidden="true" />
-      {t("downloadApp")}
+      {label}
     </button>
   );
 };

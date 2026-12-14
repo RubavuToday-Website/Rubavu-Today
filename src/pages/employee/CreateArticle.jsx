@@ -19,10 +19,10 @@ export default function CreateArticle() {
     setSaving(true);
     try {
       await addPost(fd);
-      toast.success("Inkuru yawe yoherejwe ku Chief Editor kugira ngo ayisuzume.");
+      toast.success("Your article has been sent to the Chief Editor for review.");
       navigate("/employee/articles");
     } catch (err) {
-      toast.error(errorMessage(err, "Ntanabonye gutangisha inkuru. Ongera ugerageze."));
+      toast.error(errorMessage(err, "Unable to create the article. Please try again."));
       setSaving(false);
     }
   };
@@ -32,10 +32,10 @@ export default function CreateArticle() {
     setSaving(true);
     try {
       await addPost(fd);
-      toast.success("Draft yabikiwe neza. Uzabasha kwita cyane nyuma.");
+      toast.success("Draft saved successfully. You can continue working on it later.");
       navigate("/employee/articles");
     } catch (err) {
-      toast.error(errorMessage(err, "Ntanabonye kubika draft. Ongera ugerageze."));
+      toast.error(errorMessage(err, "Unable to save the draft. Please try again."));
       setSaving(false);
     }
   };
@@ -48,9 +48,9 @@ export default function CreateArticle() {
             📝
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Kora Inkuru Nshya</h2>
+            <h2 className="text-lg font-bold text-slate-900">Create New Article</h2>
             <p className="text-xs text-slate-500">
-              Andika inkuru, ubike draft cyangwa utange kugira isuzumwe.
+              Write an article, save it as a draft, or submit it for review.
             </p>
           </div>
         </div>
@@ -58,11 +58,11 @@ export default function CreateArticle() {
         <div className="mt-4 grid gap-2 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 p-3 text-xs text-amber-800 sm:grid-cols-2">
           <p className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            Umwanditsi: <b className="font-bold">{user?.full_name || user?.name || user?.email || "Umukozi"}</b>
+            Author: <b className="font-bold">{user?.full_name || user?.name || user?.email || "Employee"}</b>
           </p>
           <p className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-            Nyuma yo gutanga, Chief Editor azasuzuma inkuru yawe mbere yo gusohoka.
+            After submission, the Chief Editor will review your article before publication.
           </p>
         </div>
       </div>
@@ -73,11 +73,11 @@ export default function CreateArticle() {
           initial={null}
           categories={CATEGORY_LIST}
           authorText={user?.full_name || user?.name || ""}
-          submitLabel="Tangiza Gusuzumwa"
+          submitLabel="Submit for Review"
           saving={saving}
           onSubmit={handleSubmit}
           onCancel={() => navigate("/employee/articles")}
-          draftLabel="Bika nka Draft"
+          draftLabel="Save as Draft"
           onDraft={handleDraft}
           hideStatusField
         />

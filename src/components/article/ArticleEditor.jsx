@@ -24,7 +24,9 @@ import LinkifiedMessage from "../common/LinkifiedMessage";
 import {
   AMAKURU_DEPARTMENTS,
   isAmakuruCategory,
+  translateAmakuruDepartment,
 } from "../../utils/amakuruDepartments";
+import { translateCategory } from "../../context/LanguageContext";
 import { extractYouTubeVideoId, getYouTubeThumbnail } from "../../utils/youtube";
 import { buildYouTubeEmbedUrl, parseEmbedInput } from "../../utils/youtube";
 import { getYouTubeEmbedUrl } from "../../utils/video";
@@ -33,6 +35,12 @@ import {
   runsToPlainText,
   sectionsToPlainText,
 } from "../../utils/richText";
+import { ARTICLE_LANGUAGE_LABELS } from "../../context/ArticleLanguageContext";
+import {
+  ARTICLE_LANGUAGES,
+  DEFAULT_ARTICLE_LANGUAGE,
+  normalizeArticleLanguage,
+} from "../../utils/articleLanguage";
 
 let itemIdCounter = 0;
 const nextId = () => `item-${Date.now()}-${itemIdCounter++}`;
@@ -67,14 +75,14 @@ const parseYoutubeUrls = (initial) => {
 
 export const ARTICLE_TITLE_MAX_LENGTH = 119;
 
-const TITLE_TOO_LONG_MESSAGE = `Umutwe ntugomba kurenga ${ARTICLE_TITLE_MAX_LENGTH} inyuguti.`;
+const TITLE_TOO_LONG_MESSAGE = `The title cannot exceed ${ARTICLE_TITLE_MAX_LENGTH} characters.`;
 
 const IMAGE_SIZE_KB = Math.round(MAX_IMAGE_SIZE_BYTES / 1024);
-const MAX_IMAGES_MESSAGE = `Inkuru ishobora kugira amafoto ${MAX_IMAGES_PER_POST} gusa: rimwe munsi y'umutwe, irindi munsi y'ibisobanuro.`;
-const IMAGE_SIZE_MESSAGE = `Buri foto ntiburenze ${IMAGE_SIZE_KB} KB.`;
+const MAX_IMAGES_MESSAGE = `An article cannot have more than ${MAX_IMAGES_PER_POST} images.`;
+const IMAGE_SIZE_MESSAGE = `Each image must be under ${IMAGE_SIZE_KB} KB.`;
 
 const INVALID_YOUTUBE_MESSAGE =
-  "Umurongo wa YouTube ntiyemewe. Koresha umurongo wa YouTube nyirizina (urugero: https://www.youtube.com/watch?v=...).";
+  "Invalid YouTube URL. Enter a valid YouTube link (for example: https://www.youtube.com/watch?v=...).";
 
 const MAX_YOUTUBE_LINKS = 5;
 
@@ -295,10 +303,10 @@ const videoEmbedUrl = (section) => {
 };
 
 const INSERT_OPTIONS = [
-  { type: "heading", label: "Umutwe H2", level: 2 },
-  { type: "heading", label: "Umutwe H3", level: 3 },
-  { type: "heading", label: "Umutwe H4", level: 4 },
-  { type: "quote", label: "Amagambo y'ingenzi" },
+  { type: "heading", label: "Heading H2", level: 2 },
+  { type: "heading", label: "Heading H3", level: 3 },
+  { type: "heading", label: "Heading H4", level: 4 },
+  { type: "quote", label: "Quote" },
 ];
 
 const ArticleEditor = ({
@@ -318,6 +326,9 @@ const ArticleEditor = ({
   const [title, setTitle] = useState(initial?.title || "");
   const [category, setCategory] = useState(
     initial?.category || categories[0]?.name || "Amakuru"
+  );
+  const [articleLanguage, setArticleLanguage] = useState(
+    normalizeArticleLanguage(initial?.language, DEFAULT_ARTICLE_LANGUAGE)
   );
   const [amakuruDepartment, setAmakuruDepartment] = useState(
     initial?.amakuru_department || ""
@@ -367,7 +378,7 @@ const ArticleEditor = ({
   const handleCancel = () => {
     if (dirtyRef.current) {
       const leave = window.confirm(
-        "Ufite impinduka zitabitswe. Ushaka kureka?"
+        "You have unsaved changes. Are you sure you want to leave?"
       );
       if (!leave) return;
     }
@@ -643,6 +654,7 @@ const ArticleEditor = ({
 
     fd.append("title", title.trim());
     fd.append("category", category || "Amakuru");
+    fd.append("language", articleLanguage);
     fd.append("amakuru_department", isAmakuru ? amakuruDepartment : "");
     fd.append("description", paragraphText.trim().slice(0, 400));
 
@@ -779,8 +791,12 @@ const ArticleEditor = ({
     e.preventDefault();
     e.stopPropagation();
 
+    if (!normalizeArticleLanguage(articleLanguage, null)) {
+      setFormError("Select an article language before submitting.");
+      return;
+    }
     if (!title.trim()) {
-      setFormError("Andika umutwe w'inkuru mbere yo gutanga.");
+      setFormError("Enter an article title before submitting.");
       return;
     }
     if (title.trim().length > ARTICLE_TITLE_MAX_LENGTH) {
@@ -788,11 +804,11 @@ const ArticleEditor = ({
       return;
     }
     if (!paragraphText.trim()) {
-      setFormError("Andika inkuru yawe mbere yo gutanga.");
+      setFormError("Enter the article body before submitting.");
       return;
     }
     if (isAmakuru && !amakuruDepartment) {
-      setFormError("Hitamo Amakuru Department mbere yo gutanga inkuru.");
+      setFormError("Select a news department before submitting.");
       return;
     }
     if (headerImage?.error) {
@@ -813,8 +829,12 @@ const ArticleEditor = ({
     e.preventDefault();
     e.stopPropagation();
 
+    if (!normalizeArticleLanguage(articleLanguage, null)) {
+      setFormError("Select an article language before saving the draft.");
+      return;
+    }
     if (!title.trim()) {
-      setFormError("Andika umutwe w'inkuru mbere yo kubika draft.");
+      setFormError("Enter an article title before saving the draft.");
       return;
     }
     if (title.trim().length > ARTICLE_TITLE_MAX_LENGTH) {
@@ -903,7 +923,7 @@ const ArticleEditor = ({
         {initial && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
             <p className="text-xs font-medium text-emerald-700">
-              Uri guhindura inkuru ibaho. Guhindura amagambo y'inkuru, kongeraho, cyangwa gukuraho — kandi amafoto asigaye azabikwa. Ntukeneye kwandika inkuru usubire.
+              You are editing an existing article. Update its text, add or remove content, and keep any remaining images. You do not need to recreate the article.
             </p>
           </div>
         )}
@@ -913,7 +933,7 @@ const ArticleEditor = ({
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <label className="block text-xs font-bold uppercase tracking-wide text-slate-700">
-              Umutwe w'inkuru
+              Article title
             </label>
             <span
               className={`shrink-0 text-[10px] font-bold ${
@@ -934,7 +954,7 @@ const ArticleEditor = ({
               markDirty();
             }}
             required
-            placeholder="Andika umutwe ukurura..."
+            placeholder="Enter an engaging title..."
             className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
@@ -942,7 +962,7 @@ const ArticleEditor = ({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">
-              Icyiciro
+              Category
             </label>
             <select
               value={category}
@@ -955,7 +975,7 @@ const ArticleEditor = ({
               {categoryList.map((cat) => (
                 <option key={cat.name} value={cat.name}>
                   {cat.icon ? `${cat.icon} ` : ""}
-                  {cat.name}
+                  {translateCategory(cat.name, "en")}
                 </option>
               ))}
             </select>
@@ -964,7 +984,7 @@ const ArticleEditor = ({
           {isAmakuru && (
             <div>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">
-                Amakuru Department <span className="text-red-600">*</span>
+                News department <span className="text-red-600">*</span>
               </label>
               <select
                 value={amakuruDepartment}
@@ -975,10 +995,10 @@ const ArticleEditor = ({
                 }}
                 className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               >
-                <option value="">Hitamo ishami</option>
+                <option value="">Select a department</option>
                 {AMAKURU_DEPARTMENTS.map((department) => (
                   <option key={department.slug} value={department.name}>
-                    {department.name}
+                    {translateAmakuruDepartment(department.name, "en")}
                   </option>
                 ))}
               </select>
@@ -988,9 +1008,9 @@ const ArticleEditor = ({
           <div className="sm:col-span-2">
             <div className="mb-1.5 flex items-center justify-between">
               <label className="block text-xs font-bold uppercase tracking-wide text-slate-700">
-                Amarongo ya YouTube
+                YouTube links
                 <span className="ml-1 font-normal normal-case text-slate-400">
-                  Ntabwo ari ngombwa
+                  Optional
                 </span>
               </label>
               <span className="shrink-0 text-[10px] font-bold text-slate-400">
@@ -1031,14 +1051,14 @@ const ArticleEditor = ({
                       />
                       {invalid && (
                         <p className="mt-1 text-[10px] font-semibold text-red-600">
-                          Umurongo wa YouTube ntiyemewe.
+                          Invalid YouTube URL.
                         </p>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => removeYoutubeUrlAt(index)}
-                      aria-label="Kuraho umurongo wa YouTube"
+                      aria-label="Remove YouTube URL"
                       className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                     >
                       <X className="h-4 w-4" />
@@ -1055,16 +1075,46 @@ const ArticleEditor = ({
                 className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Ongeraho umurongo wa YouTube ({youtubeUrls.length}/{MAX_YOUTUBE_LINKS})
+                Add YouTube URL ({youtubeUrls.length}/{MAX_YOUTUBE_LINKS})
               </button>
             )}
           </div>
         </div>
 
+        <div>
+          <label
+            htmlFor="article-language"
+            className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700"
+          >
+            Article language
+          </label>
+          <select
+            id="article-language"
+            required
+            value={articleLanguage}
+            onChange={(event) => {
+              setArticleLanguage(
+                normalizeArticleLanguage(
+                  event.target.value,
+                  DEFAULT_ARTICLE_LANGUAGE
+                )
+              );
+              markDirty();
+            }}
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-64"
+          >
+            {ARTICLE_LANGUAGES.map((code) => (
+              <option key={code} value={code}>
+                {code.toUpperCase()} - {ARTICLE_LANGUAGE_LABELS[code]}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {!hideStatusField && initial && (
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">
-              Imiterere / Status
+              Status
             </label>
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -1075,13 +1125,13 @@ const ArticleEditor = ({
                 }}
                 className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-56"
               >
-                <option value="">Ntihinduke</option>
-                <option value="approved">Yemewe (approved)</option>
-                <option value="pending">Itegereje gusuzumwa (pending)</option>
-                <option value="rejected">Yanzwe (rejected)</option>
+                <option value="">No change</option>
+                <option value="approved">Approved</option>
+                <option value="pending">Pending review</option>
+                <option value="rejected">Rejected</option>
               </select>
               <p className="text-[10px] font-medium text-slate-400">
-                Aya mahitamo akurikiza uburenganzira bwawe n'uburyo bwo kwemeza biriho.
+                Available options depend on your permissions and the current review workflow.
               </p>
             </div>
           </div>
@@ -1090,9 +1140,9 @@ const ArticleEditor = ({
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="block text-xs font-bold uppercase tracking-wide text-slate-700">
-              Ifoto y'Umutwe
+              Header image
               <span className="ml-1 font-normal normal-case text-slate-400">
-                Ifoto ya 1 — igaragara munsi y'umutwe (ntibisabwa)
+                Image 1 — displayed below the title (optional)
               </span>
             </label>
             <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
@@ -1119,12 +1169,12 @@ const ArticleEditor = ({
               )}
               <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
                 <span className="text-[10px] font-medium text-slate-500">
-                  Ifoto y'umutwe
+                  Header image
                 </span>
                 <div className="flex items-center gap-2">
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
                     <ImageIcon className="h-3.5 w-3.5" />
-                    Gahindura
+                    Change
                     <input
                       ref={headerInputRef}
                       type="file"
@@ -1139,7 +1189,7 @@ const ArticleEditor = ({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100"
                   >
                     <X className="h-3.5 w-3.5" />
-                    Gukuraho
+                    Remove
                   </button>
                 </div>
               </div>
@@ -1162,7 +1212,7 @@ const ArticleEditor = ({
               }`}
             >
               <ImagePlus className="h-5 w-5" />
-              Bikora ifoto y'umutwe
+              Add a header image
               <input
                 ref={headerInputRef}
                 type="file"
@@ -1178,16 +1228,16 @@ const ArticleEditor = ({
         <div>
           <div className="mb-2 flex items-center justify-between">
             <label className="block text-xs font-bold uppercase tracking-wide text-slate-700">
-              Inkuru
+              Article body
             </label>
             <span className="text-[10px] font-medium text-slate-400">
-              Amafoto {totalImageCount}/{MAX_IMAGES_PER_POST} · {IMAGE_SIZE_MESSAGE}
+              Images {totalImageCount}/{MAX_IMAGES_PER_POST} · {IMAGE_SIZE_MESSAGE}
             </span>
           </div>
 
           <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 p-2">
             <span className="px-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-              Ongeraho:
+              Add:
             </span>
             {INSERT_OPTIONS.map((option) => (
               <button
@@ -1212,10 +1262,10 @@ const ArticleEditor = ({
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         {section.type === "paragraph"
-                          ? `Igika ${index + 1}`
+                          ? `Paragraph ${index + 1}`
                           : section.type === "heading"
-                          ? `Umutwe H${section.level || 2}`
-                          : "Amagambo y'ingenzi"}
+                          ? `Heading H${section.level || 2}`
+                          : "Quote"}
                       </span>
                       <div className="flex items-center gap-1">
                         {section.type === "heading" && (
@@ -1291,10 +1341,10 @@ const ArticleEditor = ({
                       }
                       placeholder={
                         section.type === "heading"
-                          ? "Andika umutwe w'igice..."
+                          ? "Enter a section heading..."
                           : section.type === "quote"
-                          ? "Andika amagambo y'ingenzi..."
-                          : "Andika igika..."
+                          ? "Enter a quote..."
+                          : "Enter a paragraph..."
                       }
                     />
 
@@ -1315,7 +1365,7 @@ const ArticleEditor = ({
                           }`}
                         >
                           <ImageIcon className="h-3.5 w-3.5" />
-                          Ifoto
+                          Image
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -1341,7 +1391,7 @@ const ArticleEditor = ({
                   <div>
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        Urutonde {section.ordered ? "1,2,3" : "•"}
+                        List {section.ordered ? "1,2,3" : "•"}
                       </span>
                       <div className="flex items-center gap-1">
                         <button
@@ -1412,7 +1462,7 @@ const ArticleEditor = ({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50">
                             <ImageIcon className="h-3 w-3" />
-                            Gahindura
+                            Change
                             <input
                               type="file"
                               accept="image/jpeg,image/png,image/webp"
@@ -1428,14 +1478,14 @@ const ArticleEditor = ({
                           <button
                             type="button"
                             onClick={() => {
-                              if (window.confirm("U Rwanda? Gukuraho iyi foto muri iyi nkuru?")) {
+                              if (window.confirm("Remove this image from the article?")) {
                                 removeImage(section.id);
                               }
                             }}
                             className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-600 transition hover:bg-red-100"
                           >
                             <Trash2 className="h-3 w-3" />
-                            Gukuraho
+                            Remove
                           </button>
                         </div>
 
@@ -1448,12 +1498,12 @@ const ArticleEditor = ({
                           }
                           className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 outline-none focus:border-blue-400"
                         >
-                          <option value="center">Ahagati (center)</option>
-                          <option value="full">Ubugari bwose (full)</option>
-                          <option value="left">Iburyo (left)</option>
-                          <option value="right">Ibumoso (right)</option>
-                          <option value="inline">Buri muri (inline)</option>
-                          <option value="gallery">Amafoto (gallery)</option>
+                          <option value="center">Center</option>
+                          <option value="full">Full width</option>
+                          <option value="left">Left</option>
+                          <option value="right">Right</option>
+                          <option value="inline">Inline</option>
+                          <option value="gallery">Gallery</option>
                         </select>
 
                         <input
@@ -1464,7 +1514,7 @@ const ArticleEditor = ({
                               caption: e.target.value,
                             })
                           }
-                          placeholder="Igisobanuro cy'ifoto (caption)"
+                          placeholder="Image caption"
                           className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 outline-none focus:border-blue-400 focus:bg-white"
                         />
                       </div>
@@ -1508,7 +1558,7 @@ const ArticleEditor = ({
                           onClick={() => openEmbedEditor(section)}
                           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50"
                         >
-                          Hindura
+                          Edit
                         </button>
                         <button
                           type="button"
@@ -1567,7 +1617,7 @@ const ArticleEditor = ({
                       onChange={(e) =>
                         updateSection(section.id, { caption: e.target.value })
                       }
-                      placeholder="Igisobanuro cya video (caption) — ntibisabwa"
+                      placeholder="Video caption (optional)"
                       className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 outline-none focus:border-blue-400 focus:bg-white"
                     />
                   </div>
@@ -1577,7 +1627,7 @@ const ArticleEditor = ({
                   <div className="flex items-center gap-3">
                     <div className="h-px flex-1 bg-slate-200" />
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Umurongo
+                      Divider
                     </span>
                     <div className="flex items-center gap-1">
                       <button
@@ -1631,7 +1681,7 @@ const ArticleEditor = ({
             className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
           >
             <Plus className="h-3.5 w-3.5" />
-            Ongeraho igika
+            Add paragraph
           </button>
         </div>
 
@@ -1642,7 +1692,7 @@ const ArticleEditor = ({
             disabled={saving}
             className="w-full rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
           >
-            Gusiba
+            Cancel
           </button>
 
           {draftLabel && onDraft && (
@@ -1665,7 +1715,7 @@ const ArticleEditor = ({
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-blue-600 bg-white px-6 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 disabled:opacity-50 sm:w-auto"
           >
             <Eye className="h-4 w-4" />
-            Reba Inkuru
+            Preview Article
           </button>
 
           <button

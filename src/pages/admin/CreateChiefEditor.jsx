@@ -54,7 +54,7 @@ export default function CreateChiefEditor({ onLogout }) {
       setForm({ full_name: "", email: "", phone: "", password: "" });
       navigate("/admin/dashboard");
     } catch (error) {
-      setMessage(error?.message || "Failed to create Chief Editor. Please try again.");
+      setMessage("Failed to create the Chief Editor. Please try again.");
       setMessageType("error");
     } finally {
       setLoading(false);

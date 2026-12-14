@@ -36,8 +36,8 @@ import WeatherBadge from "../common/WeatherBadge";
 import { getArticleUrl } from "../../utils/slug";
 import { formatRelativeTime } from "../../utils/time";
 import { useLanguage, translateCategory } from "../../context/LanguageContext";
-import { useTranslatedPosts } from "../../hooks/useTranslatedPosts";
-import LanguageSelector from "../common/LanguageSelector";
+import { useArticleLanguage } from "../../context/ArticleLanguageContext";
+import ArticleLanguageSelector from "../common/ArticleLanguageSelector";
 import { AppDownloadButton } from "../common/AppDownloadBanner";
 import { RESOLUTION_WIDTHS, getCloudinaryUrl, isCloudinaryUrl } from "../../utils/images";
 import { getYouTubeEmbedUrl } from "../../utils/video";
@@ -1643,6 +1643,9 @@ const NewsPostsLayout = ({
 
 const Navbar = ({ showHomeContent = true }) => {
   const { language, t } = useLanguage();
+  const { articleLanguage } = useArticleLanguage();
+  const mediaLabel =
+    articleLanguage === "en" ? "PHOTOS & VIDEOS" : "AMASHUSHO N'AMAVIDIYO";
 
   const [
     isMenuOpen,
@@ -1663,8 +1666,6 @@ const Navbar = ({ showHomeContent = true }) => {
     posts,
     setPosts,
   ] = useState([]);
-
-  const translatedPosts = useTranslatedPosts(posts);
 
   const [
     loading,
@@ -1857,7 +1858,7 @@ const Navbar = ({ showHomeContent = true }) => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [articleLanguage]);
 
   /* =====================================================
      LOAD ADS
@@ -1918,17 +1919,17 @@ const Navbar = ({ showHomeContent = true }) => {
   const links = useMemo(
     () => [
       {
-        label: t("home"),
+        label: articleLanguage === "en" ? "Home" : "Ahabanza",
         category: "All",
       },
       ...DEPARTMENTS.map(
         (department) => ({
-          label: translateCategory(department.name, language),
+          label: translateCategory(department.name, articleLanguage),
           category: department.name,
         })
       ),
     ],
-    [language, t]
+    [articleLanguage]
   );
 
   /* =====================================================
@@ -1963,18 +1964,7 @@ const Navbar = ({ showHomeContent = true }) => {
       return buildNaturalPostOrder(filteredPosts);
     }, [filteredPosts]);
 
-  /* translated display posts (matched by id) */
-  const displayPosts =
-    useMemo(() => {
-      const translatedMap = new Map(
-        translatedPosts.map((p) => [getPostId(p), p])
-      );
-
-      return sortedPosts.map((post) => {
-        const translated = translatedMap.get(getPostId(post));
-        return translated || post;
-      });
-    }, [sortedPosts, translatedPosts]);
+  const displayPosts = sortedPosts;
 
   /* =====================================================
      SEARCH MATCH
@@ -2373,7 +2363,7 @@ const Navbar = ({ showHomeContent = true }) => {
               {language === "rw" ? "Amakuru yizewe, igihe cyose" : t("trustedNews")}
             </span>
 
-            <LanguageSelector variant="dark" />
+            <ArticleLanguageSelector variant="dark" />
           </div>
         </div>
       </div>
@@ -2492,7 +2482,7 @@ const Navbar = ({ showHomeContent = true }) => {
                 "All"
               )
             }
-            aria-label="Rubavu Today Ahabanza"
+            aria-label={`Rubavu Today ${articleLanguage === "en" ? "Home" : "Ahabanza"}`}
             className="group absolute left-1/2 right-auto flex max-w-[calc(100%-8rem)] -translate-x-1/2 items-center justify-center gap-1 outline-none max-[310px]:left-12 max-[310px]:right-32 max-[310px]:translate-x-0 sm:static sm:w-auto sm:max-w-none sm:translate-x-0 sm:justify-self-center sm:gap-3"
           >
             <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-red-600 bg-white shadow-xl transition duration-300 group-hover:scale-105 max-[380px]:h-5 max-[380px]:w-5 sm:h-10 sm:w-10 md:h-11 md:w-11">
@@ -2577,7 +2567,7 @@ const Navbar = ({ showHomeContent = true }) => {
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
                   <path d="M4.5 4.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h8.25a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3H4.5ZM19.94 18.75l-2.44-2.44V7.69l2.44-2.44a1.5 1.5 0 0 1 2.56 1.06v11.38a1.5 1.5 0 0 1-2.56 1.06Z" />
                 </svg>
-                PHOTOS & VIDEOS
+                {mediaLabel}
               </Link>
               {links.map(
                 (link) => {
@@ -2618,7 +2608,7 @@ const Navbar = ({ showHomeContent = true }) => {
                   );
                 }
               )}
-                <AppDownloadButton className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
+                <AppDownloadButton language={articleLanguage} className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
             </div>
           </div>
 
@@ -2633,7 +2623,7 @@ const Navbar = ({ showHomeContent = true }) => {
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
                   <path d="M4.5 4.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h8.25a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3H4.5ZM19.94 18.75l-2.44-2.44V7.69l2.44-2.44a1.5 1.5 0 0 1 2.56 1.06v11.38a1.5 1.5 0 0 1-2.56 1.06Z" />
                 </svg>
-                PHOTOS & VIDEOS
+                {mediaLabel}
               </Link>
               {links.map(
                 (link) => {
@@ -2673,7 +2663,7 @@ const Navbar = ({ showHomeContent = true }) => {
                   );
                 }
               )}
-                <AppDownloadButton className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
+                <AppDownloadButton language={articleLanguage} className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 font-body text-[10px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
             </div>
           </div>
 
@@ -2695,7 +2685,7 @@ const Navbar = ({ showHomeContent = true }) => {
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
                       <path d="M4.5 4.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h8.25a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3H4.5ZM19.94 18.75l-2.44-2.44V7.69l2.44-2.44a1.5 1.5 0 0 1 2.56 1.06v11.38a1.5 1.5 0 0 1-2.56 1.06Z" />
                     </svg>
-                    PHOTOS & VIDEOS
+                    {mediaLabel}
                   </Link>
                   {links.map(
                     (link, index) => {
@@ -2766,7 +2756,7 @@ const Navbar = ({ showHomeContent = true }) => {
               {loading ? null : sortedPosts.length ===
                 0 ? (
                 <div className="py-20 text-center font-body text-slate-500">
-                  {language === "rw" ? "Nta makuru aboneka muri iki cyiciro." : t("noPostsInCategory")}
+                  {t("noPostsInCategory")}
                 </div>
               ) : (
                 <NewsPostsLayout

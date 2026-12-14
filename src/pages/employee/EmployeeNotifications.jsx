@@ -30,12 +30,12 @@ const TYPE_META = {
 
 function typeLabel(type) {
   const map = {
-    submitted: "Yatanzwe",
-    approved: "Yemejwe",
-    rejected: "Yanzwe",
-    feedback: "Igitekerezo",
+    submitted: "Submitted",
+    approved: "Approved",
+    rejected: "Rejected",
+    feedback: "Feedback",
   };
-  return map[type] || "Amanotisi";
+  return map[type] || "Notification";
 }
 
 export default function EmployeeNotifications() {
@@ -60,7 +60,7 @@ export default function EmployeeNotifications() {
         : 0;
       setCount(unread);
     } catch (err) {
-      setError(errorMessage(err, "Ntanabonye guheruka amanotisi."));
+      setError(errorMessage(err, "Unable to load notifications."));
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ export default function EmployeeNotifications() {
     try {
       await markAllNotificationsRead();
     } catch (err) {
-      toast.error(errorMessage(err, "Ntanabonye gushyira byose nk'ibisowe."));
+      toast.error(errorMessage(err, "Unable to mark all notifications as read."));
     } finally {
       setMarkingAll(false);
     }
@@ -108,11 +108,11 @@ export default function EmployeeNotifications() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Amanotisi</h2>
+          <h2 className="text-xl font-bold text-slate-900">Notifications</h2>
           <p className="text-sm text-slate-500">
             {unreadCount > 0
-              ? `${unreadCount} udasomwe`
-              : "Nta manotisi adasomwe"}
+              ? `${unreadCount} unread`
+              : "No unread notifications"}
           </p>
         </div>
         <button
@@ -121,14 +121,14 @@ export default function EmployeeNotifications() {
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {markingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
-          Soma zose
+          Mark all as read
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {[
-          { value: "all", label: `Zose (${notifications.length})` },
-          { value: "unread", label: `Zidasomwe (${unreadCount})` },
+          { value: "all", label: `All (${notifications.length})` },
+          { value: "unread", label: `Unread (${unreadCount})` },
         ].map((tab) => (
           <button
             key={tab.value}
@@ -155,11 +155,11 @@ export default function EmployeeNotifications() {
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
           <Bell className="h-10 w-10 text-slate-300" />
-          <h3 className="mt-4 text-base font-semibold text-slate-800">Nta manotisi</h3>
+          <h3 className="mt-4 text-base font-semibold text-slate-800">No notifications</h3>
           <p className="mt-1 max-w-sm text-sm text-slate-500">
             {filter === "unread"
-              ? "Wafashe neza — amanotisi yose yaragiye asomwa."
-              : "Amanotisi yawe azagaragara hano iyo inkuru yawe igera ku mubikorwa mumihanda."}
+              ? "You're all caught up — every notification has been read."
+              : "Your notifications will appear here when there is an update about your articles."}
           </p>
         </div>
       ) : (
@@ -187,7 +187,7 @@ export default function EmployeeNotifications() {
                       </span>
                       {isUnread && (
                         <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600">
-                          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" /> Nshya
+                          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" /> New
                         </span>
                       )}
                       <span className="ml-auto text-[11px] text-slate-400">{formatTime(n.created_at)}</span>
@@ -204,7 +204,7 @@ export default function EmployeeNotifications() {
                           to={`/employee/articles?highlight=${n.post_id}`}
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700"
                         >
-                          Reba inkuru <span className="text-blue-400">→</span>
+                          View article <span className="text-blue-400">→</span>
                         </Link>
                       </div>
                     )}
@@ -227,7 +227,7 @@ export default function EmployeeNotifications() {
 function formatTime(value) {
   const date = value ? new Date(value) : null;
   return date && !isNaN(date.getTime())
-    ? date.toLocaleString("rw-RW", {
+    ? date.toLocaleString("en-US", {
         day: "2-digit",
         month: "short",
         hour: "2-digit",

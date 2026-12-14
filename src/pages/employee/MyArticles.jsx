@@ -15,6 +15,7 @@ import { deletePost, getMyPosts, hasPermission } from "../../services/api";
 import { useToast } from "../../components/employee/EmployeeUI";
 import { useAuth } from "../../context/AuthContext";
 import { useNotifications } from "../../context/NotificationsContext";
+import ArticleLanguageBadge from "../../components/common/ArticleLanguageBadge";
 import { ModalShell, ModalHeader, ModalFooter } from "../../components/dashboard/Modal";
 import {
   EmployeeStatusBadge,
@@ -33,15 +34,17 @@ import {
 } from "./employeeHelpers";
 import OptimizedImage from "../../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
+import { translateAmakuruDepartment } from "../../utils/amakuruDepartments";
+import { translateCategory } from "../../context/LanguageContext";
 
 const PAGE_SIZE = 8;
 
 const STATUS_FILTERS = [
-  { value: "all", label: "Zose" },
+  { value: "all", label: "All articles" },
   { value: "draft", label: "Drafts" },
-  { value: "pending", label: "Zitegereje" },
-  { value: "approved", label: "Zemejwe" },
-  { value: "rejected", label: "Zanzwe" },
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
 ];
 
 export default function MyArticles() {
@@ -109,7 +112,7 @@ export default function MyArticles() {
       const data = await getMyPosts();
       setPosts(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err?.message || "Ntanabonye gushyiramo inkuru. Ongera ugerageze.");
+      setError("Unable to load articles. Please try again.");
       setPosts([]);
     } finally {
       setLoading(false);
@@ -169,12 +172,12 @@ export default function MyArticles() {
     setDeleting(true);
     try {
       await deletePost(id);
-      toast.success("Inkuru yakukuruweho neza.");
+      toast.success("Article deleted successfully.");
       setPosts((prev) => prev.filter((p) => getPostId(p) !== id));
       setDeleteTarget(null);
       refreshNotifications();
     } catch (err) {
-      toast.error(err?.message || "Ntanabonye gukuraho inkuru. Ongera ugerageze.");
+      toast.error("Unable to delete the article. Please try again.");
     } finally {
       setDeleting(false);
     }
@@ -217,16 +220,16 @@ export default function MyArticles() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Inkuru Zanjye</h2>
+          <h2 className="text-xl font-bold text-slate-900">My Articles</h2>
           <p className="text-sm text-slate-500">
-            {posts.length} zose, {filtered.length} zigera {status === "all" ? "" : `(status: ${status})`}
+            {posts.length} total, {filtered.length} shown {status === "all" ? "" : `(status: ${status})`}
           </p>
         </div>
         <Link
           to="/employee/create"
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
         >
-          <Plus className="h-4 w-4" /> Kora Inkuru
+          <Plus className="h-4 w-4" /> Create Article
         </Link>
       </div>
 
@@ -243,7 +246,7 @@ export default function MyArticles() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Shakisha n'umutwe w'inkuru..."
+                placeholder="Search article titles..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
               />
             </div>
@@ -264,7 +267,7 @@ export default function MyArticles() {
                 onChange={(e) => applyFilters(status, e.target.value)}
                 className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 outline-none transition focus:border-blue-500 focus:bg-white"
               >
-                <option value="all">Ibyiciro byose</option>
+                <option value="all">All categories</option>
                 {DEPARTMENTS.map((dep) => (
                   <option key={dep} value={dep}>{dep}</option>
                 ))}
@@ -276,18 +279,18 @@ export default function MyArticles() {
         {sorted.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
             <FileText className="h-10 w-10 text-slate-300" />
-            <h3 className="mt-4 text-base font-semibold text-slate-800">Nta nkuru ibonetse</h3>
+            <h3 className="mt-4 text-base font-semibold text-slate-800">No articles found</h3>
             <p className="mt-1 max-w-sm text-sm text-slate-500">
               {posts.length === 0
-                ? "Urahano inkuru. Tangira ukore inkuru yawe ya mbere."
-                : "Ongera uhindure imigenzo yose cg ushakishe indi nkuru."}
+                ? "You have no articles yet. Create your first article."
+                : "Adjust the filters or search for another article."}
             </p>
             {posts.length === 0 && (
               <Link
                 to="/employee/create"
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
               >
-                <Plus className="h-4 w-4" /> Kora Inkuru
+                <Plus className="h-4 w-4" /> Create Article
               </Link>
             )}
           </div>
@@ -297,12 +300,12 @@ export default function MyArticles() {
               <table className="w-full min-w-[820px] text-left">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="px-5 py-3.5">Inkuru</th>
-                    <th className="px-4 py-3.5">Icyiciro</th>
+                    <th className="px-5 py-3.5">Article</th>
+                    <th className="px-4 py-3.5">Category</th>
                     <th className="px-4 py-3.5">Date</th>
-                    <th className="px-4 py-3.5">Imiterere</th>
+                    <th className="px-4 py-3.5">Status</th>
                     <th className="px-4 py-3.5 text-right">Views</th>
-                    <th className="px-5 py-3.5 text-right">Ibikorwa</th>
+                    <th className="px-5 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -328,7 +331,7 @@ export default function MyArticles() {
                               {post.title}
                             </button>
                             <p className="mt-0.5 text-xs text-slate-400">
-                              {post.summary ? String(post.summary).slice(0, 60) : getCategory(post)}
+                              {post.summary ? String(post.summary).slice(0, 60) : translateCategory(getCategory(post), "en")}
                               {post.summary ? "…" : ""}
                             </p>
                           </div>
@@ -336,11 +339,12 @@ export default function MyArticles() {
                       </td>
                       <td className="px-4 py-3.5">
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${DEPARTMENT_COLORS[getCategory(post)] || "bg-slate-100 text-slate-600"}`}>
-                          {DEPARTMENT_ICONS[getCategory(post)] || "📰"} {getCategory(post)}
+                          {DEPARTMENT_ICONS[getCategory(post)] || "📰"} {translateCategory(getCategory(post), "en")}
                           {getCategory(post) === "Amakuru" && post.amakuru_department
-                            ? ` · ${post.amakuru_department}`
+                            ? ` · ${translateAmakuruDepartment(post.amakuru_department, "en")}`
                             : ""}
                         </span>
+                        <ArticleLanguageBadge language={post.language} className="ml-1" />
                       </td>
                       <td className="px-4 py-3.5">
                         <p className="text-xs font-medium text-slate-600">{formatDate(post).split(",")[0]}</p>
@@ -356,7 +360,7 @@ export default function MyArticles() {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => openDetails(post)}
-                            title="Reba"
+                            title="View"
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                           >
                             <Eye className="h-4 w-4" />
@@ -364,7 +368,7 @@ export default function MyArticles() {
                           {canEditPost(post) && (
                             <Link
                               to={`/employee/posts/${getPostId(post)}/edit`}
-                              title="Hindura"
+                              title="Edit"
                               className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-blue-50 hover:text-blue-600"
                             >
                               <Pencil className="h-4 w-4" />
@@ -373,7 +377,7 @@ export default function MyArticles() {
                           {canDeletePost(post) && (
                             <button
                               onClick={() => setDeleteTarget(post)}
-                              title="Kuraho"
+                              title="Delete"
                               className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -414,16 +418,16 @@ export default function MyArticles() {
                   </p>
                   <div className="mt-3 flex items-center gap-1.5">
                     <button onClick={() => openDetails(post)} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
-                      <Eye className="h-3.5 w-3.5" /> Reba
+                      <Eye className="h-3.5 w-3.5" /> View
                     </button>
                     {canEditPost(post) && (
                       <Link to={`/employee/posts/${getPostId(post)}/edit`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100">
-                        <Pencil className="h-3.5 w-3.5" /> Hindura
+                        <Pencil className="h-3.5 w-3.5" /> Edit
                       </Link>
                     )}
                     {canDeletePost(post) && (
                       <button onClick={() => setDeleteTarget(post)} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100">
-                        <Trash2 className="h-3.5 w-3.5" /> Kuraho
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
                       </button>
                     )}
                   </div>
@@ -478,10 +482,10 @@ export default function MyArticles() {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Kuraho inkuru?"
-        description={`Inkuru "${deleteTarget?.title || ""}" izakukurwaho burundu. Ntishobora guzarurwa.`}
-        confirmText="Kuraho"
-        cancelText="Reka"
+        title="Delete article?"
+        description={`"${deleteTarget?.title || ""}" will be permanently deleted. This cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
         danger
         loading={deleting}
         onConfirm={handleDelete}
@@ -511,7 +515,7 @@ function PostDetailsModal({ open, post, onClose, canEditPost }) {
   return (
     <ModalShell open={open} onClose={onClose} maxWidth="max-w-2xl">
       <ModalHeader
-        title="Inkuru"
+        title="Article"
         onClose={onClose}
       />
       <div className="divide-y divide-slate-100">
@@ -532,7 +536,7 @@ function PostDetailsModal({ open, post, onClose, canEditPost }) {
             </div>
             <h3 className="mt-2 text-lg font-bold leading-snug text-slate-900">{post.title}</h3>
             {!hasParagraphs && (
-              <p className="mt-1.5 text-sm text-slate-500">{post.description || "Nta nsobanuro yanditse."}</p>
+              <p className="mt-1.5 text-sm text-slate-500">{post.description || "No description provided."}</p>
             )}
             {post.location && (
               <p className="mt-2 flex items-center gap-1 text-xs font-medium text-slate-500">📍 {post.location}</p>
@@ -541,15 +545,15 @@ function PostDetailsModal({ open, post, onClose, canEditPost }) {
         </div>
 
         <div className="grid gap-3 px-5 py-4 text-xs sm:grid-cols-2">
-          <InfoRow label="Yarezwaho" value={formatDate(post)} />
+          <InfoRow label="Submitted" value={formatDate(post)} />
           <InfoRow label="Views" value={Number(post.views || 0).toLocaleString()} />
           {post.tags && <InfoRow label="Tags" value={String(post.tags)} />}
-          {post.summary && <InfoRow label="Incamisake" value={String(post.summary)} />}
+          {post.summary && <InfoRow label="Summary" value={String(post.summary)} />}
         </div>
 
         {!isEmpty && (
           <div className="px-5 py-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Inkuru yuzuye</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Full article</p>
             <div className="mt-2 max-h-96 space-y-4 overflow-y-auto rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
               {hero && (
                 <OptimizedImage src={hero} alt="" widths={RESOLUTION_WIDTHS.GALLERY} sizes="(max-width: 640px) 100vw, 600px" loading="lazy" className="w-full rounded-xl border border-slate-200 object-cover" />
@@ -584,8 +588,8 @@ function PostDetailsModal({ open, post, onClose, canEditPost }) {
         {isRejected && (
           <div className="px-5 py-4">
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-red-600">Impamvu y'uko byanzwe</p>
-              <p className="mt-1 text-sm text-red-700">{rejection || "Nta mpamvu yatanzwe y'uko byanzwe."}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-red-600">Rejection reason</p>
+              <p className="mt-1 text-sm text-red-700">{rejection || "No reason provided."}</p>
             </div>
           </div>
         )}
@@ -593,11 +597,11 @@ function PostDetailsModal({ open, post, onClose, canEditPost }) {
         {isApproved && (
           <div className="px-5 py-4">
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Inkuru Yemejwe</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Article approved</p>
               <p className="mt-1 text-sm text-emerald-700">
-                Inkuru yawe yemejwe kandi isohoka. {post.approved_by ? `Yemejwe na ${post.approved_by}.` : ""}
+                Your article is approved and published. {post.approved_by ? `Approved by ${post.approved_by}.` : ""}
                 <Link to={`/post/${post.slug || ""}`} target="_blank" className="inline-flex items-center gap-1 font-bold underline">
-                  Reba ku rubuga <ArrowRight className="h-3.5 w-3.5" />
+                  View on website <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </p>
             </div>
@@ -611,11 +615,11 @@ function PostDetailsModal({ open, post, onClose, canEditPost }) {
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             <Pencil className="h-4 w-4" />
-            {getStatus(post) === "draft" ? "Komeza kwandika" : "Hindura"}
+            {getStatus(post) === "draft" ? "Continue editing" : "Edit"}
           </Link>
         )}
         <button onClick={onClose} type="button" className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
-          Gufunga
+          Close
         </button>
       </ModalFooter>
     </ModalShell>

@@ -15,10 +15,14 @@ import ArticleRenderer from "../components/article/ArticleRenderer";
 import YouTubeEmbeds from "../components/article/YouTubeEmbeds";
 import ReadingTools from "../components/article/ReadingTools";
 import { getPostSlug, getArticleUrl } from "../utils/slug";
+import { normalizeArticleLanguage } from "../utils/articleLanguage";
 import { formatRelativeTime } from "../utils/time";
 import { getYouTubeEmbedUrl } from "../utils/video";
 import { useLanguage, translateCategory } from "../context/LanguageContext";
-import { useTranslatedPosts } from "../hooks/useTranslatedPosts";
+import {
+  ARTICLE_LANGUAGE_LABELS,
+  useArticleLanguage,
+} from "../context/ArticleLanguageContext";
 import OptimizedImage from "../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS, isCloudinaryUrl } from "../utils/images";
 import { blockToPlainText } from "../utils/richText";
@@ -27,65 +31,6 @@ import AuthorProfilePopup, {
   PROFILE_POPUP_EVENT,
   getAuthorKey,
 } from "../components/common/AuthorProfilePopup";
-
-const collectRunTexts = (blocks) => {
-  const texts = [];
-
-  (Array.isArray(blocks) ? blocks : []).forEach((block) => {
-    if (!block) return;
-    if (Array.isArray(block.runs)) {
-      block.runs.forEach((run) => texts.push(String(run?.text ?? "")));
-    }
-    if (block.type === "list" && Array.isArray(block.items)) {
-      block.items.forEach((item) => {
-        if (Array.isArray(item?.runs)) {
-          item.runs.forEach((run) => texts.push(String(run?.text ?? "")));
-        }
-      });
-    }
-  });
-
-  return texts;
-};
-
-const applyRunTranslations = (blocks, translatedRunTexts) => {
-  const source = Array.isArray(blocks) ? blocks : [];
-  let cursor = 0;
-
-  return source.map((block) => {
-    if (!block) return block;
-
-    const next = { ...block };
-
-    if (Array.isArray(block.runs)) {
-      next.runs = block.runs.map((run) => {
-        const translated = translatedRunTexts[cursor];
-        cursor += 1;
-        return typeof translated === "string" && translated.trim()
-          ? { ...run, text: translated }
-          : { ...run };
-      });
-    }
-
-    if (block.type === "list" && Array.isArray(block.items)) {
-      next.items = block.items.map((item) => {
-        if (!Array.isArray(item?.runs)) return { ...item };
-        return {
-          ...item,
-          runs: item.runs.map((run) => {
-            const translated = translatedRunTexts[cursor];
-            cursor += 1;
-            return typeof translated === "string" && translated.trim()
-              ? { ...run, text: translated }
-              : { ...run };
-          }),
-        };
-      });
-    }
-
-    return next;
-  });
-};
 
 const TimeLabel = ({ date, className = "" }) => {
   const { language, t } = useLanguage();
@@ -119,7 +64,8 @@ export default function PostDetails() {
   const { id, slug } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { language, t, translateMany } = useLanguage();
+  const { language, t } = useLanguage();
+  const { articleLanguage, buildArticleUrl } = useArticleLanguage();
 
   const [post, setPost] = useState(null);
   const [originalPost, setOriginalPost] = useState(null);
@@ -131,13 +77,7 @@ export default function PostDetails() {
   const [reloadKey, setReloadKey] = useState(0);
   const [commentStatus, setCommentStatus] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
-  const [translatedContent, setTranslatedContent] = useState({
-    title: "",
-    summary: "",
-    paragraphs: [],
-    blocks: [],
-    runs: [],
-  });
+  const [languageMismatchDismissed, setLanguageMismatchDismissed] = useState(false);
 
   // "Soma Andi Makuru" — the next published article in reading order
   // (newest -> oldest), resolved by the server so every approved
@@ -146,11 +86,31 @@ export default function PostDetails() {
   const [nextLoading, setNextLoading] = useState(true);
   const [nextError, setNextError] = useState("");
 
-  const translatedAllPosts = useTranslatedPosts(allPosts);
-  const translatedNextArticleList = useTranslatedPosts(
-    nextArticle ? [nextArticle] : []
+  const displayNextArticle = nextArticle;
+
+  const articleLanguageMismatch = Boolean(
+    post &&
+      normalizeArticleLanguage(post.language, "rw") !== articleLanguage
   );
-  const displayNextArticle = translatedNextArticleList[0] || nextArticle;
+  const showLanguageMismatch =
+    articleLanguageMismatch && !languageMismatchDismissed;
+  const mismatchCopy = articleLanguage === "rw"
+    ? {
+      title: "Ntiboneka mu Kinyarwanda",
+      message: "Iyi nkuru ntiyanditswe muri uru rurimi. Urashaka gusubira ku rupapuro rw'ahabanza?",
+      confirm: "Yego, subira ahabanza",
+      dismiss: "Oya, guma hano",
+    }
+    : {
+      title: "Not Available in English",
+      message: "This story was not written in this language. Would you like to return to the homepage?",
+      confirm: "Yes, return home",
+      dismiss: "No, stay here",
+    };
+
+  useEffect(() => {
+    setLanguageMismatchDismissed(false);
+  }, [post?.id, post?._id, post?.slug, articleLanguage]);
 
   const [name, setName] = useState("");
   const [commentText, setCommentText] = useState("");
@@ -307,6 +267,10 @@ export default function PostDetails() {
     const loadArticle = async () => {
       setLoading(true);
       setError("");
+      setPost(null);
+      setOriginalPost(null);
+      setAllPosts([]);
+      setOriginalAllPosts([]);
 
       try {
         const numericId = /^\d+$/.test(String(id || "").trim())
@@ -332,7 +296,7 @@ export default function PostDetails() {
         let postData = null;
 
         if (numericId) {
-          postData = await getPostById(numericId);
+          postData = await getPostById(numericId, articleLanguage);
           if (cancelled) return;
 
           if (!postData) {
@@ -344,12 +308,12 @@ export default function PostDetails() {
 
           const canonicalSlug = getPostSlug(postData);
           if (canonicalSlug && canonicalSlug !== slugValue) {
-            navigate(`/${canonicalSlug}.html`, { replace: true });
+            navigate(getArticleUrl(canonicalSlug, articleLanguage), { replace: true });
           }
         }
 
         if (slugValue && !numericId) {
-          postData = await getPostBySlug(slugValue);
+          postData = await getPostBySlug(slugValue, articleLanguage);
           if (cancelled) return;
         }
 
@@ -359,7 +323,7 @@ export default function PostDetails() {
           setPost(null);
           setComments([]);
           setLoading(false);
-          setError("Iyi nkuru ntiyabonetse cyangwa ntikiri hanze.");
+          setError("Article unavailable.");
           return;
         }
 
@@ -424,9 +388,7 @@ export default function PostDetails() {
 
         setComments([]);
         setLoading(false);
-        setError(
-          "Habaye ikibazo mu kohereza inkuru. Ongera ugerageze."
-        );
+        setError("Unable to load this article.");
       }
     };
 
@@ -436,15 +398,14 @@ export default function PostDetails() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, slug, location.pathname, reloadKey]);
+  }, [id, slug, location.pathname, reloadKey, articleLanguage]);
 
 
 
 
 
   useEffect(() => {
-    // Single-language site: the original article and its related posts are
-    // shown as-is (translation system removed).
+    // Keep article content as authored; related posts come from the same language feed.
     if (originalPost) {
       setPost(originalPost);
     }
@@ -471,7 +432,11 @@ export default function PostDetails() {
     setNextLoading(true);
     setNextError("");
 
-    getNextArticle({ id: currentId, slug: currentId ? "" : currentSlug })
+    getNextArticle({
+      id: currentId,
+      slug: currentId ? "" : currentSlug,
+      language: articleLanguage,
+    })
       .then((result) => {
         if (cancelled) return;
         setNextArticle(result?.post || null);
@@ -495,7 +460,7 @@ export default function PostDetails() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post?.id, post?._id, post?.slug]);
+  }, [post?.id, post?._id, post?.slug, articleLanguage]);
 
 
 
@@ -580,125 +545,12 @@ export default function PostDetails() {
     }
   }, [post]);
 
-  const runTexts = useMemo(() => collectRunTexts(contentBlocks), [contentBlocks]);
-
-  useEffect(() => {
-    if (!post || language === "rw") {
-      setTranslatedContent({
-        title: "",
-        summary: "",
-        paragraphs: [],
-        blocks: [],
-        runs: [],
-      });
-      return undefined;
-    }
-
-    let cancelled = false;
-    const summaryText =
-      post.summary && post.summary !== post.description ? post.summary : "";
-
-    /* Every readable field of a block travels in one batch so the
-       paragraph text, its caption and its alt text all follow the
-       language the reader selected. Non-text slots are sent as empty
-       strings to keep the index mapping stable. */
-    const blockFields = contentBlocks.map((block) => ({
-      text:
-        block && ["paragraph", "heading", "quote"].includes(block.type)
-          ? String(block.text || "")
-          : "",
-      caption: block ? String(block.caption || "") : "",
-      alt: block ? String(block.alt || "") : "",
-    }));
-    const blockPayload = blockFields.flatMap((field) => [
-      field.text,
-      field.caption,
-      field.alt,
-    ]);
-
-    Promise.all([
-      translateMany([post.title || "", summaryText]),
-      translateMany(inlineParagraphs),
-      translateMany(blockPayload),
-      translateMany(runTexts),
-    ])
-      .then(([meta, paragraphs, blockValues, translatedRuns]) => {
-        if (cancelled) return;
-        setTranslatedContent({
-          title: meta[0] || "",
-          summary: meta[1] || "",
-          paragraphs,
-          blocks: blockFields.map((field, index) => ({
-            text: blockValues[index * 3] || field.text,
-            caption: blockValues[index * 3 + 1] || field.caption,
-            alt: blockValues[index * 3 + 2] || field.alt,
-          })),
-          runs: translatedRuns || [],
-        });
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setTranslatedContent({
-            title: "",
-            summary: "",
-            paragraphs: [],
-            blocks: [],
-            runs: [],
-          });
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [post, language, translateMany, inlineParagraphs, contentBlocks, runTexts]);
-
-  const displayTitle = translatedContent.title || post?.title || "";
+  const displayTitle = post?.title || "";
   const displaySummary =
-    translatedContent.summary ||
     (post?.summary && post.summary !== post.description ? post.summary : "");
 
-  const displayParagraphs = useMemo(() => {
-    if (language === "rw") return inlineParagraphs;
-    if (translatedContent.paragraphs.length !== inlineParagraphs.length) {
-      return inlineParagraphs;
-    }
-    return translatedContent.paragraphs;
-  }, [language, inlineParagraphs, translatedContent.paragraphs]);
-
-  const displayBlocks = useMemo(() => {
-    if (language === "rw") return contentBlocks;
-    if (translatedContent.blocks.length !== contentBlocks.length) {
-      return contentBlocks;
-    }
-
-    const translatedBlocks = contentBlocks.map((block, index) => {
-      const translated = translatedContent.blocks[index];
-      if (!translated) return block;
-      return {
-        ...block,
-        text: translated.text || block.text,
-        caption: translated.caption || block.caption,
-        alt: translated.alt || block.alt,
-      };
-    });
-
-    if (
-      Array.isArray(translatedContent.runs) &&
-      translatedContent.runs.length === runTexts.length &&
-      runTexts.length > 0
-    ) {
-      return applyRunTranslations(translatedBlocks, translatedContent.runs);
-    }
-
-    return translatedBlocks;
-  }, [
-    language,
-    contentBlocks,
-    translatedContent.blocks,
-    translatedContent.runs,
-    runTexts,
-  ]);
+  const displayParagraphs = inlineParagraphs;
+  const displayBlocks = contentBlocks;
 
   const youtubeEmbedUrls = useMemo(() => {
     if (!post) return [];
@@ -934,7 +786,7 @@ export default function PostDetails() {
   };
 
   const authorPosts = useMemo(() => {
-    if (!post || !Array.isArray(translatedAllPosts) || translatedAllPosts.length === 0) {
+    if (!post || !Array.isArray(allPosts) || allPosts.length === 0) {
       return [];
     }
 
@@ -946,7 +798,7 @@ export default function PostDetails() {
     const currentId = post.id ?? post._id;
     const currentSlug = getPostSlug(post);
 
-    return translatedAllPosts
+    return allPosts
       .filter((candidate) => {
         if (!candidate) return false;
 
@@ -984,7 +836,7 @@ export default function PostDetails() {
         };
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [translatedAllPosts, post, language, t]);
+  }, [allPosts, post, language, t]);
 
   useEffect(() => {
     setProfileOpen(false);
@@ -1063,7 +915,7 @@ export default function PostDetails() {
 
   const sortedOthers = useMemo(() => {
     const currentId = String(post?._id || post?.id || "");
-    const others = translatedAllPosts.filter(
+    const others = allPosts.filter(
       (p) => String(p._id || p.id || "") !== currentId
     );
 
@@ -1077,7 +929,7 @@ export default function PostDetails() {
 
       return timeB - timeA;
     });
-  }, [translatedAllPosts, post]);
+  }, [allPosts, post]);
 
   const relatedPosts = useMemo(() => {
     const currentDepartment = String(post?.amakuru_department || "").trim().toLowerCase();
@@ -1230,7 +1082,7 @@ export default function PostDetails() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">
-          {language === "rw" ? "Habaye ikibazo" : t("somethingWentWrong")}
+          Article unavailable
         </h2>
 
         <p className="text-gray-600 mb-6">{error}</p>
@@ -1241,14 +1093,14 @@ export default function PostDetails() {
             onClick={() => setReloadKey((k) => k + 1)}
             className="rounded bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
           >
-            {language === "rw" ? "Ongera Ugerageze" : t("retry")}
+            Retry
           </button>
 
           <Link
             to="/"
             className="rounded border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
           >
-            {language === "rw" ? "Subira ku Ahabanza" : t("backHome")}
+            Home
           </Link>
         </div>
       </div>
@@ -1261,16 +1113,16 @@ export default function PostDetails() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-6 text-center">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">
-          {language === "rw" ? "Inkuru ntiyabonetse" : "Article not found"}
+          Article not found
         </h2>
         <p className="text-gray-600 mb-6">
-          {error || "Ntabwo twashoboye kubona iyi nkuru."}
+          {error || "Article unavailable."}
         </p>
         <Link
           to="/"
           className="rounded border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
         >
-          {language === "rw" ? "Subira ku Ahabanza" : t("backHome")}
+          Home
         </Link>
       </div>
     );
@@ -1372,6 +1224,53 @@ export default function PostDetails() {
     <div className="post-detail-page min-h-screen bg-slate-50 text-slate-900">
       <ArticleSEO post={post} />
 
+      {showLanguageMismatch && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 px-4 py-6 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="article-language-mismatch-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#B3261E]">
+                {ARTICLE_LANGUAGE_LABELS[articleLanguage]}
+              </span>
+              <span className="text-sm font-semibold text-slate-500">
+                {articleLanguageMismatch
+                  ? ARTICLE_LANGUAGE_LABELS[normalizeArticleLanguage(post?.language, "rw")]
+                  : ""}
+              </span>
+            </div>
+            <h2
+              id="article-language-mismatch-title"
+              className="mb-2 text-xl font-bold text-slate-900"
+            >
+              {mismatchCopy.title}
+            </h2>
+            <p className="mb-6 text-sm leading-6 text-slate-600">
+              {mismatchCopy.message}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setLanguageMismatchDismissed(true)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                {mismatchCopy.dismiss}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(buildArticleUrl("/"))}
+                className="rounded-lg bg-[#B3261E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+              >
+                {mismatchCopy.confirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div id="printable-article" className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-8">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-8">
@@ -1396,6 +1295,10 @@ export default function PostDetails() {
                       {post.amakuru_department}
                     </Link>
                   ) : null}
+
+                  <span className="inline-flex items-center rounded-full border border-slate-300 bg-white px-2.5 py-1 font-body text-[9px] font-bold uppercase tracking-wider text-slate-700 sm:text-[10px]">
+                    {ARTICLE_LANGUAGE_LABELS[normalizeArticleLanguage(post.language, "rw")]}
+                  </span>
                 </div>
               )}
               <h1 className="news-headline-featured font-post-title text-xl font-black leading-[1.12] tracking-tight text-slate-950 sm:text-2xl lg:text-3xl">

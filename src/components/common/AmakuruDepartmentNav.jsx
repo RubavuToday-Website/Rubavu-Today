@@ -11,55 +11,11 @@ import {
   Lightbulb,
   MapPin,
 } from "lucide-react";
-import { AMAKURU_DEPARTMENTS } from "../../utils/amakuruDepartments";
-import { useLanguage } from "../../context/LanguageContext";
-
-const DEPARTMENT_LABELS = {
-  rw: {
-    Byose: "Byose",
-    Ubuzima: "Ubuzima",
-    Iyobokamana: "Iyobokamana",
-    Poritike: "Poritike",
-    Ikoranabuhanga: "Ikoranabuhanga",
-    "Mu Karere": "Mu Karere",
-    "Mu Mahanga": "Mu Mahanga",
-    Ubuvumbuzi: "Ubuvumbuzi",
-    Uburezi: "Uburezi",
-  },
-  en: {
-    Byose: "All",
-    Ubuzima: "Health",
-    Iyobokamana: "Religion",
-    Poritike: "Politics",
-    Ikoranabuhanga: "Technology",
-    "Mu Karere": "Local",
-    "Mu Mahanga": "World",
-    Ubuvumbuzi: "Innovation",
-    Uburezi: "Education",
-  },
-  fr: {
-    Byose: "Tout",
-    Ubuzima: "Santé",
-    Iyobokamana: "Religion",
-    Poritike: "Politique",
-    Ikoranabuhanga: "Technologie",
-    "Mu Karere": "Régional",
-    "Mu Mahanga": "International",
-    Ubuvumbuzi: "Innovation",
-    Uburezi: "Éducation",
-  },
-  sw: {
-    Byose: "Zote",
-    Ubuzima: "Afya",
-    Iyobokamana: "Dini",
-    Poritike: "Siasa",
-    Ikoranabuhanga: "Teknolojia",
-    "Mu Karere": "Kikanda",
-    "Mu Mahanga": "Kimataifa",
-    Ubuvumbuzi: "Ubunifu",
-    Uburezi: "Elimu",
-  },
-};
+import {
+  AMAKURU_DEPARTMENTS,
+  translateAmakuruDepartment,
+} from "../../utils/amakuruDepartments";
+import { useArticleLanguage } from "../../context/ArticleLanguageContext";
 
 const DEPARTMENT_ICONS = {
   Byose: LayoutGrid,
@@ -75,7 +31,7 @@ const DEPARTMENT_ICONS = {
 
 export default function AmakuruDepartmentNav() {
   const { pathname } = useLocation();
-  const { language } = useLanguage();
+  const { articleLanguage } = useArticleLanguage();
   const activeSlug = pathname.replace(/^\/amakuru\/?/, "").split("/")[0];
 
   const links = useMemo(
@@ -89,11 +45,11 @@ export default function AmakuruDepartmentNav() {
     []
   );
 
-  const labels = DEPARTMENT_LABELS[language] || DEPARTMENT_LABELS.rw;
+  const sectionLabel = articleLanguage === "en" ? "News:" : "Amakuru:";
 
   return (
     <nav
-      aria-label="Amakuru departments"
+      aria-label={articleLanguage === "en" ? "News departments" : "Amakuru departments"}
       className="rt-dept-nav relative mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:mb-6 sm:shadow-md"
     >
       <style>{`
@@ -125,7 +81,7 @@ export default function AmakuruDepartmentNav() {
             <span className="relative inline-flex h-2 w-2 rounded-full bg-red-600" />
           </span>
           <span className="font-post-title text-[10px] font-black uppercase tracking-[0.14em] text-red-600 sm:text-xs sm:tracking-[0.18em]">
-            Amakuru:
+            {sectionLabel}
           </span>
         </div>
 
@@ -152,7 +108,7 @@ export default function AmakuruDepartmentNav() {
                 aria-hidden="true"
                 strokeWidth={2.2}
               />
-              <span>{labels[link.name] || link.name}</span>
+              <span>{translateAmakuruDepartment(link.name, articleLanguage)}</span>
             </Link>
           );
         })}

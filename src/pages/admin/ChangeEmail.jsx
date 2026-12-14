@@ -64,7 +64,7 @@ function ChangeEmail() {
                 localStorage.setItem("user", JSON.stringify(updated));
             }
         } catch (err) {
-            setError(err.message || "Something went wrong. Please try again.");
+            setError("Unable to change the email. Please try again.");
         } finally {
             setLoading(false);
         }

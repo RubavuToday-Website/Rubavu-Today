@@ -1,3 +1,24 @@
+import {
+  DEFAULT_ARTICLE_LANGUAGE,
+  ARTICLE_LANGUAGE_STORAGE_KEY,
+  getArticleLanguageFromSearch,
+  normalizeArticleLanguage,
+  withArticleLanguageParam,
+} from "./articleLanguage";
+
+function currentArticleLanguage() {
+  try {
+    const fromUrl = getArticleLanguageFromSearch(window.location.search);
+    if (fromUrl) return fromUrl;
+    return normalizeArticleLanguage(
+      window.localStorage.getItem(ARTICLE_LANGUAGE_STORAGE_KEY),
+      DEFAULT_ARTICLE_LANGUAGE
+    );
+  } catch {
+    return DEFAULT_ARTICLE_LANGUAGE;
+  }
+}
+
 export function slugifyTitle(value) {
     if (value === undefined || value === null) {
         return "";
@@ -47,21 +68,35 @@ export function getPostSlug(post) {
     return slugifyTitle(post.title);
 }
 
-export function getArticleUrl(postOrSlug) {
+export function getArticleUrl(postOrSlug, language) {
+    const selectedLanguage = normalizeArticleLanguage(
+      language,
+      currentArticleLanguage()
+    );
+
     if (!postOrSlug) {
-        return "/";
+      return withArticleLanguageParam("/", selectedLanguage);
     }
 
     if (typeof postOrSlug === "string") {
-        const slug = String(postOrSlug)
-            .replace(/\.html$/i, "")
-            .trim()
-            .replace(/\/+$/, "");
+      const parsed = new URL(
+        String(postOrSlug),
+        typeof window !== "undefined" ? window.location.origin : "http://localhost"
+      );
+      const slug = parsed.pathname
+        .split("/")
+        .filter(Boolean)
+        .join("/")
+        .replace(/\.html$/i, "");
 
-        return slug ? `/${slug}.html` : "/";
+      return slug
+        ? withArticleLanguageParam(`/${slug}.html`, selectedLanguage)
+        : withArticleLanguageParam("/", selectedLanguage);
     }
 
     const slug = getPostSlug(postOrSlug);
 
-    return slug ? `/${slug}.html` : "/";
+    return slug
+      ? withArticleLanguageParam(`/${slug}.html`, selectedLanguage)
+      : withArticleLanguageParam("/", selectedLanguage);
 }

@@ -173,15 +173,7 @@ export default function Login() {
     } catch (err) {
       console.error("Chief Editor login error:", err);
 
-      let message = "Login failed. Please try again.";
-
-      if (err?.response?.data?.message) {
-        message = err.response.data.message;
-      } else if (err?.message) {
-        message = err.message;
-      }
-
-      setError(message);
+      setError("Login failed. Please check your credentials and try again.");
     } finally {
       setLoading(false);
     }
@@ -198,7 +190,7 @@ export default function Login() {
           <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-slate-700 border-t-blue-500"></div>
 
           <p className="text-sm text-slate-400">
-            Birimo kugenzura umutekano...
+            Checking authentication...
           </p>
         </div>
       </div>
@@ -228,11 +220,11 @@ export default function Login() {
               />
 
               <h1 className="mt-6 text-3xl font-bold text-white">
-                Umwanditsi Mukuru
+                Chief Editor
               </h1>
 
               <p className="mt-2 text-sm text-slate-400">
-                Injira ucunge Rubavu Today
+                Sign in to manage Rubavu Today
               </p>
             </div>
 
@@ -260,7 +252,7 @@ export default function Login() {
                   htmlFor="email"
                   className="mb-2 block text-sm font-medium text-slate-300"
                 >
-                  Imeyili
+                  Email
                 </label>
 
                 <input
@@ -269,7 +261,7 @@ export default function Login() {
                   type="email"
                   value={formData.email}
                   onChange={handleChange}
-                  placeholder="umwanditsi@rubavu.today"
+                  placeholder="editor@rubavu.today"
                   autoComplete="email"
                   disabled={loading}
                   className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3.5 text-white outline-none placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
@@ -284,7 +276,7 @@ export default function Login() {
                   htmlFor="password"
                   className="mb-2 block text-sm font-medium text-slate-300"
                 >
-                  Ijambo ry'ibanga
+                  Password
                 </label>
 
                 <input
@@ -293,7 +285,7 @@ export default function Login() {
                   type="password"
                   value={formData.password}
                   onChange={handleChange}
-                  placeholder="Andika ijambo ry'ibanga"
+                  placeholder="Enter your password"
                   autoComplete="current-password"
                   disabled={loading}
                   className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3.5 text-white outline-none placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
@@ -312,10 +304,10 @@ export default function Login() {
                   <>
                     <span className="mr-2 h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white"></span>
 
-                    Birimo kwinjira...
+                    Signing in...
                   </>
                 ) : (
-                  "Injira"
+                  "Sign in"
                 )}
               </button>
             </form>
@@ -323,7 +315,7 @@ export default function Login() {
 
 
             <p className="mt-6 text-center text-xs text-slate-500">
-              Rubavu Today • Urubuga rw'Umwanditsi Mukuru
+              Rubavu Today • Chief Editor Portal
             </p>
           </div>
 

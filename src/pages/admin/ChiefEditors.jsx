@@ -36,7 +36,7 @@ function ChiefEditors() {
             const data = await getChiefEditors();
             setChiefs(Array.isArray(data) ? data : []);
         } catch (err) {
-            setError(err?.message || "Unable to load chief editors.");
+            setError("Unable to load Chief Editors.");
         } finally {
             setLoading(false);
         }
@@ -64,7 +64,7 @@ function ChiefEditors() {
             setNewName(""); setNewEmail(""); setNewPhone(""); setNewPassword("");
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to add chief editor.");
+            setError("Failed to add the Chief Editor.");
         }
     };
 
@@ -89,7 +89,7 @@ function ChiefEditors() {
             setShowEdit(false);
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to update chief editor.");
+            setError("Failed to update the Chief Editor.");
         }
     };
 
@@ -100,7 +100,7 @@ function ChiefEditors() {
             setMessage("Chief Editor deleted.");
             await load();
         } catch (err) {
-            setError(err?.message || "Failed to delete chief editor.");
+            setError("Failed to delete the Chief Editor.");
         }
     };
 

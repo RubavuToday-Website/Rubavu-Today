@@ -3,6 +3,7 @@ import { BrowserRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "./context/AuthContext";
 import { LanguageProvider } from "./context/LanguageContext";
+import { ArticleLanguageProvider } from "./context/ArticleLanguageContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AppInstallProvider } from "./context/AppInstallContext";
 import AppRoutes from "./routes/AppRoutes";
@@ -14,12 +15,14 @@ function App() {
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
           <LanguageProvider>
-            <ThemeProvider>
-              <AppInstallProvider>
-                <AppRoutes />
-                <AppDownloadDialog />
-              </AppInstallProvider>
-            </ThemeProvider>
+            <ArticleLanguageProvider>
+              <ThemeProvider>
+                <AppInstallProvider>
+                  <AppRoutes />
+                  <AppDownloadDialog />
+                </AppInstallProvider>
+              </ThemeProvider>
+            </ArticleLanguageProvider>
           </LanguageProvider>
         </AuthProvider>
       </BrowserRouter>

@@ -4,7 +4,7 @@ import { getPosts, getPostsByDepartment, getAdvertisements } from "../services/a
 import { SiteSEO } from "../components/SEO/SEO";
 import { getArticleUrl } from "../utils/slug";
 import { useLanguage, translateCategory } from "../context/LanguageContext";
-import { useTranslatedPosts } from "../hooks/useTranslatedPosts";
+import { useArticleLanguage } from "../context/ArticleLanguageContext";
 import AdBanner from "../components/common/AdBanner";
 import AmakuruDepartmentNav from "../components/common/AmakuruDepartmentNav";
 import OptimizedImage from "../components/common/OptimizedImage";
@@ -41,6 +41,7 @@ const Home = () => {
   const archiveRailRef = useRef(null);
   const location = useLocation();
   const { language, t } = useLanguage();
+  const { articleLanguage } = useArticleLanguage();
   const pathSegments = location.pathname.split("/").filter(Boolean);
   const isAmakuruPage = pathSegments[0] === "amakuru";
   const selectedDepartment = isAmakuruPage
@@ -86,7 +87,7 @@ const Home = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedDepartment]);
+  }, [selectedDepartment, articleLanguage]);
 
   useEffect(() => {
     const loadAds = async () => {
@@ -101,7 +102,7 @@ const Home = () => {
   }, []);
 
   useEffect(() => {
-    // Single-language site: show the original posts as-is.
+    // Keep article content as authored; the feed is already language-filtered.
     setPosts(originalPosts);
   }, [originalPosts]);
 
@@ -153,7 +154,7 @@ const Home = () => {
     );
   }, [filteredPosts]);
 
-  const displayPosts = useTranslatedPosts(sortedPosts);
+  const displayPosts = sortedPosts;
 
   const featuredStories = displayPosts.slice(0, 5);
 
@@ -805,7 +806,7 @@ const Home = () => {
                 {t("noPostsFound")}
               </h3>
               <p className="text-slate-600 font-medium mt-2 text-sm">
-                {language === "rw" ? "Nta nkuru zihari ubu. Ongera ugerageze nyuma." : t("noPostsNow")}
+                {t("noPostsNow")}
               </p>
             </div>
           )}

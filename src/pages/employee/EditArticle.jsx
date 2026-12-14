@@ -28,12 +28,12 @@ export default function EditArticle() {
         if (cancelled) return;
 
         if (!data) {
-          setError("Ntitwashoboye kubona iyi nkuru.");
+          setError("Unable to find this article.");
         } else {
           setPost(data);
         }
       } catch (err) {
-        if (!cancelled) setError(err?.message || "Ntitwashoboye kubona iyi nkuru.");
+        if (!cancelled) setError("Unable to load this article.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -55,7 +55,7 @@ export default function EditArticle() {
         toast.success("Draft yahindurwe neza. Uzabasha kwita ariko.");
         navigate("/employee/articles", { replace: true });
       } catch (err) {
-        toast.error(err?.message || "Hari ikosa ryabaye mu kubika draft.");
+        toast.error("Unable to save the draft. Please try again.");
       } finally {
         setSaving(false);
       }
@@ -71,10 +71,10 @@ export default function EditArticle() {
       try {
         formData.set("status", "pending");
         await updatePost(id, formData);
-        toast.success("Impinduka zabikiwe neza. Inkuru isigaye itegereje gusuzumwa.");
+        toast.success("Changes saved. The article is pending review.");
         navigate("/employee/articles", { replace: true });
       } catch (err) {
-        toast.error(err?.message || "Hari ikosa ryabaye mu kwihindura inkuru.");
+        toast.error("Unable to update the article. Please try again.");
       } finally {
         setSaving(false);
       }
@@ -96,13 +96,13 @@ export default function EditArticle() {
   if (error || !post) {
     return (
       <div className="rounded-3xl border border-red-200 bg-red-50 px-6 py-14 text-center">
-        <h2 className="text-lg font-bold text-slate-800">Ntibishoboka guhindura iyi nkuru.</h2>
+        <h2 className="text-lg font-bold text-slate-800">You cannot edit this article.</h2>
         <p className="mt-2 text-sm text-slate-600">{error}</p>
         <button
           onClick={() => navigate("/employee/articles")}
           className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
         >
-          ← Subira ku nkuru zanjye
+          ← Back to my articles
         </button>
       </div>
     );
@@ -115,13 +115,13 @@ export default function EditArticle() {
   if (!canEdit) {
     return (
       <div className="rounded-3xl border border-amber-200 bg-amber-50 px-6 py-14 text-center">
-        <h2 className="text-lg font-bold text-slate-800">Ntushobora guhindura iyi nkuru.</h2>
-        <p className="mt-2 text-sm text-slate-600">Uburenganzira bwawe ntibwemerera guhindura iyi nkuru.</p>
+        <h2 className="text-lg font-bold text-slate-800">You cannot edit this article.</h2>
+        <p className="mt-2 text-sm text-slate-600">You do not have permission to edit this article.</p>
         <button
           onClick={() => navigate("/employee/articles")}
           className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"
         >
-          ← Subira ku nkuru zanjye
+          ← Back to my articles
         </button>
       </div>
     );
@@ -134,18 +134,18 @@ export default function EditArticle() {
     <div className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Hindura Inkuru</h2>
+          <h2 className="text-xl font-bold text-slate-900">Edit Article</h2>
           <p className="text-sm text-slate-500">
             {isDraft
-              ? "Iyi nkuru ni draft ya bwite. Wandike maze ukayohereza kugira ngo isuzumwe."
-              : "Impinduka zishyirwa muri PENDING kugeza umusuzumyi aremeye."}
+              ? "This is a private draft. Make your changes and submit it for review."
+              : "Changes will remain pending until an editor approves them."}
           </p>
         </div>
         <button
           onClick={() => navigate("/employee/articles")}
           className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
         >
-          ← Subira inyuma
+          ← Go back
         </button>
       </div>
 
@@ -153,11 +153,11 @@ export default function EditArticle() {
         <ArticleEditor
           initial={post}
           categories={DEPARTMENTS}
-          submitLabel="Ohereza Gusuzumwa"
+          submitLabel="Submit for review"
           saving={saving}
           hideStatusField
           onSubmit={handleSubmitReview}
-          draftLabel="Bika nka Draft"
+          draftLabel="Save as draft"
           onDraft={handleSaveDraft}
           onCancel={() => navigate("/employee/articles")}
         />

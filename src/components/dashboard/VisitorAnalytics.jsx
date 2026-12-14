@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { getAdminVisitorAnalytics } from "../../services/api";
 
 const RANGES = [
-    { value: "today", label: "Uyu munsi" },
+    { value: "today", label: "Today" },
     { value: "last7", label: "Iminsi 7 ishize" },
     { value: "last28", label: "Iminsi 28 ishize" },
     { value: "last90", label: "Iminsi 90 ishize" },
@@ -28,7 +28,7 @@ function AnalyticsList({ title, rows = [], labelKey, valueKey, valueLabel, secon
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h3 className="mb-3 text-sm font-black text-slate-900">{title}</h3>
             {rows.length === 0 ? (
-                <p className="text-sm text-slate-500">Nta mibare ibonetse.</p>
+                <p className="text-sm text-slate-500">No analytics data found.</p>
             ) : (
                 <div className="space-y-2">
                     {rows.map((row, index) => (
@@ -76,7 +76,7 @@ export default function VisitorAnalytics() {
                 diagnostic: err?.response?.data?.diagnostic,
                 message: err?.message,
             });
-            setError(err?.message || "Google Analytics ntiboneka ubu.");
+            setError("Google Analytics is currently unavailable.");
         } finally {
             setLoading(false);
         }
@@ -92,7 +92,7 @@ export default function VisitorAnalytics() {
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <h2 className="text-lg font-black text-slate-900">👥 Abasura Urubuga</h2>
-                    <p className="mt-1 text-sm text-slate-500">Imibare y'abasuye Rubavu Today</p>
+                    <p className="mt-1 text-sm text-slate-500">Rubavu Today visitor analytics</p>
                     {data && <p className="mt-1 text-[11px] text-slate-400">GA4 • {data.timeZone} • {data.startDate} — {data.endDate}</p>}
                 </div>
                 <div className="flex gap-2">
@@ -110,7 +110,7 @@ export default function VisitorAnalytics() {
             ) : error ? (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                     <p className="font-bold">{error}</p>
-                    <button type="button" onClick={load} className="mt-3 rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white">Ongera ugerageze</button>
+                    <button type="button" onClick={load} className="mt-3 rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white">Try again</button>
                 </div>
             ) : (
                 <>
@@ -127,7 +127,7 @@ export default function VisitorAnalytics() {
                     <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <h3 className="text-sm font-black text-slate-900">Abasura buri munsi</h3>
                         {daily.length === 0 ? (
-                            <p className="py-10 text-center text-sm text-slate-500">Nta mibare ya GA4 ibonetse muri iki gihe.</p>
+                            <p className="py-10 text-center text-sm text-slate-500">No GA4 data found for this period.</p>
                         ) : (
                             <div className="mt-4 flex h-48 items-end gap-1 overflow-x-auto pb-6" role="img" aria-label="Daily GA4 active users chart">
                                 {daily.map((item) => {

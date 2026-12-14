@@ -38,7 +38,7 @@ function Reports() {
                     setChiefs(Array.isArray(ch) ? ch : []);
                 }
             } catch (err) {
-                if (active) setError(err?.message || "Unable to load report data.");
+                if (active) setError("Unable to load report data.");
             } finally {
                 if (active) setLoading(false);
             }

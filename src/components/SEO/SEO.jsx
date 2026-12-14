@@ -1,6 +1,11 @@
 import React from "react";
 import { Helmet } from "react-helmet-async";
 import { getPostSlug } from "../../utils/slug";
+import { useArticleLanguage } from "../../context/ArticleLanguageContext";
+import {
+  normalizeArticleLanguage,
+  withArticleLanguageParam,
+} from "../../utils/articleLanguage";
 
 const SITE_URL = "https://www.rubavutoday.com";
 const SITE_NAME = "Rubavu Today";
@@ -49,7 +54,14 @@ export function SiteSEO({
   canonicalPath = "/",
   image = DEFAULT_IMAGE,
 }) {
-  const canonicalUrl = `${SITE_URL}${canonicalPath.startsWith("/") ? canonicalPath : `/${canonicalPath}`}`;
+  const { articleLanguage } = useArticleLanguage();
+  const canonicalBase = `${SITE_URL}${canonicalPath.startsWith("/") ? canonicalPath : `/${canonicalPath}`}`;
+  const canonicalUrl = withArticleLanguageParam(canonicalBase, articleLanguage);
+  const alternateLanguage = articleLanguage === "rw" ? "en" : "rw";
+  const alternateCanonicalUrl = withArticleLanguageParam(
+    canonicalBase,
+    alternateLanguage
+  );
   const shareImage = getAbsoluteImageUrl(image);
   const shareImageType = shareImage
     .split("?")[0]
@@ -84,10 +96,13 @@ export function SiteSEO({
 
   return (
     <Helmet>
-      <html lang={DEFAULT_LANG} />
+      <html lang={articleLanguage} />
       <title>{title}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={canonicalUrl} />
+      <link rel="alternate" hrefLang={articleLanguage} href={canonicalUrl} />
+      <link rel="alternate" hrefLang={alternateLanguage} href={alternateCanonicalUrl} />
+      <link rel="alternate" hrefLang="x-default" href={withArticleLanguageParam(canonicalBase, DEFAULT_LANG)} />
       <link rel="icon" href={`${SITE_URL}/favicon.ico`} sizes="any" />
       <link rel="icon" type="image/png" sizes="32x32" href={`${SITE_URL}/favicon-32x32.png`} />
       <link rel="icon" type="image/png" sizes="48x48" href={`${SITE_URL}/favicon-48x48.png`} />
@@ -103,7 +118,7 @@ export function SiteSEO({
       <meta property="og:image:type" content={shareImageType} />
       <meta property="og:url" content={canonicalUrl} />
       <meta property="og:site_name" content={SITE_NAME} />
-      <meta property="og:locale" content={DEFAULT_LOCALE} />
+      <meta property="og:locale" content={articleLanguage === "rw" ? DEFAULT_LOCALE : "en_US"} />
 
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
@@ -138,9 +153,19 @@ export function ArticleSEO({ post }) {
     post.Author || post.author || post.author_name || "Rubavu Today";
 
   const postSlug = getPostSlug(post);
-  const articleUrl = postSlug
+  const articleLanguage = normalizeArticleLanguage(post.language, DEFAULT_LANG);
+  const alternateLanguage = articleLanguage === "rw" ? "en" : "rw";
+  const articleBaseUrl = postSlug
     ? `${SITE_URL}/${postSlug}.html`
     : SITE_URL;
+  const articleUrl = withArticleLanguageParam(
+    articleBaseUrl,
+    articleLanguage
+  );
+  const alternateArticleUrl = withArticleLanguageParam(
+    articleBaseUrl,
+    alternateLanguage
+  );
 
   const postDate =
     post.createdDate || post.created_at || post.createdAt || post.date;
@@ -159,6 +184,7 @@ export function ArticleSEO({ post }) {
     "@type": "NewsArticle",
     headline: title,
     description,
+    inLanguage: articleLanguage,
     image: featuredImage,
     url: articleUrl,
     datePublished: publishedTime,
@@ -185,10 +211,14 @@ export function ArticleSEO({ post }) {
 
   return (
     <Helmet>
-      <html lang={DEFAULT_LANG} />
+      <html lang={articleLanguage} />
       <title>{title} | {SITE_NAME}</title>
       <meta name="description" content={description} />
+      <meta name="language" content={articleLanguage === "rw" ? "Kinyarwanda" : "English"} />
       <link rel="canonical" href={articleUrl} />
+      <link rel="alternate" hrefLang={articleLanguage} href={articleUrl} />
+      <link rel="alternate" hrefLang={alternateLanguage} href={alternateArticleUrl} />
+      <link rel="alternate" hrefLang="x-default" href={withArticleLanguageParam(articleBaseUrl, DEFAULT_LANG)} />
 
       <meta property="og:type" content="article" />
       <meta property="og:title" content={title} />
@@ -202,7 +232,7 @@ export function ArticleSEO({ post }) {
       <meta property="og:image:height" content="630" />
       <meta property="og:url" content={articleUrl} />
       <meta property="og:site_name" content={SITE_NAME} />
-      <meta property="og:locale" content={DEFAULT_LOCALE} />
+      <meta property="og:locale" content={articleLanguage === "rw" ? DEFAULT_LOCALE : "en_US"} />
 
       <meta property="article:published_time" content={publishedTime} />
       {modifiedTime && (

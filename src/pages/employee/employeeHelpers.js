@@ -80,20 +80,20 @@ export const toDate = (value) => {
 export const formatDate = (post, key = "createdDate") => {
   const date = toDate(post?.[key] || post?.created_at || post?.createdAt);
   return date
-    ? date.toLocaleString("rw-RW", {
+    ? date.toLocaleString("en-US", {
         day: "2-digit",
         month: "short",
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
       })
-    : "Itariki ntiboneka";
+    : "Date unavailable";
 };
 
 export const formatShortDate = (value) => {
   const date = toDate(value);
   return date
-    ? date.toLocaleDateString("rw-RW", { day: "2-digit", month: "short", year: "numeric" })
+    ? date.toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" })
     : "—";
 };
 
@@ -104,5 +104,4 @@ export const splitTagsInput = (value) =>
     .filter(Boolean)
     .slice(0, 12);
 
-export const errorMessage = (err, fallback) =>
-  err?.message || err?.error || fallback;
+export const errorMessage = (_err, fallback) => fallback;

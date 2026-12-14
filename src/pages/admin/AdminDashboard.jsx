@@ -44,9 +44,14 @@ import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 import ArticleEditor from "../../components/article/ArticleEditor";
 import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import OptimizedImage from "../../components/common/OptimizedImage";
+import ArticleLanguageBadge from "../../components/common/ArticleLanguageBadge";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
 import { imageSizeError } from "../../utils/imageUpload";
-import { isAmakuruCategory } from "../../utils/amakuruDepartments";
+import {
+    isAmakuruCategory,
+    translateAmakuruDepartment,
+} from "../../utils/amakuruDepartments";
+import { translateCategory } from "../../context/LanguageContext";
 import { MessageSquare, Eye, EyeOff, ChevronDown, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -162,7 +167,7 @@ const AdminDashboard = ({
         if (!file) return;
 
         if (!["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type)) {
-            setAdminProfileError("Shyiramo ifoto ya JPG, PNG cyangwa WebP gusa.");
+            setAdminProfileError("Only JPG, PNG, or WebP images are allowed.");
             return;
         }
 
@@ -189,7 +194,7 @@ const AdminDashboard = ({
         const file = adminProfileFile;
 
         if (!file) {
-            setAdminProfileError("Hitamo ifoto mbere yo kuyibika.");
+            setAdminProfileError("Select an image before saving.");
             return;
         }
 
@@ -199,13 +204,13 @@ const AdminDashboard = ({
 
         try {
             const result = await uploadProfileImage(file);
-            setAdminProfileMessage("Ifoto yavuguruwe neza.");
+            setAdminProfileMessage("Profile photo updated successfully.");
             setAdminProfilePreview(null);
             setAdminProfileFile(null);
             setAdminProfileImage(getProfileImageUrl({ profile_image: result?.profile_image_url || result?.profile_image }));
             if (adminProfileInputRef.current) adminProfileInputRef.current.value = "";
         } catch (err) {
-            setAdminProfileError(err?.message || "Ntibyashobotse kubika ifoto.");
+            setAdminProfileError("Unable to save the profile photo.");
         } finally {
             setAdminProfileSaving(false);
         }
@@ -354,7 +359,7 @@ const AdminDashboard = ({
         } catch (error) {
             console.error("loadPosts", error);
             setPosts([]);
-            setErrorMessage("Ntibyashobotse kunyura mu nkuru. Gerageza ukundi.");
+            setErrorMessage("Unable to load articles. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -403,7 +408,7 @@ const AdminDashboard = ({
                 setAllComments(Array.isArray(comments) ? comments : []);
             } catch (err) {
                 console.error("loadAllComments", err);
-                setCommentsError(err?.message || "Ntibyashobotse kunyura mu bitekerezo.");
+                setCommentsError("Unable to load comments.");
                 setAllComments([]);
             } finally {
                 setLoadingComments(false);
@@ -419,11 +424,11 @@ const AdminDashboard = ({
 
     const handleDeleteAllComment = async (commentId) => {
         if (!commentId) {
-            setCommentsError("Ntibyashobotse kumenya iki bitekerezo.");
+            setCommentsError("Unable to identify this comment.");
             return;
         }
 
-        const confirmed = window.confirm("Siba iki bitekerezo?");
+        const confirmed = window.confirm("Delete this comment?");
         if (!confirmed) return;
 
         try {
@@ -434,7 +439,7 @@ const AdminDashboard = ({
             );
         } catch (err) {
             console.error("Delete comment error:", err);
-            setCommentsError(err?.message || "Ntibyashobotse kureka iki bitekerezo.");
+            setCommentsError("Unable to delete this comment.");
         }
     };
 
@@ -464,20 +469,20 @@ const AdminDashboard = ({
     const handleClosePostDetail = () => setSelectedPost(null);
 
     const handleStatusChangeFromDetail = async (postId, newStatus) => {
-        let confirmation = "Hindura imimerere y'iyi nkuru?";
-        if (newStatus === "approved") confirmation = "Emeka iyi nkuru kandi utangaze ku rubuga?";
-        if (newStatus === "rejected") confirmation = "Anga iyi nkuru? Ntizizerekanwa ku rubuga.";
-        if (newStatus === "pending") confirmation = "Subiza iyi nkuru gusuzumwa?";
+        let confirmation = "Change this article's status?";
+        if (newStatus === "approved") confirmation = "Approve and publish this article?";
+        if (newStatus === "rejected") confirmation = "Reject this article? It will not be shown on the website.";
+        if (newStatus === "pending") confirmation = "Return this article for review?";
 
         if (!window.confirm(confirmation)) return;
 
         try {
-            setStatusMessage("Nirimo guhindura imimerere...");
+            setStatusMessage("Updating article status...");
             await updatePostStatus(postId, newStatus);
             setStatusMessage(
-                newStatus === "approved" ? "Inkuru yemewe kandi yatangajwe." :
-                    newStatus === "rejected" ? "Inkuru yanze." :
-                        "Inkuru yasubijwe gusuzumwa."
+                newStatus === "approved" ? "Article approved and published." :
+                    newStatus === "rejected" ? "Article rejected." :
+                        "Article returned for review."
             );
             await loadPosts();
 
@@ -486,13 +491,13 @@ const AdminDashboard = ({
             }
         } catch (error) {
             console.error("Status update error:", error);
-            setErrorMessage(error?.message || "Ntibyashobotse guhindura imimerere.");
+            setErrorMessage("Unable to update article status.");
         }
     };
 
     const handleDeletePostComment = async (commentId) => {
         if (!commentId) return;
-        if (!window.confirm("Siba iki bitekerezo?")) return;
+        if (!window.confirm("Delete this comment?")) return;
 
         try {
             await deleteComment(commentId);
@@ -505,28 +510,28 @@ const AdminDashboard = ({
                     ),
                 };
             });
-            setStatusMessage("Iki bitekerezo cyasibwe.");
+            setStatusMessage("Comment deleted.");
         } catch (err) {
             console.error("Delete comment error:", err);
-            setErrorMessage(err?.message || "Ntibyashobotse kureka iki bitekerezo.");
+            setErrorMessage("Unable to delete this comment.");
         }
     };
 
     const handleBulkDelete = async () => {
         if (!selectedPosts.length) return;
-        if (!window.confirm(`Siba inkuru ${selectedPosts.length} zatoranijwe? Iki gikorwa ntigishobora guhitirwa.`)) return;
+        if (!window.confirm(`Delete the ${selectedPosts.length} selected articles? This action cannot be undone.`)) return;
 
         try {
-            setStatusMessage("Nirimo kureka inkuru...");
+            setStatusMessage("Deleting articles...");
             for (const id of selectedPosts) {
                 await deletePost(id);
             }
             clearSelection();
-            setStatusMessage("Inkuru zatoranijwe zasibwe.");
+            setStatusMessage("Selected articles deleted.");
             await loadPosts();
         } catch (error) {
             console.error(error);
-            setStatusMessage("Inkuru nkeyo ntizibashoye kusibwa.");
+            setStatusMessage("Some articles could not be deleted.");
         }
     };
 
@@ -684,58 +689,58 @@ const AdminDashboard = ({
 
 
     const handleApprove = async (post) => {
-        if (!window.confirm(`Emeka "${post.title}"?`)) return;
+        if (!window.confirm(`Approve "${post.title}"?`)) return;
 
         try {
-            setStatusMessage("Nirimo kwemera...");
+            setStatusMessage("Approving article...");
             await approvePost(post.id);
-            setStatusMessage("Inkuru yemewe neza.");
+            setStatusMessage("Article approved.");
             await loadPosts();
         } catch (error) {
             console.error(error);
-            setStatusMessage("Ntibyashobotse kwemera inkuru.");
+            setStatusMessage("Unable to approve article.");
         }
     };
 
     const handleReject = async (post) => {
-        if (!window.confirm(`Anga "${post.title}"?`)) return;
+        if (!window.confirm(`Reject "${post.title}"?`)) return;
 
         try {
-            setStatusMessage("Nirimo kureka...");
+            setStatusMessage("Rejecting article...");
             await rejectPost(post.id);
-            setStatusMessage("Inkuru yanze.");
+            setStatusMessage("Article rejected.");
             await loadPosts();
         } catch (error) {
             console.error(error);
-            setStatusMessage("Ntibyashobotse kunze inkuru.");
+            setStatusMessage("Unable to reject article.");
         }
     };
 
     const handlePending = async (post) => {
-        if (!window.confirm(`Subiza "${post.title}" gusuzumwa?`)) return;
+        if (!window.confirm(`Return "${post.title}" for review?`)) return;
 
         try {
-            setStatusMessage("Nirimo guhindura imimerere...");
+            setStatusMessage("Updating article status...");
             await reviewPost(post.id);
-            setStatusMessage("Inkuru yasubijwe gusuzumwa.");
+            setStatusMessage("Article returned for review.");
             await loadPosts();
         } catch (error) {
             console.error(error);
-            setStatusMessage("Ntibyashobotse guhindura imimerere.");
+            setStatusMessage("Unable to update article status.");
         }
     };
 
     const handleDelete = async (post) => {
         if (
             !window.confirm(
-                `Siba "${post.title}"?\n\nIki gikorwa ntigishobora guhitirwa.`
+                `Delete "${post.title}"?\n\nThis action cannot be undone.`
             )
         ) {
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kureka inkuru...");
+            setStatusMessage("Deleting article...");
 
             await deletePost(post.id);
 
@@ -743,11 +748,11 @@ const AdminDashboard = ({
                 current.filter((id) => id !== post.id)
             );
 
-            setStatusMessage("Inkuru yasibwe.");
+            setStatusMessage("Article deleted.");
             await loadPosts();
         } catch (error) {
             console.error(error);
-            setStatusMessage("Ntibyashobotse kureka inkuru.");
+            setStatusMessage("Unable to delete article.");
         }
     };
 
@@ -779,18 +784,18 @@ const AdminDashboard = ({
         if (!editingPostId) return;
 
         try {
-            setStatusMessage("Nirimo guhindura inkuru...");
+            setStatusMessage("Updating article...");
             setEditSaving(true);
 
             await updatePost(editingPostId, formData);
 
-            setStatusMessage("Inkuru yavuguruwe neza.");
+            setStatusMessage("Article updated successfully.");
             closeEdit();
             await loadPosts();
         } catch (error) {
             console.error("Update post error:", error);
             setErrorMessage(
-                error?.message || "Ntibyashobotse guhindura inkuru."
+                "Unable to update the article."
             );
         } finally {
             setEditSaving(false);
@@ -836,25 +841,25 @@ const AdminDashboard = ({
 
         if (
             !window.confirm(
-                `Emeka inkuru ${selectedPosts.length} zatoranijwe?`
+                `Approve the ${selectedPosts.length} selected articles?`
             )
         ) {
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kwemera inkuru zatoranijwe...");
+            setStatusMessage("Approving selected articles...");
 
             for (const id of selectedPosts) {
                 await approvePost(id);
             }
 
             clearSelection();
-            setStatusMessage("Inkuru zatoranijwe zemewe.");
+            setStatusMessage("Selected articles approved.");
             await loadPosts();
         } catch (error) {
             console.error(error);
-            setStatusMessage("Inkuru nkeyo ntizemewe.");
+            setStatusMessage("Some articles could not be approved.");
         }
     };
 
@@ -863,25 +868,25 @@ const AdminDashboard = ({
 
         if (
             !window.confirm(
-                `Anka inkuru ${selectedPosts.length} zatoranijwe?`
+                `Reject the ${selectedPosts.length} selected articles?`
             )
         ) {
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kunze inkuru zatoranijwe...");
+            setStatusMessage("Rejecting selected articles...");
 
             for (const id of selectedPosts) {
                 await rejectPost(id);
             }
 
             clearSelection();
-            setStatusMessage("Inkuru zatoranijwe zanze.");
+            setStatusMessage("Selected articles rejected.");
             await loadPosts();
         } catch (error) {
             console.error(error);
-            setStatusMessage("Inkuru nkeyo ntizanze.");
+            setStatusMessage("Some articles could not be rejected.");
         }
     };
 
@@ -891,16 +896,16 @@ const AdminDashboard = ({
 
     const exportPosts = () => {
         if (!filteredPosts.length) {
-            setStatusMessage("Nta nkuru ziriho kurishyiraho.");
+            setStatusMessage("No articles are available to export.");
             return;
         }
 
         const headers = [
-            "Umutwe",
-            "Ibyiciro",
-            "Imimerere",
-            "Itariki y'iyaremwe",
-            "Ibitekerezo",
+            "Title",
+            "Category",
+            "Status",
+            "Created date",
+            "Comments",
         ];
 
         const rows = filteredPosts.map((post) => [
@@ -937,7 +942,7 @@ const AdminDashboard = ({
 
         URL.revokeObjectURL(url);
 
-        setStatusMessage("Inkuru zarishyijweho neza.");
+        setStatusMessage("Articles exported successfully.");
     };
 
 
@@ -960,11 +965,11 @@ const AdminDashboard = ({
         if (createPostSaving) return;
         try {
             setCreatePostSaving(true);
-            setStatusMessage("Nirimo kurema inkuru...");
+            setStatusMessage("Creating article...");
 
             await addPost(formData);
 
-            setStatusMessage("Inkuru yaremewe.");
+            setStatusMessage("Article created successfully.");
             setShowCreatePost(false);
             setPostEditorKey((k) => k + 1);
 
@@ -972,7 +977,7 @@ const AdminDashboard = ({
         } catch (err) {
             console.error(err);
             setStatusMessage(
-                err?.message || "Ntibyashobotse kurema inkuru."
+                "Unable to create the article."
             );
         } finally {
             setCreatePostSaving(false);
@@ -990,13 +995,13 @@ const AdminDashboard = ({
             !empPassword.trim()
         ) {
             setStatusMessage(
-                "Izina, imeyili n'ijambo ry'ibanga birakenewe kuri umukozi."
+                "Name, email, and password are required for an employee."
             );
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kurema umukozi...");
+            setStatusMessage("Creating employee...");
 
             await addEmployee({
                 full_name: empName,
@@ -1010,7 +1015,7 @@ const AdminDashboard = ({
             const emps = await getEmployees();
             setEmployees(Array.isArray(emps) ? emps : []);
 
-            setStatusMessage("Umukozi yaremewe.");
+            setStatusMessage("Employee created successfully.");
             setShowCreateEmployee(false);
 
             setEmpName("");
@@ -1020,7 +1025,7 @@ const AdminDashboard = ({
         } catch (err) {
             console.error(err);
             setStatusMessage(
-                err?.message || "Ntibyashobotse kurema umukozi."
+                "Unable to create the employee."
             );
         }
     };
@@ -1036,13 +1041,13 @@ const AdminDashboard = ({
             !chiefPassword.trim()
         ) {
             setStatusMessage(
-                "Izina, imeyili n'ijambo ry'ibanga birakenewe kuri umwanditsi mukuru."
+                "Name, email, and password are required for a Chief Editor."
             );
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kurema umwanditsi mukuru...");
+            setStatusMessage("Creating Chief Editor...");
 
             await addChiefEditor({
                 full_name: chiefName,
@@ -1055,7 +1060,7 @@ const AdminDashboard = ({
             const chiefs = await getChiefEditors();
             setChiefEditors(Array.isArray(chiefs) ? chiefs : []);
 
-            setStatusMessage("Umwanditsi mukuru yaremewe.");
+            setStatusMessage("Chief Editor created successfully.");
             setShowCreateChief(false);
 
             setChiefName("");
@@ -1065,7 +1070,7 @@ const AdminDashboard = ({
         } catch (err) {
             console.error(err);
             setStatusMessage(
-                err?.message || "Ntibyashobotse kurema umwanditsi mukuru."
+                "Unable to create the Chief Editor."
             );
         }
     };
@@ -1074,24 +1079,24 @@ const AdminDashboard = ({
         event.preventDefault();
 
         if (newPassword.length < 6) {
-            setStatusMessage("Ijambo ry'ibanga rishya rigomba kuba n'ibyangombwa 6 ku bundle.");
+            setStatusMessage("The new password must be at least 6 characters long.");
             return;
         }
 
         if (newPassword !== confirmPassword) {
-            setStatusMessage("Ijambo ry'ibanga rishya n'iryo ririho ntiringana.");
+            setStatusMessage("The new password and confirmation do not match.");
             return;
         }
 
         try {
             await changeMyPassword(currentPassword, newPassword);
-            setStatusMessage("Ijambo ry'ibanga ryahinduwe neza.");
+            setStatusMessage("Password changed successfully.");
             setShowChangePassword(false);
             setCurrentPassword("");
             setNewPassword("");
             setConfirmPassword("");
         } catch (error) {
-            setStatusMessage(error?.message || "Ntibyashobotse guhindura ijambo ry'ibanga.");
+            setStatusMessage("Unable to change the password.");
         }
     };
 
@@ -1100,12 +1105,12 @@ const AdminDashboard = ({
 
         try {
             await changeMyEmail(newEmail, currentPassword);
-            setStatusMessage("Imeyili yahinduwe neza.");
+            setStatusMessage("Email changed successfully.");
             setShowChangeEmail(false);
             setNewEmail("");
             setCurrentPassword("");
         } catch (error) {
-            setStatusMessage(error?.message || "Ntibyashobotse guhindura imeyili.");
+            setStatusMessage("Unable to change the email.");
         }
     };
 
@@ -1116,13 +1121,13 @@ const AdminDashboard = ({
     const handleCreateAd = async () => {
         if (!adTitle.trim() || !adPosition.trim()) {
             setStatusMessage(
-                "Umutwe n'ahantu birakenewe kuri itangazo."
+                "A title and placement are required for an advertisement."
             );
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kurema itangazo...");
+            setStatusMessage("Creating advertisement...");
 
             await addAdvertisement({
                 title: adTitle,
@@ -1139,7 +1144,7 @@ const AdminDashboard = ({
             const ads = await getAdvertisements();
             setAdvertisements(Array.isArray(ads) ? ads : []);
 
-            setStatusMessage("Itangazo ryaremewe.");
+            setStatusMessage("Advertisement created successfully.");
             setShowCreateAd(false);
 
             setAdTitle("");
@@ -1155,7 +1160,7 @@ const AdminDashboard = ({
         } catch (err) {
             console.error(err);
             setStatusMessage(
-                err?.message || "Ntibyashobotse kurema itangazo."
+                "Unable to create the advertisement."
             );
         }
     };
@@ -1172,12 +1177,12 @@ const AdminDashboard = ({
 
     const handleSaveEmployeeEdit = async () => {
         if (!editEmpName.trim() || !editEmpEmail.trim()) {
-            setStatusMessage("Izina n'imeyili birakenewe.");
+            setStatusMessage("Name and email are required.");
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kubika umukozi...");
+            setStatusMessage("Saving employee...");
             await updateEmployee(editEmpId, {
                 full_name: editEmpName,
                 email: editEmpEmail,
@@ -1193,27 +1198,27 @@ const AdminDashboard = ({
                 console.error('refresh employees', err2);
             }
 
-            setStatusMessage("Umukozi yavuguruwe.");
+            setStatusMessage("Employee updated.");
             setShowEditEmployee(false);
         } catch (err) {
             console.error(err);
-            setStatusMessage(err?.message || "Ntibyashobotse guhindura umukozi.");
+            setStatusMessage("Unable to update the employee.");
         }
     };
 
     const handleDeleteEmployee = async (id) => {
-        if (!window.confirm('Siba iyi mukozi? Iki gikorwa ntigishobora guhitirwa.')) return;
+        if (!window.confirm("Delete this employee? This action cannot be undone.")) return;
 
         try {
-            setStatusMessage('Nirimo kureka umukozi...');
+            setStatusMessage("Deleting employee...");
             await deleteEmployee(id);
 
             const emps = await getEmployees();
             setEmployees(Array.isArray(emps) ? emps : []);
-            setStatusMessage('Umukozi yasibwe.');
+            setStatusMessage("Employee deleted.");
         } catch (err) {
             console.error(err);
-            setStatusMessage(err?.message || 'Ntibyashobotse kureka umukozi.');
+            setStatusMessage("Unable to delete the employee.");
         }
     };
 
@@ -1229,12 +1234,12 @@ const AdminDashboard = ({
 
     const handleSaveChiefEdit = async () => {
         if (!editChiefName.trim() || !editChiefEmail.trim()) {
-            setStatusMessage("Izina n'imeyili birakenewe.");
+            setStatusMessage("Name and email are required.");
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kubika umwanditsi mukuru...");
+            setStatusMessage("Saving Chief Editor...");
             await updateChiefEditor(editChiefId, {
                 full_name: editChiefName,
                 email: editChiefEmail,
@@ -1250,27 +1255,27 @@ const AdminDashboard = ({
                 console.error('refresh chiefs', err2);
             }
 
-            setStatusMessage("Umwanditsi mukuru yavuguruwe.");
+            setStatusMessage("Chief Editor updated.");
             setShowEditChief(false);
         } catch (err) {
             console.error(err);
-            setStatusMessage(err?.message || "Ntibyashobotse guhindura umwanditsi mukuru.");
+            setStatusMessage("Unable to update the Chief Editor.");
         }
     };
 
     const handleDeleteChief = async (id) => {
-        if (!window.confirm('Siba uyu mwanditsi mukuru? Iki gikorwa ntigishobora guhitirwa.')) return;
+        if (!window.confirm("Delete this Chief Editor? This action cannot be undone.")) return;
 
         try {
-            setStatusMessage('Nirimo kureka umwanditsi mukuru...');
+            setStatusMessage("Deleting Chief Editor...");
             await deleteChiefEditor(id);
 
             const chiefs = await getChiefEditors();
             setChiefEditors(Array.isArray(chiefs) ? chiefs : []);
-            setStatusMessage('Umwanditsi mukuru yasibwe.');
+            setStatusMessage("Chief Editor deleted.");
         } catch (err) {
             console.error(err);
-            setStatusMessage(err?.message || 'Ntibyashobotse kureka umwanditsi mukuru.');
+            setStatusMessage("Unable to delete the Chief Editor.");
         }
     };
 
@@ -1292,12 +1297,12 @@ const AdminDashboard = ({
 
     const handleSaveAdEdit = async () => {
         if (!editAdTitle.trim() || !editAdPosition.trim()) {
-            setStatusMessage("Umutwe n'ahantu birakenewe.");
+            setStatusMessage("A title and placement are required.");
             return;
         }
 
         try {
-            setStatusMessage("Nirimo kubika itangazo...");
+            setStatusMessage("Saving advertisement...");
 
             await updateAdvertisement(editAdId, {
                 title: editAdTitle,
@@ -1314,27 +1319,27 @@ const AdminDashboard = ({
             const ads = await getAdvertisements();
             setAdvertisements(Array.isArray(ads) ? ads : []);
 
-            setStatusMessage('Itangazo ryavuguruwe.');
+            setStatusMessage("Advertisement updated successfully.");
             setShowEditAd(false);
         } catch (err) {
             console.error(err);
-            setStatusMessage(err?.message || 'Ntibyashobotse guhindura itangazo.');
+            setStatusMessage("Unable to update the advertisement.");
         }
     };
 
     const handleDeleteAd = async (id) => {
-        if (!window.confirm('Siba itangazo? Iki gikorwa ntigishobora guhitirwa.')) return;
+        if (!window.confirm("Delete this advertisement? This action cannot be undone.")) return;
 
         try {
-            setStatusMessage('Nirimo kureka itangazo...');
+            setStatusMessage("Deleting advertisement...");
             await deleteAdvertisement(id);
 
             const ads = await getAdvertisements();
             setAdvertisements(Array.isArray(ads) ? ads : []);
-            setStatusMessage('Itangazo ryasibwe.');
+            setStatusMessage("Advertisement deleted.");
         } catch (err) {
             console.error(err);
-            setStatusMessage(err?.message || 'Ntibyashobotse kureka itangazo.');
+            setStatusMessage("Unable to delete the advertisement.");
         }
     };
 
@@ -1343,20 +1348,20 @@ const AdminDashboard = ({
 
         if (!id) return;
 
-        if (!window.confirm('Ohora itangazo ririho (shyira imimerere ku "rirakora")?')) return;
+        if (!window.confirm('Publish this advertisement (set its status to "active")?')) return;
 
         try {
-            setStatusMessage('Nirimo kohora itangazo...');
+            setStatusMessage("Publishing advertisement...");
 
             await updateAdvertisement(id, { status: 'active' });
 
             const ads = await getAdvertisements();
             setAdvertisements(Array.isArray(ads) ? ads : []);
 
-            setStatusMessage('Itangazo ryohotse (ryakoze).');
+            setStatusMessage("Advertisement published and active.");
         } catch (err) {
             console.error('send ad', err);
-            setStatusMessage(err?.message || 'Ntibyashobotse kohora itangazo.');
+            setStatusMessage("Unable to publish the advertisement.");
         }
     };
 
@@ -1369,26 +1374,26 @@ const AdminDashboard = ({
             ],
         },
         {
-            label: "INKURU",
+            label: "ARTICLES",
             items: [
-                { icon: <span>⏳</span>, label: "Zitegereje gusuzumwa", path: "/admin/posts/pending", badge: statistics.pending },
+                { icon: <span>⏳</span>, label: "Pending Review", path: "/admin/posts/pending", badge: statistics.pending },
                 { icon: <span>✓</span>, label: "Published Articles", path: "/admin/posts/published" },
-                { icon: <span>✕</span>, label: "Zanzwe", path: "/admin/posts/rejected" },
+                { icon: <span>✕</span>, label: "Rejected", path: "/admin/posts/rejected" },
             ],
         },
         {
-            label: "IMICUNGIRE",
+            label: "MANAGEMENT",
             items: [
                 { icon: <span>👤</span>, label: "Employees", path: "/admin/employees" },
                 { icon: <span>🛡️</span>, label: "Chief Editors", path: "/admin/chief-editors" },
-                { icon: <span>👥</span>, label: "Konti n'Inkuru", path: "/admin/accounts" },
-                { icon: <span>📊</span>, label: "Imikorere y'Employees", path: "/admin/performance" },
+                { icon: <span>👥</span>, label: "Accounts & Articles", path: "/admin/accounts" },
+                { icon: <span>📊</span>, label: "Employee Performance", path: "/admin/performance" },
             ],
         },
         {
-            label: "IBINDI",
+            label: "OTHER",
             items: [
-                { icon: <span>📢</span>, label: "Kwamamaza", path: "/admin/advertisements" },
+                { icon: <span>📢</span>, label: "Advertising", path: "/admin/advertisements" },
                 { icon: <span>📥</span>, label: "Reports", path: "/admin/reports" },
                 { icon: <span>🧹</span>, label: "Text Cleaner", path: "/admin/text-cleaner" },
             ],
@@ -1396,26 +1401,26 @@ const AdminDashboard = ({
     ];
 
     return (
-        <DashboardLayout navigationSections={navSections} roleLabel="Imicungire y'ubwanditsi" onLogout={onLogout}>
+        <DashboardLayout navigationSections={navSections} roleLabel="Administration" onLogout={onLogout}>
 
             {showEditEmployee && (
                 <ModalShell onClose={() => setShowEditEmployee(false)} maxWidth="max-w-md">
-                    <ModalHeader title="Hindura Umukozi" description="Vugurura amakuru y'umukozi." onClose={() => setShowEditEmployee(false)} />
+                    <ModalHeader title="Edit Employee" description="Update employee details." onClose={() => setShowEditEmployee(false)} />
 
                     <form onSubmit={(e) => { e.preventDefault(); handleSaveEmployeeEdit(); }} className="flex min-h-0 flex-1 flex-col">
                         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-6">
-                            <input value={editEmpName} onChange={(e) => setEditEmpName(e.target.value)} placeholder="Izina ry'umuntu" className="form-input" />
-                            <input value={editEmpEmail} onChange={(e) => setEditEmpEmail(e.target.value)} placeholder="Imeyili" type="email" className="form-input" />
-                            <input value={editEmpPhone} onChange={(e) => setEditEmpPhone(e.target.value)} placeholder="Telefone (Byibuze)" className="form-input" />
-                            <FormField label="Imimerere">
+                            <input value={editEmpName} onChange={(e) => setEditEmpName(e.target.value)} placeholder="Full name" className="form-input" />
+                            <input value={editEmpEmail} onChange={(e) => setEditEmpEmail(e.target.value)} placeholder="Email" type="email" className="form-input" />
+                            <input value={editEmpPhone} onChange={(e) => setEditEmpPhone(e.target.value)} placeholder="Phone (optional)" className="form-input" />
+                            <FormField label="Status">
                                 <select value={editEmpStatus} onChange={(e) => setEditEmpStatus(e.target.value)} className="form-input">
-                                    <option value="active">Akitirije</option>
-                                    <option value="inactive">Itigize</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
                                 </select>
                             </FormField>
                         </div>
 
-                        <ModalFooter onCancel={() => setShowEditEmployee(false)} confirmText="Kubika" confirmClass="bg-emerald-600 hover:bg-emerald-700" confirmType="submit" />
+                        <ModalFooter onCancel={() => setShowEditEmployee(false)} confirmText="Save" confirmClass="bg-emerald-600 hover:bg-emerald-700" confirmType="submit" />
                     </form>
                 </ModalShell>
             )}
@@ -1424,22 +1429,22 @@ const AdminDashboard = ({
 
             {showEditChief && (
                 <ModalShell onClose={() => setShowEditChief(false)} maxWidth="max-w-md">
-                    <ModalHeader title="Hindura Umwanditsi Mukuru" description="Vugurura amakuru y'umwanditsi mukuru." onClose={() => setShowEditChief(false)} />
+                    <ModalHeader title="Edit Chief Editor" description="Update Chief Editor details." onClose={() => setShowEditChief(false)} />
 
                     <form onSubmit={(e) => { e.preventDefault(); handleSaveChiefEdit(); }} className="flex min-h-0 flex-1 flex-col">
                         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-6">
-                            <input value={editChiefName} onChange={(e) => setEditChiefName(e.target.value)} placeholder="Izina ry'umuntu" className="form-input" />
-                            <input value={editChiefEmail} onChange={(e) => setEditChiefEmail(e.target.value)} placeholder="Imeyili" type="email" className="form-input" />
-                            <input value={editChiefPhone} onChange={(e) => setEditChiefPhone(e.target.value)} placeholder="Telefone (Byibuze)" className="form-input" />
-                            <FormField label="Imimerere">
+                            <input value={editChiefName} onChange={(e) => setEditChiefName(e.target.value)} placeholder="Full name" className="form-input" />
+                            <input value={editChiefEmail} onChange={(e) => setEditChiefEmail(e.target.value)} placeholder="Email" type="email" className="form-input" />
+                            <input value={editChiefPhone} onChange={(e) => setEditChiefPhone(e.target.value)} placeholder="Phone (optional)" className="form-input" />
+                            <FormField label="Status">
                                 <select value={editChiefStatus} onChange={(e) => setEditChiefStatus(e.target.value)} className="form-input">
-                                    <option value="active">Akitirije</option>
-                                    <option value="inactive">Itigize</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
                                 </select>
                             </FormField>
                         </div>
 
-                        <ModalFooter onCancel={() => setShowEditChief(false)} confirmText="Kubika" confirmClass="bg-indigo-600 hover:bg-indigo-700" confirmType="submit" />
+                        <ModalFooter onCancel={() => setShowEditChief(false)} confirmText="Save" confirmClass="bg-indigo-600 hover:bg-indigo-700" confirmType="submit" />
                     </form>
                 </ModalShell>
             )}
@@ -1448,45 +1453,45 @@ const AdminDashboard = ({
 
             {showEditAd && (
                 <ModalShell onClose={() => setShowEditAd(false)} maxWidth="max-w-2xl">
-                    <ModalHeader title="Hindura Kwamamaza" description="Vugurura amakuru y'kwamamaza." onClose={() => setShowEditAd(false)} />
+                    <ModalHeader title="Edit Advertisement" description="Update advertisement details." onClose={() => setShowEditAd(false)} />
                     <form onSubmit={(e) => { e.preventDefault(); handleSaveAdEdit(); }} className="flex min-h-0 flex-1 flex-col">
                         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
-                            <FormField label="Umutwe">
+                            <FormField label="Title">
                                 <input value={editAdTitle} onChange={(e) => setEditAdTitle(e.target.value)} className="form-input" />
                             </FormField>
 
-                            <FormField label="Ahandi ko barobanye">
+                            <FormField label="Placement">
                                 <select value={editAdPosition} onChange={(e) => setEditAdPosition(e.target.value)} className="form-input">
-                                    <option value="">Hitamo inzira</option>
+                                    <option value="">Select placement</option>
                                     {editAdPositions.map((p) => (
                                         <option key={p} value={p}>{p}</option>
                                     ))}
                                 </select>
                             </FormField>
 
-                            <FormField label="URL y'ikintu">
+                            <FormField label="Target URL">
                                 <input value={editAdTargetUrl} onChange={(e) => setEditAdTargetUrl(e.target.value)} className="form-input" />
                             </FormField>
 
-                            <FormField label="Ikintu cyokubikira (Byibuze)">
+                            <FormField label="Link (optional)">
                                 <input value={editAdLink} onChange={(e) => setEditAdLink(e.target.value)} className="form-input" />
                             </FormField>
 
-                            <FormField label="Ibisobanuro">
+                            <FormField label="Description">
                                 <textarea value={editAdDescription} onChange={(e) => setEditAdDescription(e.target.value)} rows={4} className="form-input resize-none" />
                             </FormField>
 
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <FormField label="Itariki y'inzira">
+                                <FormField label="Start date">
                                     <input type="date" value={editAdStartDate} onChange={(e) => setEditAdStartDate(e.target.value)} className="form-input" />
                                 </FormField>
 
-                                <FormField label="Itariki y'impera">
+                                <FormField label="End date">
                                     <input type="date" value={editAdEndDate} onChange={(e) => setEditAdEndDate(e.target.value)} className="form-input" />
                                 </FormField>
                             </div>
 
-                            <FormField label="Ifoto (Byibuze)">
+                            <FormField label="Image (optional)">
                                 <input type="file" accept="image/*" onChange={(e) => {
                                     const file = e.target.files?.[0] || null;
                                     const sizeError = file ? imageSizeError(file) : "";
@@ -1502,15 +1507,15 @@ const AdminDashboard = ({
                                 {editAdError && <p className="mt-1 text-xs font-semibold text-red-600"><LinkifiedMessage message={editAdError} /></p>}
                             </FormField>
 
-                            <FormField label="Imimerere">
+                            <FormField label="Status">
                                 <select value={editAdStatus} onChange={(e) => setEditAdStatus(e.target.value)} className="form-input">
-                                    <option value="active">Akitirije</option>
-                                    <option value="inactive">Itigize</option>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
                                 </select>
                             </FormField>
                         </div>
 
-                        <ModalFooter onCancel={() => setShowEditAd(false)} confirmText="Kubika" confirmClass="bg-indigo-600 hover:bg-indigo-700" confirmType="submit" />
+                        <ModalFooter onCancel={() => setShowEditAd(false)} confirmText="Save" confirmClass="bg-indigo-600 hover:bg-indigo-700" confirmType="submit" />
                     </form>
                 </ModalShell>
             )}
@@ -1532,11 +1537,11 @@ const AdminDashboard = ({
 
                         <div className="min-w-0 flex-1">
                             <p className="hidden text-[11px] font-medium text-slate-400 sm:block">
-                                Ubwanditsi / Dashboard
+                                Administration / Dashboard
                             </p>
 
                             <h2 className="truncate text-sm font-bold text-slate-900 sm:text-lg">
-                                Dashboard y'ubwanditsi
+                                Administration Dashboard
                             </h2>
                         </div>
 
@@ -1545,11 +1550,11 @@ const AdminDashboard = ({
                             <button
                                 onClick={() => loadPosts()}
                                 className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-200 sm:px-3"
-                                title="Ongera ushyireho"
+                                title="Refresh"
                             >
                                 ↻
                                 <span className="ml-1 hidden sm:inline">
-                                    Ongera ushyireho
+                                    Refresh
                                 </span>
                             </button>
 
@@ -1569,7 +1574,7 @@ const AdminDashboard = ({
 
                             <button
                                 className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-sm sm:p-2.5"
-                                title="Imenyesha"
+                                title="Notifications"
                             >
                                 🔔
 
@@ -1587,13 +1592,13 @@ const AdminDashboard = ({
                                     {adminProfilePreview ? (
                                         <img
                                             src={adminProfilePreview}
-                                            alt="Ifoto"
+                                            alt="Administrator profile"
                                             className="h-9 w-9 rounded-full object-cover"
                                         />
                                     ) : adminProfileImage ? (
                                         <img
                                             src={adminProfileImage}
-                                            alt={adminUser?.full_name || "Umuyobozi"}
+                                            alt={adminUser?.full_name || "Administrator"}
                                             className="h-9 w-9 rounded-full object-cover"
                                         />
                                     ) : (
@@ -1605,11 +1610,11 @@ const AdminDashboard = ({
 
                                 <div className="hidden xl:block">
                                     <p className="text-xs font-bold text-slate-800">
-                                        {adminUser?.full_name || "Umuyobozi"}
+                                        {adminUser?.full_name || "Administrator"}
                                     </p>
 
                                     <p className="text-[10px] text-slate-400">
-                                        Umuyobozi mwiza
+                                        Administrator
                                     </p>
 
                                     <div className="mt-0.5">
@@ -1625,9 +1630,9 @@ const AdminDashboard = ({
                                             type="button"
                                             onClick={() => adminProfileInputRef.current?.click()}
                                             className="text-[10px] font-bold text-blue-600 transition hover:underline"
-                                            title="Hitamo ifoto"
+                                            title="Choose profile photo"
                                         >
-                                            {adminProfilePreview ? "Hindura ifoto" : "+ Ifoto"}
+                                            {adminProfilePreview ? "Change photo" : "+ Photo"}
                                         </button>
 
                                         {adminProfilePreview && (
@@ -1638,7 +1643,7 @@ const AdminDashboard = ({
                                                     disabled={adminProfileSaving}
                                                     className="text-[10px] font-bold text-emerald-600 transition hover:underline disabled:opacity-50"
                                                 >
-                                                    {adminProfileSaving ? "..." : "Bika"}
+                                                    {adminProfileSaving ? "..." : "Save"}
                                                 </button>
 
                                                 <button
@@ -1650,7 +1655,7 @@ const AdminDashboard = ({
                                                     }}
                                                     className="text-[10px] font-bold text-red-500 transition hover:underline"
                                                 >
-                                                    Reka
+                                                    Cancel
                                                 </button>
                                             </span>
                                         )}
@@ -1672,14 +1677,14 @@ const AdminDashboard = ({
                                     onClick={() => navigate("/admin/posts/new")}
                                     className="rounded-xl bg-blue-600 px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200 lg:px-4"
                                 >
-                                    + Inkuru nshya
+                                    + New Article
                                 </button>
 
                                 <button
                                     onClick={() => setShowCreateAd(true)}
                                     className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 transition duration-200 hover:-translate-y-0.5 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-200 lg:px-4"
                                 >
-                                    + Kwamamaza
+                                    + Advertisement
                                 </button>
                             </div>
                         </div>
@@ -1691,15 +1696,15 @@ const AdminDashboard = ({
                     <div className="mx-auto w-full max-w-[1700px] px-3 sm:px-6 lg:px-8">
                         <InlinePanel
                             id="panel-create-post"
-                            title="Kora Inkuru"
-                            description="Onjera inkuru nshya mu miryango."
+                            title="Create Article"
+                            description="Add a new article to the site."
                             onClose={() => setShowCreatePost(false)}
                         >
                             <ArticleEditor
                                 key={postEditorKey}
                                 initial={null}
                                 categories={DEPARTMENTS}
-                                submitLabel="Kora inkuru"
+                                submitLabel="Create article"
                                 saving={createPostSaving}
                                 onSubmit={handleCreatePost}
                                 onCancel={() => setShowCreatePost(false)}
@@ -1712,8 +1717,8 @@ const AdminDashboard = ({
                     <div className="mx-auto w-full max-w-[1700px] px-3 sm:px-6 lg:px-8">
                         <InlinePanel
                             id="panel-create-ad"
-                            title="Ongeraho itangazo"
-                            description="Ongeraho itangazo rishya ku rubuga."
+                            title="Add Advertisement"
+                            description="Add a new advertisement to the website."
                             onClose={() => setShowCreateAd(false)}
                         >
                             <form
@@ -1721,18 +1726,18 @@ const AdminDashboard = ({
                             >
                                 <div className="space-y-5 p-5 sm:p-7">
                                     <div className="grid gap-5 sm:grid-cols-2">
-                                        <FormField label="Umutwe">
+                                        <FormField label="Title">
                                             <input
                                                 value={adTitle}
                                                 onChange={(e) =>
                                                     setAdTitle(e.target.value)
                                                 }
                                                 className="form-input"
-                                                placeholder="Umutwe w'itangazo"
+                                                placeholder="Advertisement title"
                                             />
                                         </FormField>
 
-                                        <FormField label="Ahantu">
+                                        <FormField label="Placement">
                                             <select
                                                 value={adPosition}
                                                 onChange={(e) =>
@@ -1741,7 +1746,7 @@ const AdminDashboard = ({
                                                 className="form-input"
                                             >
                                                 <option value="">
-                                                    Hitamo ahantu
+                                                    Select placement
                                                 </option>
 
                                                 {adPositions.map((position) => (
@@ -1754,7 +1759,7 @@ const AdminDashboard = ({
                                     </div>
 
                                     <div className="grid gap-5 sm:grid-cols-2">
-                                        <FormField label="Linko igenga">
+                                        <FormField label="Target URL">
                                             <input
                                                 value={adTargetUrl}
                                                 onChange={(e) =>
@@ -1765,19 +1770,19 @@ const AdminDashboard = ({
                                             />
                                         </FormField>
 
-                                        <FormField label="Linko y'ubwugero (byibuze)">
+                                        <FormField label="Link (optional)">
                                             <input
                                                 value={adLink}
                                                 onChange={(e) =>
                                                     setAdLink(e.target.value)
                                                 }
-                                                placeholder="Linko yo mu mirongo cyangwa nimero y'igikorwa (byibuze)"
+                                                placeholder="URL or tracking code (optional)"
                                                 className="form-input"
                                             />
                                         </FormField>
                                     </div>
 
-                                    <FormField label="Ibisobanuro (byibuze)">
+                                    <FormField label="Description (optional)">
                                         <textarea
                                             value={adDescription}
                                             onChange={(e) =>
@@ -1785,12 +1790,12 @@ const AdminDashboard = ({
                                             }
                                             rows={4}
                                             className="form-input resize-none"
-                                            placeholder="Ibisobanuro by'itangazo"
+                                            placeholder="Advertisement description"
                                         />
                                     </FormField>
 
                                     <div className="grid gap-4 sm:grid-cols-3">
-                                        <FormField label="Itariki y'itangira">
+                                        <FormField label="Start date">
                                             <input
                                                 type="date"
                                                 value={adStartDate}
@@ -1801,7 +1806,7 @@ const AdminDashboard = ({
                                             />
                                         </FormField>
 
-                                        <FormField label="Itariki y'irangirira">
+                                        <FormField label="End date">
                                             <input
                                                 type="date"
                                                 value={adEndDate}
@@ -1812,7 +1817,7 @@ const AdminDashboard = ({
                                             />
                                         </FormField>
 
-                                        <FormField label="Imimerere">
+                                        <FormField label="Status">
                                             <select
                                                 value={adStatus}
                                                 onChange={(e) =>
@@ -1821,17 +1826,17 @@ const AdminDashboard = ({
                                                 className="form-input"
                                             >
                                                 <option value="active">
-                                                    Rirakora
+                                                    Active
                                                 </option>
 
                                                 <option value="inactive">
-                                                    Ntirirakora
+                                                    Inactive
                                                 </option>
                                             </select>
                                         </FormField>
                                     </div>
 
-                                    <FormField label="Ifoto (byibuze)">
+                                    <FormField label="Image (optional)">
                                         <input
                                             type="file"
                                             accept="image/*"
@@ -1868,13 +1873,13 @@ const AdminDashboard = ({
                                         onClick={() => setShowCreateAd(false)}
                                         className="w-full rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 sm:w-auto"
                                     >
-                                        Hagarika
+                                        Cancel
                                     </button>
                                     <button
                                         type="submit"
                                         className="w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-indigo-700 sm:w-auto"
                                     >
-                                        Bika itangazo
+                                        Save advertisement
                                     </button>
                                 </div>
                             </form>
@@ -1891,17 +1896,17 @@ const AdminDashboard = ({
                             <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 bg-slate-50/60 px-5 py-4">
                                 <div className="min-w-0">
                                     <h3 className="text-base font-black text-slate-900">
-                                        Hindura ijambo ry'ibanga
+                                        Change password
                                     </h3>
                                     <p className="mt-0.5 text-xs text-slate-400">
-                                        Emeza ijambo ry'ibanga ririho mbere yo guhitamo rishya.
+                                        Confirm your current password before choosing a new one.
                                     </p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setShowChangePassword(false)}
                                     className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                                    aria-label="Hagarika"
+                                    aria-label="Close"
                                 >
                                     ✕
                                 </button>
@@ -1909,7 +1914,7 @@ const AdminDashboard = ({
 
                             <form onSubmit={handleChangePassword} className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 scrollbar-thin sm:p-6">
                                 <div className="grid gap-5 sm:grid-cols-2">
-                                    <FormField label="Ijambo ry'ibanga ririho">
+                                    <FormField label="Current password">
                                         <input
                                             type="password"
                                             value={currentPassword}
@@ -1920,7 +1925,7 @@ const AdminDashboard = ({
                                         />
                                     </FormField>
 
-                                    <FormField label="Ijambo ry'ibanga rishya">
+                                    <FormField label="New password">
                                         <input
                                             type="password"
                                             value={newPassword}
@@ -1933,7 +1938,7 @@ const AdminDashboard = ({
                                     </FormField>
                                 </div>
 
-                                <FormField label="Emeza ijambo ry'ibanga rishya">
+                                <FormField label="Confirm new password">
                                     <input
                                         type="password"
                                         value={confirmPassword}
@@ -1951,13 +1956,13 @@ const AdminDashboard = ({
                                         onClick={() => setShowChangePassword(false)}
                                         className="w-full rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 sm:w-auto"
                                     >
-                                        Hagarika
+                                        Cancel
                                     </button>
                                     <button
                                         type="submit"
                                         className="w-full rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-blue-700 sm:w-auto"
                                     >
-                                        Hindura
+                                        Change password
                                     </button>
                                 </div>
                             </form>
@@ -1977,21 +1982,21 @@ const AdminDashboard = ({
                                         Change Email
                                     </h3>
                                     <p className="mt-0.5 text-xs text-slate-400">
-                                        Emeza ijambo ry'ibanga ririho mbere yo guhindura imeyili.
+                                        Confirm your current password before changing your email.
                                     </p>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setShowChangeEmail(false)}
                                     className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                                    aria-label="Hagarika"
+                                    aria-label="Close"
                                 >
                                     ✕
                                 </button>
                             </div>
 
                             <form onSubmit={handleChangeEmail} className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 scrollbar-thin sm:p-6">
-                                <FormField label="Imeyili mishya">
+                                <FormField label="New email">
                                     <input
                                         type="email"
                                         value={newEmail}
@@ -2002,7 +2007,7 @@ const AdminDashboard = ({
                                     />
                                 </FormField>
 
-                                <FormField label="Ijambo ry'ibanga ririho">
+                                <FormField label="Current password">
                                     <input
                                         type="password"
                                         value={currentPassword}
@@ -2019,7 +2024,7 @@ const AdminDashboard = ({
                                         onClick={() => setShowChangeEmail(false)}
                                         className="w-full rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 sm:w-auto"
                                     >
-                                        Hagarika
+                                        Cancel
                                     </button>
                                     <button
                                         type="submit"
@@ -2039,35 +2044,35 @@ const AdminDashboard = ({
 
                     <section className="mb-5 grid grid-cols-2 gap-3 sm:mb-6 sm:grid-cols-3 lg:grid-cols-5">
                         <StatCard
-                            label="Inkuru zose"
+                            label="Total articles"
                             value={statistics.total}
                             icon="📰"
                             color="blue"
                         />
 
                         <StatCard
-                            label="Zitegereje gusuzumwa"
+                            label="Pending review"
                             value={statistics.pending}
                             icon="⏳"
                             color="amber"
                         />
 
                         <StatCard
-                            label="Zemejwe"
+                            label="Approved"
                             value={statistics.approved}
                             icon="✓"
                             color="emerald"
                         />
 
                         <StatCard
-                            label="Zanzwe"
+                            label="Rejected"
                             value={statistics.rejected}
                             icon="✕"
                             color="red"
                         />
 
                         <StatCard
-                            label="Ibigambi"
+                            label="Comments"
                             value={statistics.comments}
                             icon="💬"
                             color="purple"
@@ -2082,11 +2087,11 @@ const AdminDashboard = ({
                         >
                             <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <p className="text-xs font-bold uppercase tracking-wide text-blue-600">Imicungire</p>
-                                    <h2 className="mt-1 text-lg font-black text-slate-900">📊 Imikorere y'Employees</h2>
-                                    <p className="mt-1 text-sm text-slate-600">Reba imikorere y'abakozi n'abanditsi bakuru.</p>
+                                    <p className="text-xs font-bold uppercase tracking-wide text-blue-600">Management</p>
+                                    <h2 className="mt-1 text-lg font-black text-slate-900">📊 Employee Performance</h2>
+                                    <p className="mt-1 text-sm text-slate-600">Review employee and Chief Editor performance.</p>
                                 </div>
-                                <span className="shrink-0 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white">Reba Imikorere →</span>
+                                <span className="shrink-0 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white">View performance →</span>
                             </div>
                         </button>
                         <button
@@ -2096,11 +2101,11 @@ const AdminDashboard = ({
                         >
                             <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <p className="text-xs font-bold uppercase tracking-wide text-emerald-600">Imicungire</p>
-                                    <h2 className="mt-1 text-lg font-black text-slate-900">👥 Konti n'Inkuru</h2>
-                                    <p className="mt-1 text-sm text-slate-600">Genzura konti n'amateka yuzuye y'inkuru.</p>
+                                    <p className="text-xs font-bold uppercase tracking-wide text-emerald-600">Management</p>
+                                    <h2 className="mt-1 text-lg font-black text-slate-900">👥 Accounts & Articles</h2>
+                                    <p className="mt-1 text-sm text-slate-600">Manage accounts and review article history.</p>
                                 </div>
-                                <span className="shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Fungura →</span>
+                                <span className="shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Open →</span>
                             </div>
                         </button>
                     </section>
@@ -2126,10 +2131,10 @@ const AdminDashboard = ({
                                 </span>
                                 <div className="min-w-0">
                                     <h2 className="truncate text-base font-black text-slate-900">
-                                        Ibitekerezo byose
+                                        All comments
                                     </h2>
                                     <p className="mt-0.5 text-xs text-slate-400">
-                                        Reba ibisobanuro by'abasomyi ku nkuru zose.
+                                        Review reader comments on all articles.
                                     </p>
                                 </div>
                             </div>
@@ -2162,11 +2167,11 @@ const AdminDashboard = ({
 
                                 {loadingComments ? (
                                     <p className="py-6 text-center text-sm text-slate-500">
-                                        Birimo gutwara ibitekerezo...
+                                        Loading comments...
                                     </p>
                                 ) : allComments.length === 0 ? (
                                     <p className="py-6 text-center text-sm text-slate-500">
-                                        Nta bitekerezo bihari.
+                                        No comments found.
                                     </p>
                                 ) : (
                                     <div className="max-h-[480px] space-y-3 overflow-y-auto pr-1">
@@ -2189,7 +2194,7 @@ const AdminDashboard = ({
                                                             <div className="flex flex-wrap items-center gap-2">
 
                                                                 <span className="text-sm font-black text-slate-900">
-                                                                    {comment.name || comment.user_name || comment.author || "Nturwaho"}
+                                                                    {comment.name || comment.user_name || comment.author || "Anonymous"}
                                                                 </span>
 
                                                                 {comment.post_title && (
@@ -2206,7 +2211,7 @@ const AdminDashboard = ({
 
                                                             {comment.created_at && (
                                                                 <p className="mt-2 text-[11px] text-slate-400">
-                                                                    {new Date(comment.created_at).toLocaleString()}
+                                                                    {new Date(comment.created_at).toLocaleString("en-US")}
                                                                 </p>
                                                             )}
 
@@ -2217,7 +2222,7 @@ const AdminDashboard = ({
                                                             onClick={() => handleDeleteAllComment(commentId)}
                                                             className="flex-shrink-0 rounded-lg bg-red-50 px-2 py-1 text-[10px] font-black text-red-600 hover:bg-red-600 hover:text-white"
                                                         >
-                                                            Gusiba
+                                                            Delete
                                                         </button>
 
                                                     </div>
@@ -2246,7 +2251,7 @@ const AdminDashboard = ({
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <h2 className="text-lg font-black text-slate-900">
-                                                    Inkuru
+                                                    Articles
                                                 </h2>
 
                                                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">
@@ -2255,7 +2260,7 @@ const AdminDashboard = ({
                                             </div>
 
                                             <p className="mt-1 text-xs text-slate-400">
-                                                Suzuma kandi uyigenzure inkuru zatewe mu ubwanditsi.
+                                                Review and manage submitted articles.
                                             </p>
                                         </div>
 
@@ -2264,7 +2269,7 @@ const AdminDashboard = ({
                                                 onClick={exportPosts}
                                                 className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
                                             >
-                                                📥 Kuramo
+                                                📥 Export
                                             </button>
 
                                             <button
@@ -2283,7 +2288,7 @@ const AdminDashboard = ({
                                                     }
                                                 `}
                                             >
-                                                ⚙ Izuza
+                                                ⚙ Filters
                                             </button>
 
                                             <div className="hidden overflow-hidden rounded-xl border border-slate-200 sm:flex">
@@ -2326,7 +2331,7 @@ const AdminDashboard = ({
                                                 onChange={(e) =>
                                                     setSearch(e.target.value)
                                                 }
-                                                placeholder="Shakisha inkuru..."
+                                                placeholder="Search articles..."
                                                 className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                                             />
                                         </div>
@@ -2339,15 +2344,15 @@ const AdminDashboard = ({
                                             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium outline-none focus:border-blue-500 md:w-auto"
                                         >
                                             <option value="newest">
-                                                Inyanya zikipiranya
+                                                Newest first
                                             </option>
 
                                             <option value="oldest">
-                                                Inyanya zizirizaga
+                                                Oldest first
                                             </option>
 
                                             <option value="title">
-                                                Umutwe A-Z
+                                                Title A–Z
                                             </option>
                                         </select>
                                     </div>
@@ -2357,7 +2362,7 @@ const AdminDashboard = ({
                                         <div className="grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
                                             <div className="min-w-0">
                                                 <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">
-                                                    Ibyiciro
+                                                    Categories
                                                 </label>
 
                                                 <select
@@ -2372,14 +2377,14 @@ const AdminDashboard = ({
                                                     className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"
                                                 >
                                                     <option value="All">
-                                                        Ibyiciro byose
+                                                        All categories
                                                     </option>
 
                                                     {DEPARTMENTS.map(
                                                         (department) => (
                                                             <option
                                                                 key={
-                                                                    department.name
+                                                                    translateCategory(department.name, "en")
                                                                 }
                                                                 value={
                                                                     department.name
@@ -2399,7 +2404,7 @@ const AdminDashboard = ({
 
                                             <div className="min-w-0">
                                                 <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-500">
-                                                    Imimerere
+                                                    Status
                                                 </label>
 
                                                 <select
@@ -2412,19 +2417,19 @@ const AdminDashboard = ({
                                                     className="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"
                                                 >
                                                     <option value="all">
-                                                        Imimerere yose
+                                                        All statuses
                                                     </option>
 
                                                     <option value="pending">
-                                                        Zitegereje gusuzumwa
+                                                        Pending review
                                                     </option>
 
                                                     <option value="approved">
-                                                        Zemejwe
+                                                        Approved
                                                     </option>
 
                                                     <option value="rejected">
-                                                        Zanzwe
+                                                        Rejected
                                                     </option>
                                                 </select>
                                             </div>
@@ -2443,7 +2448,7 @@ const AdminDashboard = ({
                                                     POST_STATUSES.PENDING
                                                 )
                                             }
-                                            label="Zitegereje gusuzumwa"
+                                            label="Pending review"
                                             count={statistics.pending}
                                             color="amber"
                                         />
@@ -2458,7 +2463,7 @@ const AdminDashboard = ({
                                                     POST_STATUSES.APPROVED
                                                 )
                                             }
-                                            label="Zemejwe"
+                                            label="Approved"
                                             count={statistics.approved}
                                             color="emerald"
                                         />
@@ -2473,7 +2478,7 @@ const AdminDashboard = ({
                                                     POST_STATUSES.REJECTED
                                                 )
                                             }
-                                            label="Zanzwe"
+                                            label="Rejected"
                                             count={statistics.rejected}
                                             color="red"
                                         />
@@ -2512,14 +2517,14 @@ const AdminDashboard = ({
                                                 className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                                             />
 
-                                            <span>Toranya byose byatemuye</span>
+                                            <span>Select all visible</span>
                                         </label>
 
                                         {selectedPosts.length > 0 && (
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-xs font-semibold text-slate-500">
                                                     {selectedPosts.length}{" "}
-                                                    zatoranyijwe
+                                                    selected
                                                 </span>
 
                                                 <button
@@ -2528,7 +2533,7 @@ const AdminDashboard = ({
                                                     }
                                                     className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
                                                 >
-                                                    ✓ Emeza
+                                                    ✓ Approve
                                                 </button>
 
                                                 <button
@@ -2537,7 +2542,7 @@ const AdminDashboard = ({
                                                     }
                                                     className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700"
                                                 >
-                                                    ✕ Anga
+                                                    ✕ Reject
                                                 </button>
 
                                                 <button
@@ -2546,14 +2551,14 @@ const AdminDashboard = ({
                                                     }
                                                     className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-600 hover:text-white"
                                                 >
-                                                    🗑 Siba
+                                                    🗑 Delete
                                                 </button>
 
                                                 <button
                                                     onClick={clearSelection}
                                                     className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
                                                 >
-                                                    Siba
+                                                    Clear selection
                                                 </button>
                                             </div>
                                         )}
@@ -2570,7 +2575,7 @@ const AdminDashboard = ({
                                         onClick={() => loadPosts()}
                                         className="self-start font-bold underline sm:self-auto"
                                     >
-                                        Gerageza
+                                        Try again
                                     </button>
                                 </div>
                             )}
@@ -2601,11 +2606,11 @@ const AdminDashboard = ({
                                         </div>
 
                                         <h3 className="font-bold text-slate-800">
-                                            Nta nkuru zabonetse
+                                            No articles found
                                         </h3>
 
                                         <p className="mt-1 text-sm text-slate-500">
-                                            Gerageza guhindura isango cyangwa usohore inkuru nshya.
+                                            Adjust the filters or create a new article.
                                         </p>
 
                                         <button
@@ -2618,7 +2623,7 @@ const AdminDashboard = ({
                                             }}
                                             className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
                                         >
-                                            Gushyira isango mu ntangiriro
+                                            Clear filters
                                         </button>
                                     </div>
                                 ) : (
@@ -2664,7 +2669,7 @@ const AdminDashboard = ({
                             {filteredPosts.length > 0 && (
                                 <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                                     <p className="text-xs text-slate-500">
-                                        Kwerekana{" "}
+                                        Showing{" "}
                                         <strong>
                                             {(currentPage - 1) *
                                                 PAGE_SIZE +
@@ -2677,7 +2682,7 @@ const AdminDashboard = ({
                                                 filteredPosts.length
                                             )}
                                         </strong>{" "}
-                                        muri{" "}
+                                        of{" "}
                                         <strong>
                                             {filteredPosts.length}
                                         </strong>
@@ -2693,7 +2698,7 @@ const AdminDashboard = ({
                                             }
                                             className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:text-sm"
                                         >
-                                            ← Ibanza
+                                            ← Previous
                                         </button>
 
                                         <span className="shrink-0 rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white sm:text-sm">
@@ -2714,7 +2719,7 @@ const AdminDashboard = ({
                                             }
                                             className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:text-sm"
                                         >
-                                            Ikurikira →
+                                            Next →
                                         </button>
                                     </div>
                                 </div>
@@ -2728,23 +2733,23 @@ const AdminDashboard = ({
                             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                                 <div className="mb-4">
                                     <h3 className="font-black text-slate-900">
-                                        Ibikorwa vyihutiraho
+                                        Quick Actions
                                     </h3>
 
                                     <p className="mt-1 text-xs text-slate-400">
-                                        Ibikorwa bisanzwe mu kigo
+                                        Common administration tasks
                                     </p>
                                 </div>
 
                                 <div className="space-y-2">
                                     <QuickAction
                                         icon="👤"
-                                        label="Ongeraho umukozi"
+                                        label="Add Employee"
                                         onClick={() =>
                                             onCreateEmployee
                                                 ? quickAction(
                                                     onCreateEmployee,
-                                                    "Kongera umukozi birabonetse."
+                                                    "Add employee"
                                                 )
                                                 : setShowCreateEmployee(
                                                     true
@@ -2754,12 +2759,12 @@ const AdminDashboard = ({
 
                                     <QuickAction
                                         icon="🛡️"
-                                        label="Ongeraho umwanditsi mukuru"
+                                        label="Add Chief Editor"
                                         onClick={() =>
                                             onCreateChiefEditor
                                                 ? quickAction(
                                                     onCreateChiefEditor,
-                                                    "Kongera umwanditsi mukuru birabonetse."
+                                                    "Add Chief Editor"
                                                 )
                                                 : setShowCreateChief(
                                                     true
@@ -2769,12 +2774,12 @@ const AdminDashboard = ({
 
                                     <QuickAction
                                         icon="📢"
-                                        label="Tangaza"
+                                        label="Publish Advertisement"
                                         onClick={() =>
                                             onPostAdvertisement
                                                 ? quickAction(
                                                     onPostAdvertisement,
-                                                    "Kongera itangazo birabonetse."
+                                                    "Create advertisement"
                                                 )
                                                 : setShowCreateAd(true)
                                         }
@@ -2807,11 +2812,11 @@ const AdminDashboard = ({
                                 <div className="mb-4 flex items-center justify-between gap-3">
                                     <div className="min-w-0">
                                         <h3 className="font-black text-slate-900">
-                                            Ibikorwa
+                                            Activity
                                         </h3>
 
                                         <p className="mt-1 text-xs text-slate-400">
-                                            Igihe gishya ku rubuga
+                                            Latest site activity
                                         </p>
                                     </div>
 
@@ -2821,11 +2826,11 @@ const AdminDashboard = ({
                                 <div className="rounded-xl bg-slate-50 p-4">
                                     <p className="break-words text-sm font-medium text-slate-700">
                                         {statusMessage ||
-                                            "Urubuga rushya neza."}
+                                            "The site is up to date."}
                                     </p>
 
                                     <p className="mt-1 text-xs text-slate-400">
-                                        Kuvugurura byarakora
+                                        Last updated
                                     </p>
                                 </div>
                             </div>
@@ -2834,11 +2839,11 @@ const AdminDashboard = ({
                             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                                 <div className="mb-4">
                                     <h3 className="font-black text-slate-900">
-                                        Ibyiciro
+                                        Categories
                                     </h3>
 
                                     <p className="mt-1 text-xs text-slate-400">
-                                        Imigabane y'inkuru
+                                        Article distribution
                                     </p>
                                 </div>
 
@@ -2872,7 +2877,7 @@ const AdminDashboard = ({
                                                 <div className="mb-1 flex min-w-0 items-center justify-between gap-3">
                                                     <span className="min-w-0 truncate text-xs font-semibold text-slate-600">
                                                         {department.icon}{" "}
-                                                        {department.name}
+                                                        {translateCategory(department.name, "en")}
                                                     </span>
 
                                                     <span className="shrink-0 text-xs font-bold text-slate-400">
@@ -2909,17 +2914,17 @@ const AdminDashboard = ({
                     <div className="flex items-center justify-between gap-4 border-b border-slate-100 bg-slate-50/60 px-5 py-4">
                         <div className="min-w-0">
                             <h3 className="text-base font-black text-slate-900">
-                                Ongeraho Umukozi
+                                Add Employee
                             </h3>
                             <p className="mt-0.5 text-xs text-slate-400">
-                                Kurema konti y'umwanditsi.
+                                Create an employee account.
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={() => setShowCreateEmployee(false)}
                             className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                            aria-label="Hagarika"
+                            aria-label="Close"
                         >
                             ✕
                         </button>
@@ -2934,7 +2939,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setEmpName(e.target.value)
                                 }
-                                placeholder="Izina ryuzuye"
+                                placeholder="Full name"
                                 className="form-input"
                             />
 
@@ -2943,7 +2948,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setEmpEmail(e.target.value)
                                 }
-                                placeholder="Imeyili"
+                                placeholder="Email"
                                 type="email"
                                 className="form-input"
                             />
@@ -2953,7 +2958,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setEmpPhone(e.target.value)
                                 }
-                                placeholder="Telefoni (byibuze)"
+                                placeholder="Phone (optional)"
                                 className="form-input"
                             />
 
@@ -2962,7 +2967,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setEmpPassword(e.target.value)
                                 }
-                                placeholder="Ijambo ry'ibanga"
+                                placeholder="Password"
                                 type="password"
                                 className="form-input"
                             />
@@ -2973,13 +2978,13 @@ const AdminDashboard = ({
                                 onClick={() => setShowCreateEmployee(false)}
                                 className="w-full rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 sm:w-auto"
                             >
-                                Hagarika
+                                Cancel
                             </button>
                             <button
                                 type="submit"
                                 className="w-full rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-emerald-700 sm:w-auto"
                             >
-                                Kurema
+                                Create
                             </button>
                         </div>
                     </form>
@@ -2994,8 +2999,8 @@ const AdminDashboard = ({
                     maxWidth="max-w-md"
                 >
                     <ModalHeader
-                        title="Ongeraho Umwanditsi Mukuru"
-                        description="Kurema konti y'umwanditsi mukuru."
+                        title="Add Chief Editor"
+                        description="Create a Chief Editor account."
                         onClose={() => setShowCreateChief(false)}
                     />
 
@@ -3009,7 +3014,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setChiefName(e.target.value)
                                 }
-                                placeholder="Izina ryuzuye"
+                                placeholder="Full name"
                                 className="form-input"
                             />
 
@@ -3018,7 +3023,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setChiefEmail(e.target.value)
                                 }
-                                placeholder="Imeyili"
+                                placeholder="Email"
                                 type="email"
                                 className="form-input"
                             />
@@ -3028,7 +3033,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setChiefPhone(e.target.value)
                                 }
-                                placeholder="Telefoni (byibuze)"
+                                placeholder="Phone (optional)"
                                 className="form-input"
                             />
 
@@ -3037,7 +3042,7 @@ const AdminDashboard = ({
                                 onChange={(e) =>
                                     setChiefPassword(e.target.value)
                                 }
-                                placeholder="Ijambo ry'ibanga"
+                                placeholder="Password"
                                 type="password"
                                 className="form-input"
                             />
@@ -3045,7 +3050,7 @@ const AdminDashboard = ({
 
                         <ModalFooter
                             onCancel={() => setShowCreateChief(false)}
-                            confirmText="Kurema"
+                            confirmText="Create"
                             confirmClass="bg-indigo-600 hover:bg-indigo-700"
                             confirmType="submit"
                         />
@@ -3060,7 +3065,7 @@ const AdminDashboard = ({
                     key={`edit-${editingPostId}`}
                     initial={editInitial}
                     categories={DEPARTMENTS}
-                    submitLabel="Vugurura inkuru"
+                    submitLabel="Update article"
                     saving={editSaving}
                     onSubmit={handleSubmitEdit}
                     onCancel={closeEdit}
@@ -3078,8 +3083,8 @@ const AdminDashboard = ({
                     getStatus={normalizeStatus}
                     formatDate={(post) => {
                         const date = post.createdDate || post.created_at || post.createdAt;
-                        if (!date) return "Nta itariki";
-                        try { return new Date(date).toLocaleString(); } catch { return String(date); }
+                        if (!date) return "Date unavailable";
+                        try { return new Date(date).toLocaleString("en-US"); } catch { return String(date); }
                     }}
                     saving={editSaving}
                 />
@@ -3109,11 +3114,11 @@ const AccountsPanel = ({
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-4">
                 <h3 className="font-black text-slate-900">
-                    Amakonti n'Ibyangamwa
+                Accounts & Advertisements
                 </h3>
 
                 <p className="mt-1 text-xs text-slate-400">
-                    Amakuru agezweho y'ubushakashatsi
+                    Current account and advertisement data
                 </p>
             </div>
 
@@ -3123,7 +3128,7 @@ const AccountsPanel = ({
                     title="Employees"
                     count={employees.length}
                     items={employees}
-                    emptyText="Nta baakozi bihari"
+                    emptyText="No employees found."
                     onEdit={onEditEmployee}
                     onDelete={onDeleteEmployee}
                     renderItem={(item) => (
@@ -3139,7 +3144,7 @@ const AccountsPanel = ({
                     title="Chief Editors"
                     count={chiefEditors.length}
                     items={chiefEditors}
-                    emptyText="Nta banditsi bakuru bihari"
+                    emptyText="No Chief Editors found."
                     onEdit={onEditChief}
                     onDelete={onDeleteChief}
                     renderItem={(item) => (
@@ -3152,10 +3157,10 @@ const AccountsPanel = ({
 
 
                 <AccountSection
-                    title="Ibyangamwa"
+                    title="Advertisements"
                     count={advertisements.length}
                     items={advertisements}
-                    emptyText="Nta vyangamwa bihari"
+                    emptyText="No advertisements found."
                     onEdit={onEditAd}
                     onDelete={onDeleteAd}
                     onSend={onSendAd}
@@ -3165,16 +3170,16 @@ const AccountsPanel = ({
                                 {item.image ? (
                                     <OptimizedImage src={item.image} alt={item.title || 'ad'} widths={RESOLUTION_WIDTHS.THUMB} sizes="80px" loading="lazy" className="h-12 w-12 flex-none rounded-md object-cover sm:h-14 sm:w-14 md:h-20 md:w-20" />
                                 ) : (
-                                    <div className="h-12 w-12 flex-none rounded-md bg-slate-200 text-xs text-slate-500 flex items-center justify-center sm:h-14 sm:w-14 md:h-20 md:w-20">Nta
-                                        ifoto</div>
+                                    <div className="h-12 w-12 flex-none rounded-md bg-slate-200 text-xs text-slate-500 flex items-center justify-center sm:h-14 sm:w-14 md:h-20 md:w-20">No
+                                        image</div>
                                 )}
 
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm sm:text-base md:text-lg font-semibold text-slate-700">{item.title || item.name || 'Nta mutwe'}</p>
+                                    <p className="truncate text-sm sm:text-base md:text-lg font-semibold text-slate-700">{item.title || item.name || 'Untitled advertisement'}</p>
                                     <p className="mt-0.5 truncate text-xs sm:text-sm text-slate-400">{item.description || item.summary || ''}</p>
 
                                     {item.link || item.target_url ? (
-                                        <a href={item.link || item.target_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] font-medium text-indigo-600 hover:underline">Fungura</a>
+                                        <a href={item.link || item.target_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] font-medium text-indigo-600 hover:underline">Open</a>
                                     ) : null}
                                 </div>
                             </div>
@@ -3215,9 +3220,9 @@ const AccountSection = ({
 
                                 {(onEdit || onDelete || onSend) && (
                                     <div className="ml-3 flex items-center gap-2">
-                                        {onSend && <button onClick={() => onSend(item)} className="text-sm sm:text-xs text-emerald-600 hover:underline">Ohora</button>}
-                                        {onEdit && <button onClick={() => onEdit(item)} className="text-sm sm:text-xs text-blue-600 hover:underline">Hindura</button>}
-                                        {onDelete && <button onClick={() => onDelete(item.id)} className="text-sm sm:text-xs text-red-600 hover:underline">Siba</button>}
+                                        {onSend && <button onClick={() => onSend(item)} className="text-sm sm:text-xs text-emerald-600 hover:underline">Publish</button>}
+                                        {onEdit && <button onClick={() => onEdit(item)} className="text-sm sm:text-xs text-blue-600 hover:underline">Edit</button>}
+                                        {onDelete && <button onClick={() => onDelete(item.id)} className="text-sm sm:text-xs text-red-600 hover:underline">Delete</button>}
                                     </div>
                                 )}
                             </li>
@@ -3245,7 +3250,7 @@ const StatusBadge = ({ post }) => {
         return (
             <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 shadow-sm sm:text-xs">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                Yemewe
+                Approved
             </span>
         );
     }
@@ -3254,7 +3259,7 @@ const StatusBadge = ({ post }) => {
         return (
             <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700 shadow-sm sm:text-xs">
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
-                Yanzwe
+                Rejected
             </span>
         );
     }
@@ -3262,7 +3267,7 @@ const StatusBadge = ({ post }) => {
     return (
         <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-700 shadow-sm sm:text-xs">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-            Irimo gusuzumwa
+            Pending
         </span>
     );
 };
@@ -3454,28 +3459,30 @@ const PostCard = ({
             <div className="flex min-w-0 flex-1 flex-col p-4">
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="max-w-full truncate rounded-md bg-blue-50 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-blue-700 sm:text-[10px]">
-                        {post.category || "Amakuru"}
+                        {translateCategory(post.category || "Amakuru", "en")}
                     </span>
+
+                    <ArticleLanguageBadge language={post.language} />
 
                     {isAmakuruCategory(post.category) && post.amakuru_department && (
                         <span className="max-w-full truncate rounded-md bg-red-50 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-red-700 sm:text-[10px]">
-                            {post.amakuru_department}
+                            {translateAmakuruDepartment(post.amakuru_department, "en")}
                         </span>
                     )}
 
                     {post.priority && (
                         <span className="shrink-0 rounded-md bg-red-50 px-2 py-1 text-[9px] font-bold uppercase text-red-600 sm:text-[10px]">
-                            Igihitamwo
+                            Featured
                         </span>
                     )}
                 </div>
 
                 <h3 className="mt-3 line-clamp-2 break-words text-base font-black leading-6 text-slate-900">
-                    {post.title || "Inkuru itagira umutwe"}
+                    {post.title || "Untitled article"}
                 </h3>
 
                 <p className="mt-2 line-clamp-3 break-words text-sm leading-6 text-slate-500">
-                    {post.description || "Nta bisobanuro bihari."}
+                    {post.description || "No description provided."}
                 </p>
 
                 <div className="mt-4 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-400">
@@ -3484,8 +3491,8 @@ const PostCard = ({
                         {post.createdDate
                             ? new Date(
                                 post.createdDate
-                            ).toLocaleDateString()
-                            : "Nta itariki"}
+                            ).toLocaleDateString("en-US")
+                            : "Date unavailable"}
                     </span>
 
                     <span className="shrink-0">
@@ -3514,14 +3521,14 @@ const PostCard = ({
                         onClick={onView}
                         className="bg-slate-900 text-white hover:bg-blue-700"
                     >
-                        👁 Reba
+                        👁 View
                     </ActionButton>
 
                     <ActionButton
                         onClick={onEdit}
                         className="border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                     >
-                        ✎ Hindura
+                        ✎ Edit
                     </ActionButton>
 
                     {status !== "approved" && (
@@ -3529,7 +3536,7 @@ const PostCard = ({
                             onClick={onApprove}
                             className="bg-emerald-600 text-white hover:bg-emerald-700"
                         >
-                            ✓ Emeka
+                            ✓ Approve
                         </ActionButton>
                     )}
 
@@ -3538,7 +3545,7 @@ const PostCard = ({
                             onClick={onReject}
                             className="bg-red-600 text-white hover:bg-red-700"
                         >
-                            ✕ Anga
+                            ✕ Reject
                         </ActionButton>
                     )}
 
@@ -3547,7 +3554,7 @@ const PostCard = ({
                             onClick={onPending}
                             className="bg-amber-500 text-white hover:bg-amber-600"
                         >
-                            ↻ Gusuzumwa
+                            ↻ Return to review
                         </ActionButton>
                     )}
 
@@ -3555,7 +3562,7 @@ const PostCard = ({
                         onClick={onDelete}
                         className="border border-red-100 bg-red-50 text-red-600 hover:bg-red-100"
                     >
-                        🗑 Siba
+                        🗑 Delete
                     </ActionButton>
                 </div>
             </div>
@@ -3669,7 +3676,7 @@ const ModalHeader = ({
             <button
                 onClick={onClose}
                 className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Hagarika"
+                aria-label="Close"
             >
                 ✕
             </button>
@@ -3710,7 +3717,7 @@ const InlinePanel = ({
                     onClick={onClose}
                     className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-800"
                 >
-                    ✕ Fungura
+                    ✕ Close
                 </button>
             </div>
 
@@ -3738,7 +3745,7 @@ const ModalFooter = ({
                 onClick={onCancel}
                 className="w-full rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 sm:w-auto"
             >
-                Hagarika
+                Cancel
             </button>
 
             <button
@@ -3797,14 +3804,14 @@ const AdPreview = ({
     return (
         <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 sm:p-4">
             <p className="mb-3 text-xs font-bold text-slate-700">
-                Iherezo ry'itangazo
+                Advertisement Preview
             </p>
 
             <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
                 {previewUrl ? (
                     <OptimizedImage
                         src={previewUrl}
-                        alt="Iherezo ry'itangazo"
+                        alt="Advertisement preview"
                         widths={RESOLUTION_WIDTHS.THUMB}
                         sizes="80px"
                         loading="lazy"
@@ -3812,17 +3819,17 @@ const AdPreview = ({
                     />
                 ) : (
                     <div className="flex h-20 w-full shrink-0 items-center justify-center rounded-lg bg-slate-200 text-xs text-slate-500 sm:w-20">
-                        Nta ifoto
+                        No image
                     </div>
                 )}
 
                 <div className="min-w-0 flex-1">
                     <div className="break-words text-sm font-bold text-slate-900">
-                        {title || "Umutwe"}
+                        {title || "Title"}
                     </div>
 
                     <div className="mt-1 break-words text-xs leading-5 text-slate-600">
-                        {description || "Ibisobanuro"}
+                        {description || "Description"}
                     </div>
 
                     {targetUrl && (
@@ -3869,10 +3876,10 @@ const PostDetailModal = ({
                         </div>
                         <div>
                             <p className="text-xs font-black uppercase tracking-wide text-blue-600">
-                                Isuzuma ry'inkuru
+                                Article Review
                             </p>
                             <p className="text-xs text-slate-400">
-                                Umuyobozi
+                                Administrator
                             </p>
                         </div>
                     </div>
@@ -3888,8 +3895,10 @@ const PostDetailModal = ({
                     <div className="mb-5 flex flex-wrap items-center gap-3">
                         <StatusBadge post={post} />
                         <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-700">
-                            {post.category || "Amakuru"}
+                            {translateCategory(post.category || "Amakuru", "en")}
                         </span>
+
+                        <ArticleLanguageBadge language={post.language} />
 
                         {isAmakuruCategory(post.category) && post.amakuru_department && (
                             <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-black text-red-700">
@@ -3899,14 +3908,14 @@ const PostDetailModal = ({
                     </div>
 
                     <h2 className="text-2xl font-black leading-tight text-slate-900 sm:text-4xl">
-                        {post.title || "Inkuru itagira umutwe"}
+                        {post.title || "Untitled article"}
                     </h2>
 
                     <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-slate-400">
                         <span>
-                            Wanditse:{" "}
+                            Author:{" "}
                             <strong className="text-slate-700">
-                                {post.Author || post.author || post.author_name || "Umukozi"}
+                                {post.Author || post.author || post.author_name || "Employee"}
                             </strong>
                         </span>
                         <span>{formatDate(post)}</span>
@@ -3924,7 +3933,7 @@ const PostDetailModal = ({
                     )}
 
                     <div className="mt-6 whitespace-pre-wrap text-base leading-8 text-slate-700">
-                        {post.description || post.content || "Nta bisobanuro bihari."}
+                        {post.description || post.content || "No description provided."}
                     </div>
 
                     {collectYoutubeUrls(post).length > 0 && (
@@ -3955,10 +3964,10 @@ const PostDetailModal = ({
 
                     <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-5">
                         <p className="text-xs font-black uppercase tracking-wide text-slate-500">
-                            Izina ry'ubusobanuro
+                            Review status
                         </p>
                         <p className="mt-1 text-sm text-slate-500">
-                            Inkuru zemerewe zizerekanwa ku rubuga rishingiye.
+                            Approved articles will be published on the website.
                         </p>
 
                         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -3969,14 +3978,14 @@ const PostDetailModal = ({
                                         disabled={saving}
                                         className="flex-1 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50"
                                     >
-                                        ✓ Emeka kandi utangaze
+                                        ✓ Approve and publish
                                     </button>
                                     <button
                                         onClick={() => onStatusChange(postId, "rejected")}
                                         disabled={saving}
                                         className="flex-1 rounded-xl bg-red-600 px-5 py-3 text-sm font-black text-white hover:bg-red-700 disabled:opacity-50"
                                     >
-                                        ✕ Anga inkuru
+                                        ✕ Reject article
                                     </button>
                                 </>
                             )}
@@ -3987,7 +3996,7 @@ const PostDetailModal = ({
                                     disabled={saving}
                                     className="w-full rounded-xl bg-amber-500 px-5 py-3 text-sm font-black text-white hover:bg-amber-600 disabled:opacity-50"
                                 >
-                                    ↻ Subiza gusuzumwa
+                                    ↻ Return to review
                                 </button>
                             )}
 
@@ -3997,7 +4006,7 @@ const PostDetailModal = ({
                                     disabled={saving}
                                     className="w-full rounded-xl bg-amber-500 px-5 py-3 text-sm font-black text-white hover:bg-amber-600 disabled:opacity-50"
                                 >
-                                    ↻ Subiza gusuzumwa
+                                    ↻ Return to review
                                 </button>
                             )}
                         </div>
@@ -4007,10 +4016,10 @@ const PostDetailModal = ({
                         <div className="mb-4 flex items-center justify-between">
                             <div>
                                 <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-                                    Ibitekerezo
+                                    Comments
                                 </p>
                                 <h3 className="mt-1 text-lg font-black text-slate-900">
-                                    Ibitekerezo by'abasomi
+                                    Reader comments
                                 </h3>
                             </div>
                             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">
@@ -4020,7 +4029,7 @@ const PostDetailModal = ({
 
                         {loadingComments ? (
                             <p className="py-6 text-center text-sm text-slate-500">
-                                Birimo gutwara ibitekerezo...
+                                Loading comments...
                             </p>
                         ) : Array.isArray(post.comments) && post.comments.length > 0 ? (
                             <div className="space-y-3">
@@ -4045,7 +4054,7 @@ const PostDetailModal = ({
                                                         onClick={() => onDeleteComment(commentId)}
                                                         className="shrink-0 rounded-lg bg-red-50 px-3 py-2 text-[10px] font-black text-red-600 hover:bg-red-600 hover:text-white"
                                                     >
-                                                        Siba
+                                                        Delete
                                                     </button>
                                                 )}
                                             </div>
@@ -4055,7 +4064,7 @@ const PostDetailModal = ({
                             </div>
                         ) : (
                             <div className="rounded-2xl bg-slate-50 p-6 text-center text-sm font-semibold text-slate-400">
-                                Nta bitekerezo bihari kuri iyi nkuru.
+                                No comments on this article.
                             </div>
                         )}
                     </div>

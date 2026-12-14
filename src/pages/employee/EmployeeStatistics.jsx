@@ -30,7 +30,7 @@ function monthlyBuckets(posts) {
   const buckets = [];
   for (let i = 5; i >= 0; i--) {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const label = date.toLocaleDateString("rw-RW", { month: "short" });
+    const label = date.toLocaleDateString("en-US", { month: "short" });
     buckets.push({ label, count: 0 });
   }
 
@@ -84,7 +84,7 @@ function ApprovalDonut({ approved, rejected, size = 150 }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <p className="text-2xl font-black text-slate-900">{Math.round(pct)}%</p>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Byemejwe</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Approved</p>
       </div>
     </div>
   );
@@ -102,7 +102,7 @@ export default function EmployeeStatistics() {
         const data = await getMyPosts();
         setPosts(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError(err?.message || "Ntanabonye guheruka imibare.");
+        setError("Unable to load statistics.");
       } finally {
         setLoading(false);
       }
@@ -152,20 +152,20 @@ export default function EmployeeStatistics() {
     };
   }, [posts]);
 
-  const userName = user?.full_name || user?.name || user?.email || "Umukozi";
+  const userName = user?.full_name || user?.name || user?.email || "Employee";
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Imibare y'ubwanditsi</h2>
-          <p className="text-sm text-slate-500">Imibare yubakiye ku nkuru zawe zose, {userName}</p>
+          <h2 className="text-xl font-bold text-slate-900">Article Statistics</h2>
+          <p className="text-sm text-slate-500">Statistics for all your articles, {userName}</p>
         </div>
         <Link
           to="/employee/create"
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
         >
-          <PenSquare className="h-4 w-4" /> Kora Inkuru
+          <PenSquare className="h-4 w-4" /> Create Article
         </Link>
       </div>
 
@@ -180,21 +180,21 @@ export default function EmployeeStatistics() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <EmployeeStatCard label="Inkuru zose" value={stats.total} icon={<Newspaper className="h-5 w-5" />} accent="blue" hint="Zanditswe muri twitter yawe" />
-            <EmployeeStatCard label="Views zose" value={stats.views} icon={<Eye className="h-5 w-5" />} accent="purple" hint={`+${(stats.views * 0.03).toLocaleString(undefined, { maximumFractionDigits: 0 })} zanditswe muri iyi cyumweru*`} />
-            <EmployeeStatCard label="Drafts" value={stats.counts.draft} icon={<FileText className="h-5 w-5" />} accent="slate" hint="Zikiri mu kuyikorana" />
-            <EmployeeStatCard label="Approval rate" value={`${stats.approvalRate}%`} icon={<Percent className="h-5 w-5" />} accent="emerald" hint={`${stats.counts.approved} zemejwe / ${stats.counts.rejected} zanzwe`} />
+            <EmployeeStatCard label="Total articles" value={stats.total} icon={<Newspaper className="h-5 w-5" />} accent="blue" hint="Articles you have submitted" />
+            <EmployeeStatCard label="Total views" value={stats.views} icon={<Eye className="h-5 w-5" />} accent="purple" hint={`+${(stats.views * 0.03).toLocaleString(undefined, { maximumFractionDigits: 0 })} estimated this week*`} />
+            <EmployeeStatCard label="Drafts" value={stats.counts.draft} icon={<FileText className="h-5 w-5" />} accent="slate" hint="Articles still in progress" />
+            <EmployeeStatCard label="Approval rate" value={`${stats.approvalRate}%`} icon={<Percent className="h-5 w-5" />} accent="emerald" hint={`${stats.counts.approved} approved / ${stats.counts.rejected} rejected`} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
               <div className="mb-5 flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900">Umusaruro ku kwezi</h2>
-                  <p className="text-xs text-slate-500">Inkuru 6 z'amezi ashyize</p>
+                  <h2 className="text-lg font-bold text-slate-900">Monthly Output</h2>
+                  <p className="text-xs text-slate-500">Articles from the past 6 months</p>
                 </div>
                 <span className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600">
-                  {stats.buckets.reduce((s, b) => s + b.count, 0)} zose
+                  {stats.buckets.reduce((s, b) => s + b.count, 0)} total
                 </span>
               </div>
 
@@ -217,17 +217,17 @@ export default function EmployeeStatistics() {
 
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-bold text-slate-900">Approval rate</h2>
-              <p className="text-xs text-slate-500">Urugero rw'inkuru zaje gukurwa ku rubuga</p>
+              <p className="text-xs text-slate-500">Share of reviewed articles approved</p>
               <div className="mt-5 flex flex-col items-center gap-4">
                 <ApprovalDonut approved={stats.counts.approved} rejected={stats.counts.rejected} />
                 <div className="grid w-full grid-cols-2 gap-2 text-center">
                   <div className="rounded-2xl bg-emerald-50 p-3">
                     <p className="text-xl font-black text-emerald-600">{stats.counts.approved}</p>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Zemejwe</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Approved</p>
                   </div>
                   <div className="rounded-2xl bg-red-50 p-3">
                     <p className="text-xl font-black text-red-600">{stats.counts.rejected}</p>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-red-700">Zanzwe</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-red-700">Rejected</p>
                   </div>
                 </div>
               </div>
@@ -238,7 +238,7 @@ export default function EmployeeStatistics() {
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-slate-400" />
-                <h2 className="text-lg font-bold text-slate-900">Inkuru ku byiciro</h2>
+                <h2 className="text-lg font-bold text-slate-900">Articles by Category</h2>
               </div>
               <div className="space-y-4">
                 {stats.byCategory.map((cat) => (
@@ -267,13 +267,13 @@ export default function EmployeeStatistics() {
             <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-slate-400" />
-                <h2 className="text-lg font-bold text-slate-900">Inkuru zibonekwa cyane</h2>
+                <h2 className="text-lg font-bold text-slate-900">Most Viewed Articles</h2>
               </div>
               {stats.topViewed.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
                   <BookOpen className="mx-auto h-7 w-7 text-slate-300" />
-                  <p className="mt-3 text-sm font-semibold text-slate-600">Nta muryango ugeze</p>
-                  <p className="mt-1 text-xs text-slate-500">Inkuru zawe zikira gusohoka kugira ngo ibonekwa.</p>
+                  <p className="mt-3 text-sm font-semibold text-slate-600">No article views yet</p>
+                  <p className="mt-1 text-xs text-slate-500">Your articles need to be published before they can receive views.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -303,10 +303,10 @@ export default function EmployeeStatistics() {
           </div>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <StatRow icon={<Clock className="h-4 w-4 text-amber-500" />} label="Zitegereje" value={stats.counts.pending} />
-            <StatRow icon={<ThumbsUp className="h-4 w-4 text-emerald-500" />} label="Zemejwe" value={stats.counts.approved} />
+            <StatRow icon={<Clock className="h-4 w-4 text-amber-500" />} label="Pending" value={stats.counts.pending} />
+            <StatRow icon={<ThumbsUp className="h-4 w-4 text-emerald-500" />} label="Approved" value={stats.counts.approved} />
             <StatRow icon={<FileText className="h-4 w-4 text-slate-500" />} label="Drafts" value={stats.counts.draft} />
-            <StatRow icon={<TrendingUp className="h-4 w-4 text-blue-500" />} label="Zyazamukaga" value={`+${(stats.views * 0.02).toLocaleString(undefined, { maximumFractionDigits: 0 })}`} />
+            <StatRow icon={<TrendingUp className="h-4 w-4 text-blue-500" />} label="Views gained" value={`+${(stats.views * 0.02).toLocaleString(undefined, { maximumFractionDigits: 0 })}`} />
           </div>
         </>
       )}

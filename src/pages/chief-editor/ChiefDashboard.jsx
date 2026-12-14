@@ -19,7 +19,11 @@ import {
   getComments,
   updatePostStatus,
 } from "../../services/api";
-import { isAmakuruCategory } from "../../utils/amakuruDepartments";
+import {
+  isAmakuruCategory,
+  translateAmakuruDepartment,
+} from "../../utils/amakuruDepartments";
+import { translateCategory } from "../../context/LanguageContext";
 import { imageSizeError } from "../../utils/imageUpload";
 
 import { API_ROOT as SERVER_URL } from "../../services/api";
@@ -30,6 +34,7 @@ import YouTubeEmbeds from "../../components/article/YouTubeEmbeds";
 import AuthorProfileTrigger from "../../components/common/AuthorProfileTrigger";
 import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 import OptimizedImage from "../../components/common/OptimizedImage";
+import ArticleLanguageBadge from "../../components/common/ArticleLanguageBadge";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
 
 const collectYoutubeUrls = (post) => {
@@ -128,7 +133,7 @@ export default function ChiefDashboard({ onLogout }) {
         file.type
       )
     ) {
-      setProfileError("Shyiramo ifoto ya JPG, PNG cyangwa WebP gusa.");
+      setProfileError("Please select a JPG, PNG, or WebP image.");
       return;
     }
 
@@ -157,7 +162,7 @@ export default function ChiefDashboard({ onLogout }) {
     const file = profileFile;
 
     if (!file) {
-      setProfileError("Hitamo ifoto mbere yo kuyibika.");
+      setProfileError("Select an image before saving.");
       return;
     }
 
@@ -167,13 +172,13 @@ export default function ChiefDashboard({ onLogout }) {
 
     try {
       const result = await uploadProfileImage(file);
-      setProfileMessage("Ifoto yavuguruwe neza.");
+      setProfileMessage("Profile photo updated successfully.");
       setProfilePreview(null);
       setProfileFile(null);
       setProfileImage(getProfileImageUrl({ profile_image: result?.profile_image_url || result?.profile_image }));
       if (profileInputRef.current) profileInputRef.current.value = "";
     } catch (err) {
-      setProfileError(err?.message || "Ntibyashobotse kubika ifoto.");
+      setProfileError("Unable to save the profile photo.");
     } finally {
       setProfileUploading(false);
     }
@@ -274,10 +279,7 @@ export default function ChiefDashboard({ onLogout }) {
         err
       );
 
-      setError(
-        err?.message ||
-        "Unable to load posts."
-      );
+      setError("Unable to load posts.");
 
       setPosts([]);
     } finally {
@@ -341,10 +343,7 @@ export default function ChiefDashboard({ onLogout }) {
         err
       );
 
-      setError(
-        err?.message ||
-        "Unable to save post."
-      );
+      setError("Unable to save the article.");
     } finally {
       setSaving(false);
     }
@@ -437,8 +436,7 @@ export default function ChiefDashboard({ onLogout }) {
       );
 
       setError(
-        err?.message ||
-        "Unable to delete post."
+        "Unable to delete the article."
       );
     } finally {
       setSaving(false);
@@ -541,8 +539,7 @@ export default function ChiefDashboard({ onLogout }) {
       );
 
       setError(
-        err?.message ||
-        "Unable to update post status."
+        "Unable to update the article status."
       );
     } finally {
       setSaving(false);
@@ -609,8 +606,7 @@ export default function ChiefDashboard({ onLogout }) {
         );
 
         setError(
-          err?.message ||
-          "Unable to remove comment."
+          "Unable to remove the comment."
         );
       } finally {
         setSaving(false);
@@ -629,7 +625,7 @@ export default function ChiefDashboard({ onLogout }) {
       setAllComments(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Load all comments error:", err);
-      setCommentsError(err?.message || "Unable to load comments.");
+      setCommentsError("Unable to load comments.");
       setAllComments([]);
     } finally {
       setLoadingComments(false);
@@ -658,7 +654,7 @@ export default function ChiefDashboard({ onLogout }) {
       setMessage("Comment removed.");
     } catch (err) {
       console.error("Delete comment error:", err);
-      setCommentsError(err?.message || "Unable to remove comment.");
+      setCommentsError("Unable to remove the comment.");
     }
   };
 
@@ -823,7 +819,7 @@ export default function ChiefDashboard({ onLogout }) {
       setMessage(`Bulk ${action} completed.`);
     } catch (err) {
       console.error("Bulk action error:", err);
-      setError(err?.message || "Bulk action failed.");
+      setError("The bulk action failed.");
     } finally {
       setSaving(false);
     }
@@ -867,13 +863,13 @@ export default function ChiefDashboard({ onLogout }) {
       post.createdAt;
 
     if (!date) {
-      return "Itariki ntiboneka";
+      return "Date unavailable";
     }
 
     try {
       return new Date(
         date
-      ).toLocaleString();
+      ).toLocaleString("en-US");
     } catch {
       return String(date);
     }
@@ -889,17 +885,17 @@ export default function ChiefDashboard({ onLogout }) {
     {
       label: "Dashboard",
       items: [
-        { icon: <span className="text-sm">📊</span>, label: "Imbonerahamwe", path: "/chief-editor/dashboard" },
-        { icon: <span className="text-sm">📝</span>, label: "Kora inkuru", path: "/chief-editor/posts" },
+        { icon: <span className="text-sm">📊</span>, label: "Dashboard", path: "/chief-editor/dashboard" },
+        { icon: <span className="text-sm">📝</span>, label: "Create Article", path: "/chief-editor/posts" },
       ],
     },
     {
-      label: "Inkuru",
+      label: "Articles",
       items: [
         { icon: <span className="text-sm">📋</span>, label: "All", badge: totalPosts, onClick: () => setStatusFilter("All") },
-        { icon: <span className="text-sm">⏳</span>, label: "Zitegereje", badge: pendingPosts, onClick: () => setStatusFilter("pending") },
-        { icon: <span className="text-sm">✅</span>, label: "Zemejwe", badge: approvedPosts, onClick: () => setStatusFilter("approved") },
-        { icon: <span className="text-sm">❌</span>, label: "Zanzwe", badge: rejectedPosts, onClick: () => setStatusFilter("rejected") },
+        { icon: <span className="text-sm">⏳</span>, label: "Pending Review", badge: pendingPosts, onClick: () => setStatusFilter("pending") },
+        { icon: <span className="text-sm">✅</span>, label: "Approved", badge: approvedPosts, onClick: () => setStatusFilter("approved") },
+        { icon: <span className="text-sm">❌</span>, label: "Rejected", badge: rejectedPosts, onClick: () => setStatusFilter("rejected") },
       ],
     },
   ];
@@ -909,7 +905,7 @@ export default function ChiefDashboard({ onLogout }) {
 
 
   if (loading) {
-    return <LoadingScreen message="Imbonerahamwe y'Umwanditsi Mukuru irimo gutegurwa..." />;
+    return <LoadingScreen message="Loading the Chief Editor dashboard..." />;
   }
 
 
@@ -917,13 +913,13 @@ export default function ChiefDashboard({ onLogout }) {
 
 
   return (
-    <DashboardLayout navigationSections={navSections} roleLabel="Umwanditsi Mukuru" onLogout={onLogout}>
+    <DashboardLayout navigationSections={navSections} roleLabel="Chief Editor" onLogout={onLogout}>
       <div className="flex flex-col p-4 sm:p-6 lg:p-8 space-y-6">
 
         <header className="sticky top-0 z-20 flex flex-col gap-3 border-b border-slate-200 bg-white/95 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Dashboard</p>
-            <h1 className="text-lg font-black text-slate-900">Umwanditsi Mukuru</h1>
+            <h1 className="text-lg font-black text-slate-900">Chief Editor</h1>
           </div>
 
           <button
@@ -931,7 +927,7 @@ export default function ChiefDashboard({ onLogout }) {
             onClick={() => document.getElementById("chief-create-post")?.scrollIntoView({ behavior: "smooth", block: "start" })}
             className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-200"
           >
-            + Kora Inkuru
+            + Create Article
           </button>
         </header>
 
@@ -941,12 +937,12 @@ export default function ChiefDashboard({ onLogout }) {
           <div className="rounded-3xl bg-gradient-to-r from-blue-950 via-blue-800 to-cyan-700 p-6 text-white shadow-lg sm:p-8">
             <div className="flex flex-col items-center justify-center text-center">
               <div className="w-full max-w-md rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-                <p className="text-xs font-bold text-blue-100">Winjiye nka</p>
+                <p className="text-xs font-bold text-blue-100">Signed in as</p>
 
                 <Link
                   to="/chief-editor/profile"
                   className="mt-1 flex items-center justify-center gap-3 rounded-xl transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/60"
-                  aria-label="Fungura igenamiterere ya konti"
+                  aria-label="Open account settings"
                 >
                   {profilePreview ? (
                     <img
@@ -969,7 +965,7 @@ export default function ChiefDashboard({ onLogout }) {
                   <div className="min-w-0">
                     <p className="truncate font-black">{editorName}</p>
                     <p className="mt-0.5 text-[10px] font-bold text-blue-100">
-                      Umwanditsi Mukuru
+                      Chief Editor
                     </p>
                   </div>
                 </Link>
@@ -988,7 +984,7 @@ export default function ChiefDashboard({ onLogout }) {
                     onClick={() => profileInputRef.current?.click()}
                     className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/60"
                   >
-                    {profilePreview ? "Edit" : "Ifoto"}
+                    {profilePreview ? "Edit" : "Photo"}
                   </button>
 
                   {profilePreview && (
@@ -999,7 +995,7 @@ export default function ChiefDashboard({ onLogout }) {
                         disabled={profileUploading}
                         className="rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-emerald-600 disabled:opacity-50"
                       >
-                        {profileUploading ? "..." : "Bika"}
+                        {profileUploading ? "..." : "Save"}
                       </button>
 
                       <button
@@ -1007,7 +1003,7 @@ export default function ChiefDashboard({ onLogout }) {
                         onClick={() => setProfilePreview(null)}
                         className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
                       >
-                        Reka
+                        Cancel
                       </button>
                     </>
                   )}
@@ -1018,7 +1014,7 @@ export default function ChiefDashboard({ onLogout }) {
                       onClick={onLogout}
                       className="rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-200"
                     >
-                      Sohoka
+                      Sign out
                     </button>
                   )}
                 </div>
@@ -1084,7 +1080,7 @@ export default function ChiefDashboard({ onLogout }) {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
 
             <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-              Inkuru zose
+              Total Articles
             </p>
 
             <p className="mt-2 text-3xl font-black text-slate-900">
@@ -1096,7 +1092,7 @@ export default function ChiefDashboard({ onLogout }) {
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
 
             <p className="text-xs font-black uppercase tracking-wide text-amber-600">
-              Zitegereje gusuzumwa
+              Pending Review
             </p>
 
             <p className="mt-2 text-3xl font-black text-amber-700">
@@ -1108,7 +1104,7 @@ export default function ChiefDashboard({ onLogout }) {
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
 
             <p className="text-xs font-black uppercase tracking-wide text-emerald-600">
-              Zemejwe
+              Approved
             </p>
 
             <p className="mt-2 text-3xl font-black text-emerald-700">
@@ -1120,7 +1116,7 @@ export default function ChiefDashboard({ onLogout }) {
           <div className="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
 
             <p className="text-xs font-black uppercase tracking-wide text-red-600">
-              Zanzwe
+              Rejected
             </p>
 
             <p className="mt-2 text-3xl font-black text-red-700">
@@ -1141,14 +1137,14 @@ export default function ChiefDashboard({ onLogout }) {
 
               <p className="text-xs font-black uppercase tracking-wide text-blue-600">
                 {editingPostId
-                  ? "Edit inkuru"
-                  : "Kora inkuru"}
+                  ? "Edit Article"
+                  : "Create Article"}
               </p>
 
               <h2 className="mt-1 text-xl font-black text-slate-900">
                 {editingPostId
-                  ? "Vugurura inkuru"
-                  : "Kora inkuru nshya"}
+                  ? "Update Article"
+                  : "Create a New Article"}
               </h2>
 
             </div>
@@ -1158,7 +1154,7 @@ export default function ChiefDashboard({ onLogout }) {
                 onClick={resetForm}
                 className="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-black text-slate-700 hover:bg-slate-100"
               >
-                Reka guhindura
+                Cancel Editing
               </button>
             )}
 
@@ -1168,7 +1164,7 @@ export default function ChiefDashboard({ onLogout }) {
             key={editingPostId ? `edit-${editingPostId}` : "create-new-form"}
             initial={editInitial}
             categories={categories.map((c) => ({ name: c }))}
-            submitLabel={editingPostId ? "Vugurura inkuru" : "Kora inkuru"}
+            submitLabel={editingPostId ? "Update Article" : "Create Article"}
             saving={saving}
             onSubmit={handleSubmit}
             onCancel={resetForm}
@@ -1184,11 +1180,11 @@ export default function ChiefDashboard({ onLogout }) {
             <div>
 
               <p className="text-xs font-black uppercase tracking-wide text-slate-400">
-                Ibitekerezo
+                Comments
               </p>
 
               <h3 className="mt-1 text-lg font-black text-slate-900">
-                Ibitekerezo byose by'abasomyi
+                All Reader Comments
               </h3>
 
             </div>
@@ -1207,11 +1203,11 @@ export default function ChiefDashboard({ onLogout }) {
 
           {loadingComments ? (
             <p className="py-6 text-center text-sm text-slate-500">
-              Birimo gutwara ibitekerezo...
+              Loading comments...
             </p>
           ) : allComments.length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500">
-              Nta bitekerezo bihari.
+              No comments yet.
             </p>
           ) : (
             <div className="max-h-[480px] space-y-3 overflow-y-auto pr-1">
@@ -1251,7 +1247,7 @@ export default function ChiefDashboard({ onLogout }) {
 
                         {comment.created_at && (
                           <p className="mt-2 text-[11px] text-slate-400">
-                            {new Date(comment.created_at).toLocaleString()}
+                            {new Date(comment.created_at).toLocaleString("en-US")}
                           </p>
                         )}
 
@@ -1263,7 +1259,7 @@ export default function ChiefDashboard({ onLogout }) {
                         onClick={() => handleDeleteAllComment(commentId)}
                         className="flex-shrink-0 rounded-lg bg-red-50 px-2 py-1 text-[10px] font-black text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50"
                       >
-                        Gusiba
+                        Delete
                       </button>
 
                     </div>
@@ -1285,7 +1281,7 @@ export default function ChiefDashboard({ onLogout }) {
           <div className="mb-4">
 
             <h2 className="text-base font-black text-slate-900">
-              Suzuma
+              Review
             </h2>
 
           </div>
@@ -1300,7 +1296,7 @@ export default function ChiefDashboard({ onLogout }) {
                   e.target.value
                 )
               }
-              placeholder="Shakisha inkuru..."
+              placeholder="Search articles..."
               className="rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
             />
 
@@ -1315,7 +1311,7 @@ export default function ChiefDashboard({ onLogout }) {
             >
 
               <option value="All">
-                Ibyiciro byose
+                All Categories
               </option>
 
               {categories.map(
@@ -1342,19 +1338,19 @@ export default function ChiefDashboard({ onLogout }) {
             >
 
               <option value="All">
-                Imimerere yose
+                All Statuses
               </option>
 
               <option value="pending">
-                Zitegereje
+                Pending
               </option>
 
               <option value="approved">
-                Zemejwe
+                Approved
               </option>
 
               <option value="rejected">
-                Zanzwe
+                Rejected
               </option>
 
             </select>
@@ -1374,11 +1370,11 @@ export default function ChiefDashboard({ onLogout }) {
             </div>
 
             <h3 className="mt-5 text-lg font-black text-slate-900">
-              Nta nkuru zabonetse
+              No articles found
             </h3>
 
             <p className="mt-2 text-sm text-slate-500">
-              Nta nkuru zihuye n'ibyo wahisemo.
+              No articles match your filters.
             </p>
 
           </div>
@@ -1395,7 +1391,7 @@ export default function ChiefDashboard({ onLogout }) {
                   onClick={() => toggleSelectAll(paginatedPosts.map((p) => getPostId(p)).filter(Boolean))}
                   className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-black text-slate-700 hover:bg-slate-100"
                 >
-                  {selectedIds.length ? `Zatoranyijwe: ${selectedIds.length}` : "Toranya"}
+                  {selectedIds.length ? `Selected: ${selectedIds.length}` : "Select"}
                 </button>
 
                 <button
@@ -1411,7 +1407,7 @@ export default function ChiefDashboard({ onLogout }) {
                   disabled={saving}
                   className="rounded-xl bg-red-600 px-3 py-2 text-sm font-black text-white hover:bg-red-700 disabled:opacity-50"
                 >
-                  ✕ Anga
+                  ✕ Reject
                 </button>
 
                 <button
@@ -1426,13 +1422,13 @@ export default function ChiefDashboard({ onLogout }) {
                   onClick={exportCSV}
                   className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-black text-slate-700 hover:bg-slate-100"
                 >
-                  Kuramo CSV
+                  Export CSV
                 </button>
 
               </div>
 
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-slate-500">Ku rupapuro</label>
+                <label className="text-xs font-semibold text-slate-500">Per page</label>
                 <select
                   value={pageSize}
                   onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
@@ -1532,13 +1528,14 @@ export default function ChiefDashboard({ onLogout }) {
                         <div className="flex min-w-0 flex-wrap items-center gap-1">
 
                           <span className="rounded-full bg-blue-50 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-blue-700">
-                            {post.category ||
-                              "Amakuru"}
+                            {translateCategory(post.category || "Amakuru", "en")}
                           </span>
+
+                          <ArticleLanguageBadge language={post.language} />
 
                           {isAmakuruCategory(post.category) && post.amakuru_department ? (
                             <span className="truncate rounded-full bg-red-50 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-red-700">
-                              {post.amakuru_department}
+                              {translateAmakuruDepartment(post.amakuru_department, "en")}
                             </span>
                           ) : null}
 
@@ -1556,7 +1553,7 @@ export default function ChiefDashboard({ onLogout }) {
 
                       <h3 className="line-clamp-2 text-sm font-black leading-5 text-slate-900">
                         {post.title ||
-                          "Inkuru itagira umutwe"}
+                          "Untitled Article"}
                       </h3>
 
 
@@ -1570,7 +1567,7 @@ export default function ChiefDashboard({ onLogout }) {
                       <div className="mt-3 rounded-lg bg-slate-50 p-2">
 
                         <p className="text-[9px] font-black uppercase tracking-wide text-slate-400">
-                          Yatanzwe na
+                          Submitted by
                         </p>
 
                         <p className="mt-0.5 truncate text-xs font-black text-slate-800">
@@ -1600,7 +1597,7 @@ export default function ChiefDashboard({ onLogout }) {
                           }
                           className="rounded-lg bg-slate-900 px-2 py-2 text-[10px] font-black text-white hover:bg-blue-700"
                         >
-                          Reba
+                          View
                         </button>
 
 
@@ -1797,6 +1794,8 @@ export default function ChiefDashboard({ onLogout }) {
                   {selectedPost.category ||
                     "Amakuru"}
                 </span>
+
+                <ArticleLanguageBadge language={selectedPost.language} />
 
               </div>
 

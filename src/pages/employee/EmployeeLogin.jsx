@@ -45,18 +45,7 @@ function AuthPage() {
       navigate(destination, { replace: true });
     } catch (err) {
       console.error("Auth Error:", err);
-      const serverError =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        err.message;
-
-      setError(
-        serverError && !serverError.includes("HTTP")
-          ? serverError
-          : isLogin
-            ? "Invalid email or password. Please try again."
-            : "Failed to create account. Please try again."
-      );
+      setError("Invalid email or password. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -78,10 +67,10 @@ function AuthPage() {
             </div>
 
             <h1 className="mt-6 text-3xl font-bold text-white">
-              Umukozi
+              Employee
             </h1>
             <p className="mt-2 text-sm text-slate-400">
-              {isLogin ? "Injira ucunge Rubavu Today" : "Fungura konti y'umukozi"}
+              {isLogin ? "Sign in to your Rubavu Today account" : "Create an employee account"}
             </p>
           </div>
 
@@ -96,14 +85,14 @@ function AuthPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-300">
-                Imeyili
+                Email
               </label>
               <div className="relative">
                 <Mail className="absolute left-4 top-4 h-5 w-5 text-slate-500" />
                 <input
                   type="email"
                   className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3.5 pl-11 text-white placeholder:text-slate-500 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                  placeholder="employee@rubavu.today"
+                  placeholder="employee@rubavutoday.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -114,14 +103,14 @@ function AuthPage() {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <label className="text-sm font-medium text-slate-300">
-                  Ijambo ry'ibanga
+                  Password
                 </label>
                 {isLogin && (
                   <Link
                     to="/forgot-password"
                     className="text-xs font-medium text-blue-400 transition hover:text-blue-300 hover:underline"
                   >
-                    Wibagiwe ijambo ry'ibanga?
+                    Forgot password?
                   </Link>
                 )}
               </div>
@@ -139,7 +128,7 @@ function AuthPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:bg-slate-700 hover:text-white focus:outline-none"
-                  aria-label={showPassword ? "Hisha ijambo ry'ibanga" : "Erekana ijambo ry'ibanga"}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5" />
@@ -158,10 +147,10 @@ function AuthPage() {
               {loading ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />
-                  <span>{isLogin ? "Birimo kwinjira..." : "Konti irimo gufungurwa..."}</span>
+                  <span>{isLogin ? "Signing in..." : "Creating account..."}</span>
                 </>
               ) : (
-                <span>{isLogin ? "Injira" : "Fungura konti"}</span>
+                <span>{isLogin ? "Sign in" : "Create account"}</span>
               )}
             </button>
           </form>

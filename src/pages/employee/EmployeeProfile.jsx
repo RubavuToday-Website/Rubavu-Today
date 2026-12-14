@@ -56,9 +56,9 @@ export default function EmployeeProfile({ onLogout }) {
     try {
       await updateProfile({ nickname: nickname.trim() });
       await refreshUser();
-      toast.success("Nickname yawe yahindurwe neza.");
+      toast.success("Your nickname was updated successfully.");
     } catch (err) {
-      toast.error(errorMessage(err, "Ntanabonye guhindura nickname."));
+      toast.error(errorMessage(err, "Unable to update your nickname."));
     } finally {
       setIdentityLoading(false);
     }
@@ -81,9 +81,9 @@ export default function EmployeeProfile({ onLogout }) {
     try {
       await uploadProfileImage(file);
       await refreshUser();
-      toast.success("Ifoto yawe yahinduwe neza.");
+      toast.success("Your photo was updated successfully.");
     } catch (err) {
-      toast.error(errorMessage(err, "Ntanabonye gushyiraho ifoto."));
+      toast.error(errorMessage(err, "Unable to upload your photo."));
     } finally {
       setProfileLoading(false);
     }
@@ -92,26 +92,26 @@ export default function EmployeeProfile({ onLogout }) {
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (!newPassword || !currentPassword) {
-      toast.error("Injiza amagambo yose y'ibanga.");
+      toast.error("Enter all password fields.");
       return;
     }
     if (newPassword.length < 6) {
-      toast.error("Ijambo ry'ibanga rigomba kugira amagambo 6 cyangwa byinshi.");
+      toast.error("Your password must be at least 6 characters long.");
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error("Amagambo y'ibanga ntariho.");
+      toast.error("The passwords do not match.");
       return;
     }
     setPasswordLoading(true);
     try {
       await changeMyPassword(currentPassword, newPassword);
-      toast.success("Ijambo ry'ibanga ryahinduwe neza.");
+      toast.success("Password changed successfully.");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err) {
-      toast.error(errorMessage(err, "Ntanabonye guhindura ijambo ry'ibanga."));
+      toast.error(errorMessage(err, "Unable to change your password."));
     } finally {
       setPasswordLoading(false);
     }
@@ -126,7 +126,7 @@ export default function EmployeeProfile({ onLogout }) {
   };
 
   const profileImage = getProfileImageUrl(user);
-  const userName = user?.full_name || user?.name || "Umukozi";
+  const userName = user?.full_name || user?.name || "Employee";
   const userInitial = String(userName).charAt(0).toUpperCase();
   const savedNickname = String(user?.nickname || "").trim();
   const nicknameChanged = nickname.trim() !== savedNickname;
@@ -134,8 +134,8 @@ export default function EmployeeProfile({ onLogout }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">Umwirondoro Wanjye</h2>
-        <p className="text-sm text-slate-500">Hindura amakuru yawe kandi ubyungurure ibanga ryawe.</p>
+        <h2 className="text-xl font-bold text-slate-900">My Profile</h2>
+        <p className="text-sm text-slate-500">Update your account information and password.</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr] xl:grid-cols-[340px_1fr]">
@@ -153,7 +153,7 @@ export default function EmployeeProfile({ onLogout }) {
                 onClick={() => fileInputRef.current?.click()}
                 disabled={profileLoading}
                 className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-blue-600 text-white shadow-md transition hover:bg-blue-700 disabled:opacity-50"
-                aria-label="Hindura ifoto"
+                aria-label="Change profile photo"
               >
                 {profileLoading ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Camera className="h-4 w-4" />}
               </button>
@@ -177,7 +177,7 @@ export default function EmployeeProfile({ onLogout }) {
                 <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3">
                   <Mail className="h-4 w-4 text-indigo-500" />
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Ishuri / Department</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Department</p>
                     <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${DEPT_COLORS[user.department] || "bg-slate-100 text-slate-600"}`}>
                       {user.department}
                     </span>
@@ -190,7 +190,7 @@ export default function EmployeeProfile({ onLogout }) {
               onClick={handleLogout}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-600 transition hover:bg-red-100"
             >
-              <LogOut className="h-4 w-4" /> Sohoka
+              <LogOut className="h-4 w-4" /> Log out
             </button>
           </div>
         </div>
@@ -202,16 +202,16 @@ export default function EmployeeProfile({ onLogout }) {
                 <UserRound className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">Amazina Yanjye</h3>
+                <h3 className="text-base font-bold text-slate-900">My Name</h3>
                 <p className="text-xs text-slate-500">
-                  Nickname yawe igaragara ku byanditswe byawe, oha ni amagina akomeye.
+                  Your nickname appears on your articles; use a name readers can recognize.
                 </p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">Amazina yombi</label>
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">Full name</label>
                 <input
                   type="text"
                   value={user?.full_name || ""}
@@ -220,13 +220,13 @@ export default function EmployeeProfile({ onLogout }) {
                   className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 outline-none"
                 />
                 <p className="mt-1.5 text-xs text-slate-500">
-                  Amazina yombi yahindurwa n'umuyobozi gusa.
+                  Only an administrator can change your full name.
                 </p>
               </div>
 
               <div>
                 <label htmlFor="employee-nickname" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">
-                  Nickname (ntihagenewe)
+                  Nickname (optional)
                 </label>
                 <input
                   id="employee-nickname"
@@ -234,12 +234,11 @@ export default function EmployeeProfile({ onLogout }) {
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   maxLength={100}
-                  placeholder="Urugero: TPLAY WARAKAYE"
+                  placeholder="For example: Alex"
                   className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
                 <p className="mt-1.5 text-xs text-slate-500">
-                  Iyi nkuru igaragara nk' "{`${user?.full_name || "Amazina"} (${nickname.trim() || "nickname"})`}".
-                  Urimwe usiga nk'oko.
+                  Your articles will display as “{`${user?.full_name || "Full Name"} (${nickname.trim() || "nickname"})`}”. Leave blank to use your full name.
                 </p>
               </div>
             </div>
@@ -251,7 +250,7 @@ export default function EmployeeProfile({ onLogout }) {
                 className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {identityLoading ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Save className="h-4 w-4" />}
-                Bika nickname
+                Save nickname
               </button>
             </div>
           </form>
@@ -262,14 +261,14 @@ export default function EmployeeProfile({ onLogout }) {
                 <Key className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-slate-900">Guhindura Ijambo ry'Ibanga</h3>
-                <p className="text-xs text-slate-500">Shyira ijambo ryawe rya mbere, hanyuma rya kabiri.</p>
+                <h3 className="text-base font-bold text-slate-900">Change Password</h3>
+                <p className="text-xs text-slate-500">Enter your current password and choose a new one.</p>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">Ijambo ry'ibanga rya mbere</label>
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">Current password</label>
                 <input
                   type="password"
                   value={currentPassword}
@@ -280,7 +279,7 @@ export default function EmployeeProfile({ onLogout }) {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">Ijambo ry'ibanga rishya</label>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">New password</label>
                   <input
                     type="password"
                     value={newPassword}
@@ -291,7 +290,7 @@ export default function EmployeeProfile({ onLogout }) {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">Emeza ijambo ry'ibanga rishya</label>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-700">Confirm new password</label>
                   <input
                     type="password"
                     value={confirmPassword}
@@ -304,7 +303,7 @@ export default function EmployeeProfile({ onLogout }) {
                     }`}
                   />
                   {confirmPassword && confirmPassword !== newPassword && (
-                    <p className="mt-1.5 text-xs font-medium text-red-600">Amagambo y'ibanga ntariho.</p>
+                    <p className="mt-1.5 text-xs font-medium text-red-600">The passwords do not match.</p>
                   )}
                 </div>
               </div>
@@ -313,7 +312,7 @@ export default function EmployeeProfile({ onLogout }) {
             <div className="mt-6 flex items-center justify-end gap-3">
               <button type="submit" disabled={passwordLoading} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">
                 {passwordLoading ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Key className="h-4 w-4" />}
-                Hindura Ijambo ry'Ibanga
+                Change Password
               </button>
             </div>
           </form>

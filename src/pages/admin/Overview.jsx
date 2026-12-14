@@ -20,7 +20,7 @@ function Overview() {
                 const data = await getAdminPosts();
                 if (active) setPosts(Array.isArray(data) ? data : []);
             } catch (err) {
-                if (active) setError(err?.message || "Unable to load statistics.");
+                if (active) setError("Unable to load statistics.");
             } finally {
                 if (active) setLoading(false);
             }
