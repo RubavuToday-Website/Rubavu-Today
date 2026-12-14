@@ -83,7 +83,7 @@ export default function CreateEmployee({ onLogout }) {
     try {
       setLoading(true);
       const payload = { full_name: fullName, nickname: nickname || null, email, phone: phone || null, role: "reporter", password };
-      const result = await createEmployee(payload);
+      await createEmployee(payload);
       setMessage("Employee created successfully.");
       setMessageType("success");
       setForm({ full_name: "", nickname: "", email: "", phone: "", password: "" });
