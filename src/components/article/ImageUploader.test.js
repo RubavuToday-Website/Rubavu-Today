@@ -9,7 +9,7 @@ import {
 const bytes = (values) => Uint8Array.from(values);
 
 test("constants match the publishing requirements", () => {
-  expect(MAX_IMAGES_PER_POST).toBe(3);
+  expect(MAX_IMAGES_PER_POST).toBe(2);
   expect(MAX_IMAGE_SIZE_BYTES).toBe(300 * 1024);
   expect(COMPRESS_IMAGE_URL).toBe("https://imresizer.com/resize-image-to-300kb");
 });
