@@ -322,6 +322,7 @@ const ArticleEditor = ({
   onDraft = null,
   hideStatusField = false,
   forcedStatus = "",
+  canChangeArticleLanguage = true,
 }) => {
   const [title, setTitle] = useState(initial?.title || "");
   const [category, setCategory] = useState(
@@ -1092,6 +1093,7 @@ const ArticleEditor = ({
             id="article-language"
             required
             value={articleLanguage}
+            disabled={!canChangeArticleLanguage}
             onChange={(event) => {
               setArticleLanguage(
                 normalizeArticleLanguage(
@@ -1101,7 +1103,9 @@ const ArticleEditor = ({
               );
               markDirty();
             }}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-64"
+            className={`w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-64 ${
+              canChangeArticleLanguage ? "" : "cursor-not-allowed opacity-70"
+            }`}
           >
             {ARTICLE_LANGUAGES.map((code) => (
               <option key={code} value={code}>
@@ -1109,6 +1113,11 @@ const ArticleEditor = ({
               </option>
             ))}
           </select>
+          {!canChangeArticleLanguage && (
+            <p className="mt-1.5 text-xs text-slate-500">
+              Only an Admin or Chief Editor can change the language of an existing post.
+            </p>
+          )}
         </div>
 
         {!hideStatusField && initial && (

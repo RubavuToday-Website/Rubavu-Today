@@ -1673,6 +1673,11 @@ const Navbar = ({ showHomeContent = true }) => {
   ] = useState(true);
 
   const [
+    postsLoadFailed,
+    setPostsLoadFailed,
+  ] = useState(false);
+
+  const [
     advertisements,
     setAdvertisements,
   ] = useState([]);
@@ -1825,12 +1830,14 @@ const Navbar = ({ showHomeContent = true }) => {
     const loadPosts =
       async () => {
         setLoading(true);
+        setPostsLoadFailed(false);
 
         try {
           const data =
-            await getPosts();
+            await getPosts(articleLanguage, { forceRefresh: true });
 
           if (mounted) {
+            setPostsLoadFailed(false);
             setPosts(
               Array.isArray(data)
                 ? data
@@ -1844,6 +1851,7 @@ const Navbar = ({ showHomeContent = true }) => {
           );
 
           if (mounted) {
+            setPostsLoadFailed(true);
             setPosts([]);
           }
         } finally {
@@ -2753,7 +2761,7 @@ const Navbar = ({ showHomeContent = true }) => {
         <>
           <main className="home-news-layout relative z-20 mx-auto w-full max-w-7xl px-0 pb-2 pt-4 sm:pb-3">
             <div className="px-4 pt-3 sm:px-8 sm:pt-4 lg:px-16">
-              {loading ? null : sortedPosts.length ===
+              {loading || postsLoadFailed ? null : sortedPosts.length ===
                 0 ? (
                 <div className="py-20 text-center font-body text-slate-500">
                   {t("noPostsInCategory")}

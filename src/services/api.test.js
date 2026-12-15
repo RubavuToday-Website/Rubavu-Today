@@ -2,8 +2,10 @@ import {
   API_BASE_URL,
   addPost,
   deletePost,
+  getPublicPosts,
   getPostBySlug,
   getPosts,
+  getPostsByDepartment,
   invalidatePostsCache,
   searchPosts,
   updatePost,
@@ -18,6 +20,29 @@ describe('api service', () => {
     invalidatePostsCache();
   });
 
+  it('keeps English and Kinyarwanda cached feeds separate', async () => {
+    global.fetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { id: 1, title: 'English story', language: 'en', status: 'approved' },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { id: 2, title: 'Inkuru', language: 'rw', status: 'approved' },
+        ],
+      });
+
+    const english = await getPosts('en');
+    const kinyarwanda = await getPosts('rw');
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(english.map((post) => post.language)).toEqual(['en']);
+    expect(kinyarwanda.map((post) => post.language)).toEqual(['rw']);
+  });
+
   afterEach(() => {
     jest.resetAllMocks();
     localStorage.removeItem(ARTICLE_LANGUAGE_STORAGE_KEY);
@@ -30,6 +55,7 @@ describe('api service', () => {
         id: 1,
         title: 'Test post',
         category: 'News',
+        language: 'rw',
         description: 'Demo content',
         image: 'https://example.com/image.jpg',
         summary: 'Demo content',
@@ -46,9 +72,28 @@ describe('api service', () => {
     const result = await getPosts();
 
     expect(global.fetch).toHaveBeenCalledWith(
-      `${API_BASE_URL}/posts?language=rw&page=1&limit=100`
+      `${API_BASE_URL}/posts?language=rw&feedVersion=2&page=1&limit=100`
     );
     expect(result).toMatchObject(expected);
+  });
+
+  it('uses the versioned and language-filtered public feed endpoint', async () => {
+    localStorage.setItem(ARTICLE_LANGUAGE_STORAGE_KEY, 'en');
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { id: 1, title: 'English story', language: 'en' },
+        { id: 2, title: 'Inkuru', language: 'rw' },
+      ],
+    });
+
+    const result = await getPublicPosts();
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}/posts?language=en&feedVersion=2`,
+      expect.objectContaining({ headers: expect.any(Object) })
+    );
+    expect(result.map((post) => post.language)).toEqual(['en']);
   });
 
   it('filters mixed feed responses to the visitor selected article language', async () => {
@@ -64,9 +109,106 @@ describe('api service', () => {
     const result = await getPosts();
 
     expect(global.fetch).toHaveBeenCalledWith(
-      `${API_BASE_URL}/posts?language=en&page=1&limit=100`
+      `${API_BASE_URL}/posts?language=en&feedVersion=2&page=1&limit=100`
     );
     expect(result.map((post) => post.language)).toEqual(['en']);
+  });
+
+  it('uses the homepage selected language for the feed request', async () => {
+    localStorage.setItem(ARTICLE_LANGUAGE_STORAGE_KEY, 'rw');
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { id: 1, title: 'English story', language: 'en', status: 'approved' },
+        { id: 2, title: 'Inkuru', language: 'rw', status: 'approved' },
+      ],
+    });
+
+    const result = await getPosts('en');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}/posts?language=en&feedVersion=2&page=1&limit=100`
+    );
+    expect(result.map((post) => post.title)).toEqual(['English story']);
+  });
+
+  it('surfaces an API response that omits article language metadata', async () => {
+    global.fetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { id: 1, title: 'English story', status: 'approved' },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { id: 2, title: 'English story', language: 'en', status: 'approved' },
+        ],
+      });
+
+    await expect(getPosts('en')).rejects.toThrow(
+      'The posts API response is missing article language data.'
+    );
+    await expect(getPosts('en')).resolves.toHaveLength(1);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes a cached empty feed when the homepage reloads', async () => {
+    global.fetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [
+          { id: 1, title: 'English story', language: 'en', status: 'approved' },
+        ],
+      });
+
+    await getPosts('en');
+    const refreshed = await getPosts('en', { forceRefresh: true });
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      2,
+      `${API_BASE_URL}/posts?language=en&feedVersion=2&page=1&limit=100`,
+      { cache: 'no-store' }
+    );
+    expect(refreshed.map((post) => post.title)).toEqual(['English story']);
+  });
+
+  it('uses the homepage selected language for department feeds', async () => {
+    localStorage.setItem(ARTICLE_LANGUAGE_STORAGE_KEY, 'rw');
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => [
+        {
+          id: 1,
+          title: 'English health story',
+          category: 'Amakuru',
+          amakuru_department: 'Ubuzima',
+          language: 'en',
+          status: 'approved',
+        },
+        {
+          id: 2,
+          title: "Inkuru y'ubuzima",
+          category: 'Amakuru',
+          amakuru_department: 'Ubuzima',
+          language: 'rw',
+          status: 'approved',
+        },
+      ],
+    });
+
+    const result = await getPostsByDepartment('Ubuzima', 'en');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}/posts?department=Ubuzima&language=en&feedVersion=2&page=1&limit=100`
+    );
+    expect(result.map((post) => post.title)).toEqual(['English health story']);
   });
 
   it('filters search responses to the requested article language', async () => {

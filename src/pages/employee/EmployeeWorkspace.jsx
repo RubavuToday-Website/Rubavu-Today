@@ -1506,6 +1506,7 @@ function Employee() {
                 saving={actionLoading}
                 onSubmit={handleSubmit}
                 onCancel={handleCloseUploadModal}
+                canChangeArticleLanguage={!editingPost}
               />
 
             </div>

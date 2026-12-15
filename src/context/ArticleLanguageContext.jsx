@@ -60,11 +60,34 @@ export const ArticleLanguageProvider = ({ children }) => {
 
   useEffect(() => {
     const fromUrl = getArticleLanguageFromSearch(location.search);
-    if (!fromUrl) return;
+    if (!fromUrl) {
+      if (location.pathname !== "/") return;
+
+      const params = new URLSearchParams(location.search);
+      params.set(
+        "lang",
+        normalizeArticleLanguage(articleLanguage, DEFAULT_ARTICLE_LANGUAGE)
+      );
+      navigate(
+        {
+          pathname: location.pathname,
+          search: `?${params.toString()}`,
+          hash: location.hash,
+        },
+        { replace: true }
+      );
+      return;
+    }
 
     setArticleLanguageState((current) => (current === fromUrl ? current : fromUrl));
     persistLanguage(fromUrl);
-  }, [location.search]);
+  }, [
+    articleLanguage,
+    location.hash,
+    location.pathname,
+    location.search,
+    navigate,
+  ]);
 
   const setArticleLanguage = useCallback(
     (next) => {

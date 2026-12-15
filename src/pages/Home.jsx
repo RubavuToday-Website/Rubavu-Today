@@ -65,15 +65,25 @@ const Home = () => {
 
       try {
         const data = selectedDepartment
-          ? await getPostsByDepartment(selectedDepartment.name)
-          : await getPosts();
+          ? await getPostsByDepartment(selectedDepartment.name, articleLanguage, {
+              forceRefresh: true,
+            })
+          : await getPosts(articleLanguage, { forceRefresh: true });
 
         if (!cancelled) {
           setOriginalPosts(Array.isArray(data) ? data : []);
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err.message || "Ntibyashobotse kubona amakuru.");
+          const networkErrorMessage =
+            language === "rw"
+              ? "Serivisi y'amakuru ntiyabonetse. Ongera ugerageze nyuma."
+              : "News service unavailable. Please try again later.";
+          setError(
+            err.message === "Failed to fetch"
+              ? networkErrorMessage
+              : err.message || "Unable to load articles."
+          );
         }
       } finally {
         if (!cancelled) {
@@ -87,7 +97,7 @@ const Home = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedDepartment, articleLanguage]);
+  }, [selectedDepartment, articleLanguage, language]);
 
   useEffect(() => {
     const loadAds = async () => {
@@ -136,16 +146,18 @@ const Home = () => {
   }, [location.search, location.pathname]);
 
   const filteredPosts = useMemo(() => {
+    const languagePosts = posts.filter((post) => post.language === articleLanguage);
+
     if (selectedDepartment) {
-      return filterAmakuruPosts(posts, { query, author: selectedAuthor });
+      return filterAmakuruPosts(languagePosts, { query, author: selectedAuthor });
     }
 
-    return filterAmakuruPosts(posts, {
+    return filterAmakuruPosts(languagePosts, {
       category: selectedCategory,
       query,
       author: selectedAuthor,
     });
-  }, [posts, query, selectedCategory, selectedDepartment, selectedAuthor]);
+  }, [posts, articleLanguage, query, selectedCategory, selectedDepartment, selectedAuthor]);
 
 
   const sortedPosts = useMemo(() => {
@@ -181,7 +193,8 @@ const Home = () => {
     const term = mediaSearch.trim().toLowerCase();
     if (!term) return [];
 
-    return [...posts]
+    return posts
+      .filter((post) => post.language === articleLanguage)
       .filter((post) => {
         const searchableText = [
           post.title,
@@ -203,7 +216,7 @@ const Home = () => {
         ...post,
         articleHref: getArticleUrl(post),
       }));
-  }, [posts, mediaSearch]);
+  }, [posts, articleLanguage, mediaSearch]);
   const mediaCarouselPosts = mediaPosts.length >= 3 ? mediaPosts : sidebarPosts;
   const activeMediaSlideIndex = mediaCarouselPosts.length
     ? mediaSlideIndex % mediaCarouselPosts.length

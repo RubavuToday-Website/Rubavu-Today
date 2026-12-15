@@ -110,6 +110,12 @@ describe("PostDetails article language", () => {
     expect(
       await screen.findByText("Umubwiriza wa kabiri.", {}, { timeout: 4000 })
     ).toBeInTheDocument();
+
+    expect(screen.queryByText("Kinyarwanda")).not.toBeInTheDocument();
+
+    expect(
+      await screen.findByRole("heading", { name: /Comments/ })
+    ).toBeInTheDocument();
   });
 
   it("does not display a direct article URL when its language differs from the selection", async () => {

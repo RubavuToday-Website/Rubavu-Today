@@ -602,9 +602,7 @@ export const isEmployee = () => {
 };
 
 const postsInFlightPromises = new Map();
-let cachedPosts = null;
-let cachedPostsAt = 0;
-let cachedPostsLanguage = null;
+const cachedPosts = new Map();
 
 const POSTS_CACHE_TTL_MS = 45 * 1000;
 
@@ -614,6 +612,14 @@ const DEPARTMENT_POSTS_CACHE_TTL_MS = 60 * 1000;
 const postDetailCache = new Map();
 
 const POST_DETAIL_CACHE_TTL_MS = 60 * 1000;
+
+const assertPostLanguageMetadata = (posts) => {
+  if (posts.some((post) => !normalizeArticleLanguage(post?.language, null))) {
+    throw new Error(
+      "The posts API response is missing article language data. Update the backend to enable language filtering."
+    );
+  }
+};
 
 const cachePostDetail = (key, post) => {
   postDetailCache.set(key, { at: Date.now(), post });
@@ -632,41 +638,48 @@ const readPostDetailCache = (key) => {
 };
 
 export const invalidatePostsCache = () => {
-  cachedPosts = null;
-  cachedPostsAt = 0;
-  cachedPostsLanguage = null;
+  cachedPosts.clear();
   departmentPostsCache.clear();
   postDetailCache.clear();
 };
 
-export const getPosts = async () => {
+export const getPosts = async (
+  language = getCurrentArticleLanguage(),
+  { forceRefresh = false } = {}
+) => {
   // Return a short-TTL snapshot of the last successful fetch so
   // repeated mounts don't hammer the backend. Concurrent callers share
   // an in-flight request per selected language.
-  const articleLanguage = getCurrentArticleLanguage();
+  const articleLanguage = normalizeArticleLanguage(
+    language,
+    getCurrentArticleLanguage()
+  );
 
+  const cachedEntry = cachedPosts.get(articleLanguage);
   if (
-    cachedPosts &&
-    cachedPostsLanguage === articleLanguage &&
-    Date.now() - cachedPostsAt < POSTS_CACHE_TTL_MS
+    !forceRefresh &&
+    cachedEntry &&
+    Date.now() - cachedEntry.at < POSTS_CACHE_TTL_MS
   ) {
-    return cachedPosts;
+    return cachedEntry.posts;
   }
 
   const inFlight = postsInFlightPromises.get(articleLanguage);
   if (inFlight) return inFlight;
 
   const load = async () => {
-    const data = await fetchPostPages({ language: articleLanguage });
+    const data = await fetchPostPages(
+      { language: articleLanguage },
+      forceRefresh ? { cache: "no-store" } : undefined
+    );
+    assertPostLanguageMetadata(data);
 
     const posts = data
       .filter((post) => String(post.status || "").toLowerCase() === "approved")
       .map(normalizePost)
       .filter((post) => post.language === articleLanguage);
 
-    cachedPosts = posts;
-    cachedPostsLanguage = articleLanguage;
-    cachedPostsAt = Date.now();
+    cachedPosts.set(articleLanguage, { posts, at: Date.now() });
 
     return posts;
   };
@@ -688,15 +701,19 @@ export const getPosts = async () => {
    wall-clock time to roughly a single round trip. Order is preserved. */
 const MAX_POST_PAGES = 30;
 
-const fetchPostPages = async (filters = {}) => {
+const fetchPostPages = async (filters = {}, requestOptions) => {
   const fetchPage = async (page) => {
     const params = new URLSearchParams({
       ...filters,
+      feedVersion: "2",
       page: String(page),
       limit: "100",
     });
 
-    const response = await fetch(`${API_BASE_URL}/posts?${params.toString()}`);
+    const url = `${API_BASE_URL}/posts?${params.toString()}`;
+    const response = requestOptions
+      ? await fetch(url, requestOptions)
+      : await fetch(url);
 
     if (!response.ok) {
       throw new Error("Unable to load posts from the server.");
@@ -730,18 +747,26 @@ const fetchPostPages = async (filters = {}) => {
   return posts;
 };
 
-export const getPostsByDepartment = async (department) => {
+export const getPostsByDepartment = async (
+  department,
+  language = getCurrentArticleLanguage(),
+  { forceRefresh = false } = {}
+) => {
   const normalizedDepartment = String(department || "").trim().toLowerCase();
 
   if (!normalizedDepartment) {
     return [];
   }
 
-  const articleLanguage = getCurrentArticleLanguage();
+  const articleLanguage = normalizeArticleLanguage(
+    language,
+    getCurrentArticleLanguage()
+  );
   const cacheKey = `${normalizedDepartment}:${articleLanguage}`;
   const cached = departmentPostsCache.get(cacheKey);
 
   if (
+    !forceRefresh &&
     cached &&
     Date.now() - cached.at < DEPARTMENT_POSTS_CACHE_TTL_MS
   ) {
@@ -750,11 +775,13 @@ export const getPostsByDepartment = async (department) => {
 
   const matchesDepartment = (post) =>
     String(post?.amakuru_department || "").trim().toLowerCase() === normalizedDepartment;
+  const requestOptions = forceRefresh ? { cache: "no-store" } : undefined;
 
   let raw = await fetchPostPages({
     department: String(department).trim(),
     language: articleLanguage,
-  });
+  }, requestOptions);
+  assertPostLanguageMetadata(raw);
   let matching = raw
     .filter(matchesDepartment)
     .map(normalizePost)
@@ -764,7 +791,8 @@ export const getPostsByDepartment = async (department) => {
     const fallback = await fetchPostPages({
       category: String(department).trim(),
       language: articleLanguage,
-    });
+    }, requestOptions);
+    assertPostLanguageMetadata(fallback);
 
     matching = fallback.filter(
       (post) =>
@@ -952,7 +980,14 @@ export const getNextArticle = async ({ id, slug, language } = {}) => {
 };
 
 export async function getPublicPosts() {
-  return request(`/api/posts?language=${getCurrentArticleLanguage()}`);
+  const articleLanguage = getCurrentArticleLanguage();
+  const posts = await request(
+    `/api/posts?language=${articleLanguage}&feedVersion=2`
+  );
+  assertPostLanguageMetadata(posts);
+  return posts.filter(
+    (post) => normalizeArticleLanguage(post?.language, null) === articleLanguage
+  );
 }
 
 export async function getPost(id) {

@@ -343,7 +343,11 @@ export default function ChiefDashboard({ onLogout }) {
         err
       );
 
-      setError("Unable to save the article.");
+      setError(
+        /unknown column.*\blanguage\b/i.test(String(err?.message || ""))
+          ? "The article language database migration has not been applied. Ask an administrator to run the reviewed posts-language migration."
+          : "Unable to save the article."
+      );
     } finally {
       setSaving(false);
     }

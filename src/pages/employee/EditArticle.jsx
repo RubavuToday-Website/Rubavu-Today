@@ -160,6 +160,7 @@ export default function EditArticle() {
           draftLabel="Save as draft"
           onDraft={handleSaveDraft}
           onCancel={() => navigate("/employee/articles")}
+          canChangeArticleLanguage={false}
         />
       </div>
     </div>

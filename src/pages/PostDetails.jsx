@@ -26,7 +26,11 @@ import {
 import OptimizedImage from "../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS, isCloudinaryUrl } from "../utils/images";
 import { blockToPlainText } from "../utils/richText";
-import { isAmakuruCategory, getAmakuruDepartmentSlug } from "../utils/amakuruDepartments";
+import {
+  isAmakuruCategory,
+  getAmakuruDepartmentSlug,
+  translateAmakuruDepartment,
+} from "../utils/amakuruDepartments";
 import AuthorProfilePopup, {
   PROFILE_POPUP_EVENT,
   getAuthorKey,
@@ -55,7 +59,9 @@ const StoryCategoryLabel = ({ post, language }) => {
         ? "inline-flex w-fit max-w-full items-center rounded bg-[#B3261E] px-2 py-1 font-body text-[9px] font-bold uppercase tracking-wider text-white sm:text-[10px]"
         : "news-category font-body uppercase tracking-wider"}
     >
-      {isDepartmentPost ? post.amakuru_department : translateCategory(post?.category, language)}
+      {isDepartmentPost
+        ? translateAmakuruDepartment(post.amakuru_department, language)
+        : translateCategory(post?.category, language)}
     </span>
   );
 };
@@ -94,19 +100,22 @@ export default function PostDetails() {
   );
   const showLanguageMismatch =
     articleLanguageMismatch && !languageMismatchDismissed;
-  const mismatchCopy = articleLanguage === "rw"
-    ? {
-      title: "Ntiboneka mu Kinyarwanda",
-      message: "Iyi nkuru ntiyanditswe muri uru rurimi. Urashaka gusubira ku rupapuro rw'ahabanza?",
-      confirm: "Yego, subira ahabanza",
-      dismiss: "Oya, guma hano",
-    }
-    : {
-      title: "Not Available in English",
-      message: "This story was not written in this language. Would you like to return to the homepage?",
-      confirm: "Yes, return home",
-      dismiss: "No, stay here",
-    };
+  const mismatchCopy =
+    language === "rw"
+      ? {
+          title: "Iyi nkuru ntiboneka mu rurimi wahisemo",
+          message:
+            "Iyi nkuru ntabwo iboneka mu rurimi wahisemo. Ushaka gusubira ku rupapuro rw'itangiriro?",
+          confirm: "Yego, subira ahabanza",
+          dismiss: "Oya, guma hano",
+        }
+      : {
+          title: "Article unavailable in this language",
+          message:
+            "This story is not available in the selected language. Would you like to return to the homepage?",
+          confirm: "Yes, return home",
+          dismiss: "No, stay here",
+        };
 
   useEffect(() => {
     setLanguageMismatchDismissed(false);
@@ -857,11 +866,15 @@ export default function PostDetails() {
       : commentText;
 
     if (!currentName || !currentText) {
-      setCommentStatus("Andika amazina n'igitekerezo mbere yo kohereza.");
+      setCommentStatus(
+        language === "rw"
+          ? "Andika amazina n'igitekerezo mbere yo kohereza."
+          : "Enter your name and comment before submitting."
+      );
       return;
     }
 
-    setCommentStatus("Ohereza igitekerezo...");
+    setCommentStatus(language === "rw" ? "Ohereza igitekerezo..." : "Submitting your comment...");
 
     try {
       const res = await fetch(
@@ -896,12 +909,25 @@ export default function PostDetails() {
           setName("");
           setCommentText("");
         }
-        setCommentStatus("Igitekerezo cyawe cyoherejwe.");
+        setCommentStatus(
+          language === "rw"
+            ? "Igitekerezo cyawe cyoherejwe."
+            : "Your comment was sent."
+        );
       } else {
-        setCommentStatus(newComment?.error || "Igitekerezo nticyoherejwe.");
+        setCommentStatus(
+          newComment?.error ||
+            (language === "rw"
+              ? "Igitekerezo nticyoherejwe."
+              : "Your comment could not be sent.")
+        );
       }
     } catch (error) {
-      setCommentStatus("Habaye ikibazo. Ongera ugerageze.");
+      setCommentStatus(
+        language === "rw"
+          ? "Habaye ikibazo. Ongera ugerageze."
+          : "Something went wrong. Please try again."
+      );
       console.error(
         "Ikibazo mu kohereza igitekerezo:",
         error
@@ -964,7 +990,9 @@ export default function PostDetails() {
           String(post.amakuru_department).trim().toLowerCase()
     );
   const relatedSectionTitle = hasRelatedDepartment
-    ? (language === "rw" ? `Izindi nkuru: ${post.amakuru_department}` : `More from ${post.amakuru_department}`)
+    ? (language === "rw"
+        ? `Izindi nkuru: ${translateAmakuruDepartment(post.amakuru_department, language)}`
+        : `More from ${translateAmakuruDepartment(post.amakuru_department, language)}`)
     : t("relatedArticles");
   const moreNews = (() => {
     const relatedIds = new Set(
@@ -1233,14 +1261,17 @@ export default function PostDetails() {
         >
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
             <div className="mb-4 flex items-center gap-3">
-              <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#B3261E]">
-                {ARTICLE_LANGUAGE_LABELS[articleLanguage]}
-              </span>
-              <span className="text-sm font-semibold text-slate-500">
-                {articleLanguageMismatch
-                  ? ARTICLE_LANGUAGE_LABELS[normalizeArticleLanguage(post?.language, "rw")]
-                  : ""}
-              </span>
+              {articleLanguage !== "rw" && (
+                <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#B3261E]">
+                  {ARTICLE_LANGUAGE_LABELS[articleLanguage]}
+                </span>
+              )}
+              {articleLanguageMismatch &&
+                normalizeArticleLanguage(post?.language, "rw") !== "rw" && (
+                  <span className="text-sm font-semibold text-slate-500">
+                    {ARTICLE_LANGUAGE_LABELS[normalizeArticleLanguage(post?.language, "rw")]}
+                  </span>
+                )}
             </div>
             <h2
               id="article-language-mismatch-title"
@@ -1292,13 +1323,15 @@ export default function PostDetails() {
                       to={`/amakuru/${getAmakuruDepartmentSlug(post.amakuru_department)}`}
                       className="news-category news-category-inverse inline-flex items-center gap-1 rounded-full border border-red-600 bg-red-600 px-2.5 py-1 font-body uppercase tracking-wider text-white transition-colors duration-150 hover:bg-red-700"
                     >
-                      {post.amakuru_department}
+                      {translateAmakuruDepartment(post.amakuru_department, language)}
                     </Link>
                   ) : null}
 
-                  <span className="inline-flex items-center rounded-full border border-slate-300 bg-white px-2.5 py-1 font-body text-[9px] font-bold uppercase tracking-wider text-slate-700 sm:text-[10px]">
-                    {ARTICLE_LANGUAGE_LABELS[normalizeArticleLanguage(post.language, "rw")]}
-                  </span>
+                  {normalizeArticleLanguage(post.language, "rw") !== "rw" && (
+                    <span className="inline-flex items-center rounded-full border border-slate-300 bg-white px-2.5 py-1 font-body text-[9px] font-bold uppercase tracking-wider text-slate-700 sm:text-[10px]">
+                      {ARTICLE_LANGUAGE_LABELS[normalizeArticleLanguage(post.language, "rw")]}
+                    </span>
+                  )}
                 </div>
               )}
               <h1 className="news-headline-featured font-post-title text-xl font-black leading-[1.12] tracking-tight text-slate-950 sm:text-2xl lg:text-3xl">
@@ -1407,7 +1440,7 @@ export default function PostDetails() {
                           to={`/amakuru/${getAmakuruDepartmentSlug(post.amakuru_department)}`}
                           className="inline-flex items-center rounded-full border border-red-600 bg-red-600 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
                         >
-                          {post.amakuru_department}
+                          {translateAmakuruDepartment(post.amakuru_department, language)}
                         </Link>
                       )}
                     </div>
@@ -1527,7 +1560,7 @@ export default function PostDetails() {
                     <span className="news-meta flex min-w-0 flex-wrap items-center gap-1.5 font-body font-medium uppercase tracking-wider">
                       {isAmakuruCategory(post.category) && post.amakuru_department ? (
                         <span className="news-meta rounded-full border border-slate-300 bg-white px-1.5 py-0.5 font-bold text-slate-500">
-                          {post.amakuru_department}
+                          {translateAmakuruDepartment(post.amakuru_department, language)}
                         </span>
                       ) : (
                         translateCategory(post.category, language)
