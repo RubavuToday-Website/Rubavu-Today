@@ -35,7 +35,7 @@ const jsonResponse = (data) => ({
   json: async () => data,
 });
 
-const mockFetch = () => {
+const mockFetch = (article = POST) => {
   global.fetch = jest.fn(async (url) => {
     const target = String(url);
 
@@ -48,7 +48,7 @@ const mockFetch = () => {
     }
 
     if (target.includes("/posts/slug/123") || target.includes("/posts/123")) {
-      return jsonResponse(POST);
+      return jsonResponse(article);
     }
 
     if (target.includes("/posts")) {
@@ -116,6 +116,53 @@ describe("PostDetails article language", () => {
     expect(
       await screen.findByRole("heading", { name: /Comments/ })
     ).toBeInTheDocument();
+  });
+
+  it("translates the article category using the article language", async () => {
+    window.localStorage.setItem("selectedLanguage", "rw");
+    mockFetch({
+      ...POST,
+      title: "English story",
+      category: "Amakuru",
+      language: "en",
+    });
+
+    const { container } = renderPost("/post/123?lang=en");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "English story",
+      }, { timeout: 4000 })
+    ).toBeInTheDocument();
+
+    expect(
+      container.querySelector("#post-reader-content .news-category")
+    ).toHaveTextContent("News");
+  });
+
+  it("translates an Amakuru department using the article language", async () => {
+    window.localStorage.setItem("selectedLanguage", "rw");
+    mockFetch({
+      ...POST,
+      title: "English health story",
+      category: "Amakuru",
+      language: "en",
+      amakuru_department: "Ubuzima",
+    });
+
+    const { container } = renderPost("/post/123?lang=en");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "English health story",
+      }, { timeout: 4000 })
+    ).toBeInTheDocument();
+
+    expect(
+      container.querySelector("#post-reader-content .news-category")
+    ).toHaveTextContent("Health");
   });
 
   it("does not display a direct article URL when its language differs from the selection", async () => {

@@ -71,7 +71,7 @@ export const validateImageFile = async (file) => {
   }
 
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    return `Image is too large. Each image must be under ${MAX_IMAGE_UPLOAD_KB} KB. Compress it here: ${COMPRESS_IMAGE_URL}`;
+    return `Image is too large. Each image must be ${MAX_IMAGE_UPLOAD_KB} KB or smaller. Resize it here: ${COMPRESS_IMAGE_URL}`;
   }
 
   let format = null;
@@ -94,7 +94,7 @@ const ImageUploader = ({
   onAdd,
   multiple = false,
   label = "Upload images here",
-  hint = `JPEG, JPG, PNG cyangwa WebP, max ${MAX_IMAGE_UPLOAD_KB} KB`,
+  hint = `JPEG, JPG, PNG or WebP. Max ${MAX_IMAGE_UPLOAD_KB} KB. Resize larger images here: ${COMPRESS_IMAGE_URL}`,
 }) => {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
@@ -163,7 +163,11 @@ const ImageUploader = ({
         <p className="text-xs text-slate-400">
           Click to select or drag and drop images here
         </p>
-        {hint && <span className="text-[10px] text-slate-400">{hint}</span>}
+        {hint && (
+          <span className="text-[10px] text-slate-400">
+            <LinkifiedMessage message={hint} />
+          </span>
+        )}
       </div>
 
       {error && (

@@ -104,4 +104,37 @@ export const splitTagsInput = (value) =>
     .filter(Boolean)
     .slice(0, 12);
 
-export const errorMessage = (_err, fallback) => fallback;
+export const errorMessage = (err, fallback) => {
+  const status = err?.response?.status ?? err?.status;
+  if (Number.isInteger(status) && status >= 500) {
+    return `${fallback} (server error ${status}).`;
+  }
+
+  if (!Number.isInteger(status)) {
+    const message = String(err?.message || "").toLowerCase();
+    if (
+      !err?.response &&
+      (err?.name === "TypeError" ||
+        message.includes("failed to fetch") ||
+        message.includes("networkerror") ||
+        message.includes("load failed"))
+    ) {
+      return "Could not reach the server. Check your connection and try again.";
+    }
+
+    return fallback;
+  }
+
+  if (status < 400) {
+    return fallback;
+  }
+
+  const message =
+    err?.response?.data?.error ||
+    err?.response?.data?.message ||
+    err?.message;
+
+  return typeof message === "string" && message.trim()
+    ? message.trim()
+    : fallback;
+};

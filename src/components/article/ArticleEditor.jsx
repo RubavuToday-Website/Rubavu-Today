@@ -15,6 +15,7 @@ import {
   validateImageFile,
   MAX_IMAGES_PER_POST,
   MAX_IMAGE_SIZE_BYTES,
+  COMPRESS_IMAGE_URL,
 } from "./ImageUploader";
 import ArticlePreview from "./ArticlePreview";
 import RichTextEditor from "./RichTextEditor";
@@ -79,7 +80,7 @@ const TITLE_TOO_LONG_MESSAGE = `The title cannot exceed ${ARTICLE_TITLE_MAX_LENG
 
 const IMAGE_SIZE_KB = Math.round(MAX_IMAGE_SIZE_BYTES / 1024);
 const MAX_IMAGES_MESSAGE = `An article cannot have more than ${MAX_IMAGES_PER_POST} images.`;
-const IMAGE_SIZE_MESSAGE = `Each image must be under ${IMAGE_SIZE_KB} KB.`;
+const IMAGE_SIZE_MESSAGE = `Each image must be ${IMAGE_SIZE_KB} KB or smaller. Resize larger images here: ${COMPRESS_IMAGE_URL}`;
 
 const INVALID_YOUTUBE_MESSAGE =
   "Invalid YouTube URL. Enter a valid YouTube link (for example: https://www.youtube.com/watch?v=...).";
@@ -1159,7 +1160,7 @@ const ArticleEditor = ({
             </span>
           </div>
           <p className="mb-2 text-[10px] font-medium text-slate-400">
-            {IMAGE_SIZE_MESSAGE}
+            <LinkifiedMessage message={IMAGE_SIZE_MESSAGE} />
           </p>
 
           {headerImage ? (
@@ -1240,7 +1241,8 @@ const ArticleEditor = ({
               Article body
             </label>
             <span className="text-[10px] font-medium text-slate-400">
-              Images {totalImageCount}/{MAX_IMAGES_PER_POST} · {IMAGE_SIZE_MESSAGE}
+              Images {totalImageCount}/{MAX_IMAGES_PER_POST} ·{" "}
+              <LinkifiedMessage message={IMAGE_SIZE_MESSAGE} />
             </span>
           </div>
 

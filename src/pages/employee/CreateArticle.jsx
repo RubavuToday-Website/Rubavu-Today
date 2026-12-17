@@ -22,6 +22,7 @@ export default function CreateArticle() {
       toast.success("Your article has been sent to the Chief Editor for review.");
       navigate("/employee/articles");
     } catch (err) {
+      console.error("Employee article submission failed:", err);
       toast.error(errorMessage(err, "Unable to create the article. Please try again."));
       setSaving(false);
     }
@@ -35,6 +36,7 @@ export default function CreateArticle() {
       toast.success("Draft saved successfully. You can continue working on it later.");
       navigate("/employee/articles");
     } catch (err) {
+      console.error("Employee article draft save failed:", err);
       toast.error(errorMessage(err, "Unable to save the draft. Please try again."));
       setSaving(false);
     }

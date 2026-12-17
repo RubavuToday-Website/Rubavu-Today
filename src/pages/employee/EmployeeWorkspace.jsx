@@ -39,6 +39,7 @@ import OptimizedImage from "../../components/common/OptimizedImage";
 import { translateAmakuruDepartment } from "../../utils/amakuruDepartments";
 import { translateCategory } from "../../context/LanguageContext";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
+import { errorMessage } from "./employeeHelpers";
 
 function Employee() {
   const { user: currentUser, refreshUser } = useAuth();
@@ -646,7 +647,7 @@ function Employee() {
         err
       );
 
-      setError("Failed to submit the article.");
+      setError(errorMessage(err, "Failed to submit the article."));
     } finally {
       setActionLoading(false);
     }

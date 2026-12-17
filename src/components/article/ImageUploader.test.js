@@ -44,11 +44,24 @@ test("rejects unsupported mime types", async () => {
   expect(await validateImageFile(file)).toMatch(/JPEG/);
 });
 
-test("rejects files larger than 300 KB and shows the compression link", async () => {
-  const big = new File([new Uint8Array(310 * 1024)], "photo.png", {
+test("accepts an image exactly 300 KB", async () => {
+  const pngSignature = bytes([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+  ]);
+  const exactLimit = {
+    type: "image/png",
+    size: 300 * 1024,
+    slice: () => ({ arrayBuffer: async () => pngSignature.buffer }),
+  };
+
+  expect(await validateImageFile(exactLimit)).toBe("");
+});
+
+test("rejects files above 300 KB and shows the resize link", async () => {
+  const big = new File([new Uint8Array(300 * 1024 + 1)], "photo.png", {
     type: "image/png",
   });
   const message = await validateImageFile(big);
-  expect(message).toMatch(/300 KB/);
+  expect(message).toMatch(/300 KB or smaller/);
   expect(message).toContain(COMPRESS_IMAGE_URL);
 });

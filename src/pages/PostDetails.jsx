@@ -51,6 +51,7 @@ const TimeLabel = ({ date, className = "" }) => {
 };
 
 const StoryCategoryLabel = ({ post, language }) => {
+  const labelLanguage = normalizeArticleLanguage(post?.language, language);
   const isDepartmentPost = isAmakuruCategory(post?.category) && post?.amakuru_department;
 
   return (
@@ -60,8 +61,8 @@ const StoryCategoryLabel = ({ post, language }) => {
         : "news-category font-body uppercase tracking-wider"}
     >
       {isDepartmentPost
-        ? translateAmakuruDepartment(post.amakuru_department, language)
-        : translateCategory(post?.category, language)}
+        ? translateAmakuruDepartment(post.amakuru_department, labelLanguage)
+        : translateCategory(post?.category, labelLanguage)}
     </span>
   );
 };
@@ -555,6 +556,10 @@ export default function PostDetails() {
   }, [post]);
 
   const displayTitle = post?.title || "";
+  const postLabelLanguage = normalizeArticleLanguage(
+    post?.language,
+    articleLanguage
+  );
   const displaySummary =
     (post?.summary && post.summary !== post.description ? post.summary : "");
 
@@ -839,13 +844,16 @@ export default function PostDetails() {
           id: candidate.id ?? candidate._id ?? getPostSlug(candidate),
           title: candidate.title || "Untitled",
           url: getArticleUrl(candidate),
-          category: translateCategory(candidate.category, language),
+          category: translateCategory(
+            candidate.category,
+            normalizeArticleLanguage(candidate.language, articleLanguage)
+          ),
           dateLabel: formatRelativeTime(candidateDate, language, t),
           image: candidate.image ? getImageUrl(candidate.image) : null,
         };
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allPosts, post, language, t]);
+  }, [allPosts, post, language, articleLanguage, t]);
 
   useEffect(() => {
     setProfileOpen(false);
@@ -990,10 +998,12 @@ export default function PostDetails() {
           String(post.amakuru_department).trim().toLowerCase()
     );
   const relatedSectionTitle = hasRelatedDepartment
-    ? (language === "rw"
-        ? `Izindi nkuru: ${translateAmakuruDepartment(post.amakuru_department, language)}`
-        : `More from ${translateAmakuruDepartment(post.amakuru_department, language)}`)
-    : t("relatedArticles");
+    ? (postLabelLanguage === "rw"
+        ? `Izindi nkuru: ${translateAmakuruDepartment(post.amakuru_department, postLabelLanguage)}`
+        : `More from ${translateAmakuruDepartment(post.amakuru_department, postLabelLanguage)}`)
+    : postLabelLanguage === "rw"
+      ? "Amakuru ajyanye"
+      : "Related Articles";
   const moreNews = (() => {
     const relatedIds = new Set(
       relatedPosts.map((p) => String(p._id || p.id))
@@ -1312,7 +1322,7 @@ export default function PostDetails() {
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   {post.category && (!isAmakuruCategory(post.category) || !post.amakuru_department) && (
                     <p className="news-category font-body uppercase tracking-wider">
-                      {translateCategory(post.category, language)}
+                      {translateCategory(post.category, postLabelLanguage)}
                     </p>
                   )}
 
@@ -1323,7 +1333,7 @@ export default function PostDetails() {
                       to={`/amakuru/${getAmakuruDepartmentSlug(post.amakuru_department)}`}
                       className="news-category news-category-inverse inline-flex items-center gap-1 rounded-full border border-red-600 bg-red-600 px-2.5 py-1 font-body uppercase tracking-wider text-white transition-colors duration-150 hover:bg-red-700"
                     >
-                      {translateAmakuruDepartment(post.amakuru_department, language)}
+                      {translateAmakuruDepartment(post.amakuru_department, postLabelLanguage)}
                     </Link>
                   ) : null}
 
@@ -1440,7 +1450,7 @@ export default function PostDetails() {
                           to={`/amakuru/${getAmakuruDepartmentSlug(post.amakuru_department)}`}
                           className="inline-flex items-center rounded-full border border-red-600 bg-red-600 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white transition hover:bg-red-700"
                         >
-                          {translateAmakuruDepartment(post.amakuru_department, language)}
+                          {translateAmakuruDepartment(post.amakuru_department, postLabelLanguage)}
                         </Link>
                       )}
                     </div>
@@ -1560,10 +1570,10 @@ export default function PostDetails() {
                     <span className="news-meta flex min-w-0 flex-wrap items-center gap-1.5 font-body font-medium uppercase tracking-wider">
                       {isAmakuruCategory(post.category) && post.amakuru_department ? (
                         <span className="news-meta rounded-full border border-slate-300 bg-white px-1.5 py-0.5 font-bold text-slate-500">
-                          {translateAmakuruDepartment(post.amakuru_department, language)}
+                          {translateAmakuruDepartment(post.amakuru_department, postLabelLanguage)}
                         </span>
                       ) : (
-                        translateCategory(post.category, language)
+                        translateCategory(post.category, postLabelLanguage)
                       )}
                     </span>
                     <button
@@ -1995,7 +2005,7 @@ export default function PostDetails() {
                         </div>
 
                         <div className="flex min-w-0 flex-1 flex-col p-3">
-                          <StoryCategoryLabel post={p} language={language} />
+                          <StoryCategoryLabel post={p} language={articleLanguage} />
                           <h3 className="news-headline-card mt-1 line-clamp-3 font-post-title text-slate-950 transition-colors group-hover:text-red-700">
                             {p.title}
                           </h3>
@@ -2064,7 +2074,7 @@ export default function PostDetails() {
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <StoryCategoryLabel post={p} language={language} />
+                        <StoryCategoryLabel post={p} language={articleLanguage} />
                         <h3 className="news-headline-card mt-1 line-clamp-3 font-post-title text-[12px] font-bold leading-snug text-slate-950 transition-colors group-hover:text-red-600">
                           {p.title}
                         </h3>
@@ -2146,7 +2156,7 @@ export default function PostDetails() {
                     )}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col pt-3">
-                    <StoryCategoryLabel post={p} language={language} />
+                    <StoryCategoryLabel post={p} language={articleLanguage} />
                     <h3 className="news-headline-card line-clamp-3 font-post-title font-bold text-slate-950 transition-colors group-hover:text-red-700">
                       {p.title}
                     </h3>
