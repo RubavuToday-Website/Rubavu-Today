@@ -50,7 +50,7 @@ export default function AmakuruDepartmentNav() {
   return (
     <nav
       aria-label={articleLanguage === "en" ? "News departments" : "Amakuru departments"}
-      className="rt-dept-nav relative mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:mb-6 sm:shadow-md"
+      className="rt-dept-nav relative mb-4 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:mb-6 sm:block sm:shadow-md"
     >
       <style>{`
         @keyframes rt-dept-in {

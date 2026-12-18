@@ -1,17 +1,24 @@
 import {
   MAX_IMAGE_SIZE_BYTES,
   MAX_IMAGES_PER_POST,
-  COMPRESS_IMAGE_URL,
   detectImageFormat,
   validateImageFile,
 } from "./ImageUploader";
+import {
+  imageSizeError,
+  MAX_IMAGE_UPLOAD_BYTES,
+} from "../../utils/imageUpload";
 
 const bytes = (values) => Uint8Array.from(values);
 
-test("constants match the publishing requirements", () => {
-  expect(MAX_IMAGES_PER_POST).toBe(2);
-  expect(MAX_IMAGE_SIZE_BYTES).toBe(300 * 1024);
-  expect(COMPRESS_IMAGE_URL).toBe("https://imresizer.com/resize-image-to-300kb");
+test("publishing allows images up to 10 MB", () => {
+  expect(MAX_IMAGES_PER_POST).toBe(4);
+  expect(MAX_IMAGE_SIZE_BYTES).toBe(10 * 1024 * 1024);
+});
+
+test("dashboard uploads accept images above 300 KB up to 10 MB", () => {
+  expect(imageSizeError({ size: 2 * 1024 * 1024 })).toBe("");
+  expect(imageSizeError({ size: MAX_IMAGE_UPLOAD_BYTES + 1 })).toMatch(/10 MB/);
 });
 
 test("detects supported formats from their content signatures", () => {
@@ -44,24 +51,23 @@ test("rejects unsupported mime types", async () => {
   expect(await validateImageFile(file)).toMatch(/JPEG/);
 });
 
-test("accepts an image exactly 300 KB", async () => {
+test("accepts an image larger than the former 300 KB limit", async () => {
   const pngSignature = bytes([
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
   ]);
-  const exactLimit = {
+  const largerImage = {
     type: "image/png",
-    size: 300 * 1024,
+    size: 2 * 1024 * 1024,
     slice: () => ({ arrayBuffer: async () => pngSignature.buffer }),
   };
 
-  expect(await validateImageFile(exactLimit)).toBe("");
+  expect(await validateImageFile(largerImage)).toBe("");
 });
 
-test("rejects files above 300 KB and shows the resize link", async () => {
-  const big = new File([new Uint8Array(300 * 1024 + 1)], "photo.png", {
+test("rejects files larger than 10 MB", async () => {
+  const big = new File([new Uint8Array(MAX_IMAGE_SIZE_BYTES + 1)], "photo.png", {
     type: "image/png",
   });
   const message = await validateImageFile(big);
-  expect(message).toMatch(/300 KB or smaller/);
-  expect(message).toContain(COMPRESS_IMAGE_URL);
+  expect(message).toMatch(/10 MB or smaller/);
 });

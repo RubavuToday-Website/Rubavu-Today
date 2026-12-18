@@ -15,7 +15,6 @@ import {
   validateImageFile,
   MAX_IMAGES_PER_POST,
   MAX_IMAGE_SIZE_BYTES,
-  COMPRESS_IMAGE_URL,
 } from "./ImageUploader";
 import ArticlePreview from "./ArticlePreview";
 import RichTextEditor from "./RichTextEditor";
@@ -40,6 +39,7 @@ import { ARTICLE_LANGUAGE_LABELS } from "../../context/ArticleLanguageContext";
 import {
   ARTICLE_LANGUAGES,
   DEFAULT_ARTICLE_LANGUAGE,
+  canChangeArticleLanguage,
   normalizeArticleLanguage,
 } from "../../utils/articleLanguage";
 
@@ -78,9 +78,9 @@ export const ARTICLE_TITLE_MAX_LENGTH = 119;
 
 const TITLE_TOO_LONG_MESSAGE = `The title cannot exceed ${ARTICLE_TITLE_MAX_LENGTH} characters.`;
 
-const IMAGE_SIZE_KB = Math.round(MAX_IMAGE_SIZE_BYTES / 1024);
+const IMAGE_SIZE_MB = MAX_IMAGE_SIZE_BYTES / (1024 * 1024);
 const MAX_IMAGES_MESSAGE = `An article cannot have more than ${MAX_IMAGES_PER_POST} images.`;
-const IMAGE_SIZE_MESSAGE = `Each image must be ${IMAGE_SIZE_KB} KB or smaller. Resize larger images here: ${COMPRESS_IMAGE_URL}`;
+const IMAGE_SIZE_MESSAGE = `Each image must be ${IMAGE_SIZE_MB} MB or smaller.`;
 
 const INVALID_YOUTUBE_MESSAGE =
   "Invalid YouTube URL. Enter a valid YouTube link (for example: https://www.youtube.com/watch?v=...).";
@@ -323,14 +323,13 @@ const ArticleEditor = ({
   onDraft = null,
   hideStatusField = false,
   forcedStatus = "",
-  canChangeArticleLanguage = true,
 }) => {
   const [title, setTitle] = useState(initial?.title || "");
   const [category, setCategory] = useState(
     initial?.category || categories[0]?.name || "Amakuru"
   );
   const [articleLanguage, setArticleLanguage] = useState(
-    normalizeArticleLanguage(initial?.language, DEFAULT_ARTICLE_LANGUAGE)
+    normalizeArticleLanguage(initial?.language, null)
   );
   const [amakuruDepartment, setAmakuruDepartment] = useState(
     initial?.amakuru_department || ""
@@ -656,7 +655,7 @@ const ArticleEditor = ({
 
     fd.append("title", title.trim());
     fd.append("category", category || "Amakuru");
-    fd.append("language", articleLanguage);
+    fd.append("language", normalizeArticleLanguage(articleLanguage, ""));
     fd.append("amakuru_department", isAmakuru ? amakuruDepartment : "");
     fd.append("description", paragraphText.trim().slice(0, 400));
 
@@ -1093,32 +1092,35 @@ const ArticleEditor = ({
           <select
             id="article-language"
             required
-            value={articleLanguage}
-            disabled={!canChangeArticleLanguage}
+            value={articleLanguage || ""}
             onChange={(event) => {
-              setArticleLanguage(
-                normalizeArticleLanguage(
-                  event.target.value,
-                  DEFAULT_ARTICLE_LANGUAGE
-                )
+              const nextLanguage = normalizeArticleLanguage(
+                event.target.value,
+                DEFAULT_ARTICLE_LANGUAGE
               );
+              if (
+                !canChangeArticleLanguage(
+                  null,
+                  articleLanguage,
+                  nextLanguage
+                )
+              ) {
+                return;
+              }
+              setArticleLanguage(nextLanguage);
               markDirty();
             }}
-            className={`w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-64 ${
-              canChangeArticleLanguage ? "" : "cursor-not-allowed opacity-70"
-            }`}
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-64"
           >
+            <option value="" disabled>
+              Select language
+            </option>
             {ARTICLE_LANGUAGES.map((code) => (
               <option key={code} value={code}>
                 {code.toUpperCase()} - {ARTICLE_LANGUAGE_LABELS[code]}
               </option>
             ))}
           </select>
-          {!canChangeArticleLanguage && (
-            <p className="mt-1.5 text-xs text-slate-500">
-              Only an Admin or Chief Editor can change the language of an existing post.
-            </p>
-          )}
         </div>
 
         {!hideStatusField && initial && (

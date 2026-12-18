@@ -1394,6 +1394,7 @@ const AdminDashboard = ({
             label: "OTHER",
             items: [
                 { icon: <span>📢</span>, label: "Advertising", path: "/admin/advertisements" },
+                { icon: <span>📻</span>, label: "Radio Management", path: "/admin/radio" },
                 { icon: <span>📥</span>, label: "Reports", path: "/admin/reports" },
                 { icon: <span>🧹</span>, label: "Text Cleaner", path: "/admin/text-cleaner" },
             ],
@@ -2783,6 +2784,12 @@ const AdminDashboard = ({
                                                 )
                                                 : setShowCreateAd(true)
                                         }
+                                    />
+
+                                    <QuickAction
+                                        icon="📻"
+                                        label="Manage Radio Stream"
+                                        onClick={() => navigate("/admin/radio")}
                                     />
 
                                     <QuickAction

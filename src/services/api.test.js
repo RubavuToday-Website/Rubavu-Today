@@ -1,5 +1,6 @@
 import {
   API_BASE_URL,
+  resolveApiBaseUrl,
   addPost,
   deletePost,
   getPublicPosts,
@@ -18,6 +19,34 @@ describe('api service', () => {
     global.fetch = jest.fn();
     localStorage.removeItem(ARTICLE_LANGUAGE_STORAGE_KEY);
     invalidatePostsCache();
+  });
+
+  it('uses the local proxy for localhost development despite a configured remote API', () => {
+    expect(resolveApiBaseUrl(
+      'localhost',
+      'http://localhost:3000',
+      'https://api.rubavutoday.com/api',
+      'development'
+    )).toBe('http://localhost:3000/api');
+  });
+
+  it('uses the configured API URL for localhost when explicitly enabled', () => {
+    expect(resolveApiBaseUrl(
+      'localhost',
+      'http://localhost:3000',
+      'https://api.rubavutoday.com/api',
+      'development',
+      true
+    )).toBe('https://api.rubavutoday.com/api');
+  });
+
+  it('keeps the configured API URL outside localhost development', () => {
+    expect(resolveApiBaseUrl(
+      'www.rubavutoday.com',
+      'https://www.rubavutoday.com',
+      'https://api.rubavutoday.com/api',
+      'production'
+    )).toBe('https://api.rubavutoday.com/api');
   });
 
   it('keeps English and Kinyarwanda cached feeds separate', async () => {
@@ -301,6 +330,18 @@ describe('api service', () => {
 
     const requestBody = global.fetch.mock.calls[0][1].body;
     expect(requestBody.get('language')).toBe('en');
+  });
+
+  it('does not default a missing article language to Kinyarwanda', async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 4, title: 'No language' }),
+    });
+
+    await addPost({ title: 'No language' });
+
+    const requestBody = global.fetch.mock.calls[0][1].body;
+    expect(requestBody.get('language')).toBeNull();
   });
 
   it('updates and deletes posts through the API service', async () => {

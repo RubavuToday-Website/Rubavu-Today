@@ -1,4 +1,5 @@
 import {
+  canChangeArticleLanguage,
   normalizeArticleLanguage,
   withArticleLanguageParam,
   getArticleLanguageFromSearch,
@@ -9,6 +10,12 @@ test("normalizes article language codes", () => {
   expect(normalizeArticleLanguage("RW")).toBe("rw");
   expect(normalizeArticleLanguage("fr", "rw")).toBe("rw");
   expect(normalizeArticleLanguage("", null)).toBeNull();
+});
+
+test("allows only supported article language changes", () => {
+  expect(canChangeArticleLanguage("employee", "rw", "en")).toBe(true);
+  expect(canChangeArticleLanguage("admin", "en", "rw")).toBe(true);
+  expect(canChangeArticleLanguage("admin", "rw", "fr")).toBe(false);
 });
 
 test("reads article language from query string", () => {

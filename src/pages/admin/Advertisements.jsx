@@ -11,7 +11,7 @@ import { DashboardLayout, ModalShell, ModalHeader, ModalFooter, FormField } from
 import { ADMIN_NAV_SECTIONS } from "./adminNav";
 import OptimizedImage from "../../components/common/OptimizedImage";
 import { RESOLUTION_WIDTHS } from "../../utils/images";
-import { imageSizeError, MAX_IMAGE_UPLOAD_KB } from "../../utils/imageUpload";
+import { imageSizeError, MAX_IMAGE_UPLOAD_MB } from "../../utils/imageUpload";
 import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 
 const DEFAULT_AD_POSITIONS = ["header", "sidebar", "footer", "inline", "between-posts"];
@@ -242,7 +242,7 @@ function Advertisements() {
                                 }
                                 setError("");
                                 setNewImage(file);
-                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Image must be smaller than {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
+                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Maximum image size: {MAX_IMAGE_UPLOAD_MB} MB.</p></FormField>
                             <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Add" />
                         </form>
                     </ModalShell>
@@ -283,7 +283,7 @@ function Advertisements() {
                                 }
                                 setError("");
                                 setEditImage(file);
-                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Image must be smaller than {MAX_IMAGE_UPLOAD_KB} KB.</p></FormField>
+                            }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Maximum image size: {MAX_IMAGE_UPLOAD_MB} MB.</p></FormField>
                             <ModalFooter onCancel={() => setShowEdit(false)} onConfirm={handleSave} confirmText="Save" />
                         </form>
                     </ModalShell>

@@ -22,10 +22,35 @@ const getCurrentArticleLanguage = () => {
   }
 };
 
-export const API_BASE_URL = (
-  process.env.REACT_APP_API_URL ||
-  `${window.location.origin}/api`
-).replace(/\/+$/, "");
+export function resolveApiBaseUrl(
+  hostname,
+  origin,
+  configuredUrl,
+  environment,
+  useConfiguredUrlLocally = false
+) {
+  const isLocalDevelopment =
+    environment === "development" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+
+  const shouldUseLocalProxy =
+    isLocalDevelopment && !useConfiguredUrlLocally;
+
+  return (
+    shouldUseLocalProxy
+      ? `${origin}/api`
+      : configuredUrl || `${origin}/api`
+  ).replace(/\/+$/, "");
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(
+  window.location.hostname,
+  window.location.origin,
+  process.env.REACT_APP_API_URL,
+  process.env.NODE_ENV,
+  process.env.REACT_APP_USE_REMOTE_API === "1" ||
+    process.env.REACT_APP_USE_REMOTE_API === "true"
+);
 
 export const API_ROOT = API_BASE_URL.replace(
   /\/api$/i,
@@ -1141,10 +1166,13 @@ const buildPostFormData = (postData) => {
     );
   }
 
-  if (postData.language !== undefined) {
+  const language =
+    normalizeArticleLanguage(postData.language, null);
+
+  if (language) {
     formData.append(
       "language",
-      normalizeArticleLanguage(postData.language, DEFAULT_ARTICLE_LANGUAGE)
+      language
     );
   }
 
@@ -1690,6 +1718,31 @@ export async function getAdvertisements() {
   return ads;
 }
 
+export async function getPublicRadio() {
+  const data = await request("/api/radio");
+  return data?.station || {
+    is_enabled: false,
+    station_name: "Rubavu Today Radio",
+    status: "off_air",
+  };
+}
+
+export async function getAdminRadioSettings() {
+  return request("/api/admin/radio/settings", {
+    cache: "no-store",
+  });
+}
+
+export async function updateAdminRadioSettings(settings) {
+  return request("/api/admin/radio/settings", {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(settings),
+  });
+}
+
 const appendAdvertisementFields = (
   formData,
   advertisementData
@@ -2021,6 +2074,9 @@ const api = {
   deleteChiefEditor,
 
   getAdvertisements,
+  getPublicRadio,
+  getAdminRadioSettings,
+  updateAdminRadioSettings,
   addAdvertisement,
   updateAdvertisement,
   deleteAdvertisement,

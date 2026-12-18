@@ -8,6 +8,10 @@ export function normalizeArticleLanguage(value, fallback = null) {
   return fallback;
 }
 
+export function canChangeArticleLanguage(_role, _currentLanguage, requestedLanguage) {
+  return Boolean(normalizeArticleLanguage(requestedLanguage, null));
+}
+
 export function getArticleLanguageFromSearch(search) {
   const params = new URLSearchParams(String(search || ""));
   return normalizeArticleLanguage(params.get("lang"), null);

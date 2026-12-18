@@ -26,9 +26,11 @@ import {
 
 import SearchBar from "../SearchBar/SearchBar";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Play,
+  X,
 } from "lucide-react";
 import AdBanner from "../common/AdBanner";
 import OptimizedImage from "../common/OptimizedImage";
@@ -42,6 +44,10 @@ import { AppDownloadButton } from "../common/AppDownloadBanner";
 import { RESOLUTION_WIDTHS, getCloudinaryUrl, isCloudinaryUrl } from "../../utils/images";
 import { getYouTubeEmbedUrl } from "../../utils/video";
 import { getYouTubeThumbnail } from "../../utils/youtube";
+import {
+  AMAKURU_DEPARTMENTS,
+  translateAmakuruDepartment,
+} from "../../utils/amakuruDepartments";
 
 
 
@@ -460,7 +466,7 @@ const AdCarousel = ({ ads = [] }) => {
   );
 };
 
-const SocialLinks = ({ compact = false, tiny = false }) => {
+const SocialLinks = ({ compact = false, tiny = false, drawer = false }) => {
   const socials = [
     {
       name: "Instagram",
@@ -530,9 +536,11 @@ const SocialLinks = ({ compact = false, tiny = false }) => {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={social.name}
-          className={tiny
-            ? `flex h-5 w-5 items-center justify-center rounded-full ${social.color} opacity-90 transition hover:bg-white/10 hover:opacity-100 hover:scale-110`
-            : `
+          className={drawer
+            ? `flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 bg-slate-900 ${social.color} transition hover:scale-110 hover:border-red-500 hover:bg-red-600/20`
+            : tiny
+              ? `flex h-5 w-5 items-center justify-center rounded-full ${social.color} opacity-90 transition hover:bg-white/10 hover:opacity-100 hover:scale-110`
+              : `
             flex
             h-9
             w-9
@@ -1658,6 +1666,20 @@ const Navbar = ({ showHomeContent = true }) => {
   ] = useState(false);
 
   const [
+    expandedDepartments,
+    setExpandedDepartments,
+  ] = useState({});
+
+  const drawerRef =
+    useRef(null);
+
+  const drawerCloseButtonRef =
+    useRef(null);
+
+  const menuButtonRef =
+    useRef(null);
+
+  const [
     activeCategory,
     setActiveCategory,
   ] = useState("All");
@@ -1729,6 +1751,77 @@ const Navbar = ({ showHomeContent = true }) => {
       );
     }
   }, [location.pathname, params]);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setIsMobileSearchOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (location.pathname.startsWith("/amakuru/")) {
+      setExpandedDepartments((previous) => ({
+        ...previous,
+        Amakuru: true,
+      }));
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    const preventBackgroundScroll = (event) => {
+      if (!drawerRef.current?.contains(event.target)) {
+        event.preventDefault();
+      }
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("touchmove", preventBackgroundScroll, { passive: false });
+
+    return () => {
+      window.removeEventListener("touchmove", preventBackgroundScroll);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsMenuOpen(false);
+    };
+
+    const desktopQuery = window.matchMedia("(min-width: 640px)");
+    const menuButton = menuButtonRef.current;
+    const handleDesktopChange = (event) => {
+      if (event.matches) setIsMenuOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    if (desktopQuery.addEventListener) {
+      desktopQuery.addEventListener("change", handleDesktopChange);
+    } else {
+      desktopQuery.addListener(handleDesktopChange);
+    }
+
+    drawerCloseButtonRef.current?.focus();
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+
+      if (desktopQuery.removeEventListener) {
+        desktopQuery.removeEventListener("change", handleDesktopChange);
+      } else {
+        desktopQuery.removeListener(handleDesktopChange);
+      }
+
+      if (!desktopQuery.matches) {
+        menuButton?.focus();
+      }
+    };
+  }, [isMenuOpen]);
 
   const [
     searchValue,
@@ -1939,6 +2032,11 @@ const Navbar = ({ showHomeContent = true }) => {
     ],
     [articleLanguage]
   );
+
+  const activeAmakuruSlug =
+    location.pathname.startsWith("/amakuru/")
+      ? location.pathname.slice("/amakuru/".length).split("/")[0]
+      : "";
 
   /* =====================================================
      FILTER
@@ -2293,6 +2391,34 @@ const Navbar = ({ showHomeContent = true }) => {
           }
         }
 
+        @keyframes rubavu-drawer-in {
+          from {
+            transform: translateX(-100%);
+          }
+
+          to {
+            transform: translateX(0);
+          }
+        }
+
+        @keyframes rubavu-drawer-overlay-in {
+          from {
+            opacity: 0;
+          }
+
+          to {
+            opacity: 1;
+          }
+        }
+
+        .rubavu-drawer {
+          animation: rubavu-drawer-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .rubavu-drawer-overlay {
+          animation: rubavu-drawer-overlay-in 200ms ease-out both;
+        }
+
         .rubavu-mobile-panel {
           transform-origin: top center;
           animation: rubavu-mobile-panel-in 220ms ease-out both;
@@ -2313,6 +2439,8 @@ const Navbar = ({ showHomeContent = true }) => {
         }
 
         @media (prefers-reduced-motion: reduce) {
+          .rubavu-drawer,
+          .rubavu-drawer-overlay,
           .rubavu-mobile-panel,
           .rubavu-mobile-item,
           .rubavu-mobile-toggle span {
@@ -2510,6 +2638,7 @@ const Navbar = ({ showHomeContent = true }) => {
 
           <div className="absolute right-2 flex items-center gap-0 sm:hidden">
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() =>
                 setIsMenuOpen(
@@ -2518,6 +2647,7 @@ const Navbar = ({ showHomeContent = true }) => {
                 )
               }
               aria-label="Ibice"
+              aria-controls="rubavu-mobile-drawer"
               aria-expanded={
                 isMenuOpen
               }
@@ -2675,78 +2805,220 @@ const Navbar = ({ showHomeContent = true }) => {
             </div>
           </div>
 
-
-
-          {isMenuOpen && (
-            <div className="rubavu-mobile-panel border-t border-slate-800 bg-slate-900 px-3 py-3 shadow-2xl sm:hidden">
-              <div className="mb-3">
-                <p className="mb-1 font-body text-[8px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                  {language === "rw" ? "Ibice by'amakuru" : t("categories")}
-                </p>
-
-                <div className="grid grid-cols-2 gap-1">
-                  <Link
-                    to="/media"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="rubavu-mobile-item flex items-center justify-center gap-1 rounded-md border border-red-600 bg-red-600 px-2 py-1.5 text-left font-body text-[9px] font-black uppercase tracking-wide text-white transition hover:bg-red-700"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
-                      <path d="M4.5 4.5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h8.25a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3H4.5ZM19.94 18.75l-2.44-2.44V7.69l2.44-2.44a1.5 1.5 0 0 1 2.56 1.06v11.38a1.5 1.5 0 0 1-2.56 1.06Z" />
-                    </svg>
-                    {mediaLabel}
-                  </Link>
-                  {links.map(
-                    (link, index) => {
-                      const active =
-                        activeCategory ===
-                        link.category;
-
-                      return (
-                        <button
-                          key={
-                            link.label
-                          }
-                          type="button"
-                          onClick={() =>
-                            handleNavClick(
-                              link.category
-                            )
-                          }
-                          style={{ animationDelay: `${index * 35}ms` }}
-                          className={`
-                            rubavu-mobile-item
-                            rounded-md
-                            border
-                            px-2
-                            py-1.5
-                            text-left
-                            font-body
-                            text-[9px]
-                            font-bold
-                            uppercase
-                            transition
-                            ${active
-                              ? "border-red-600 bg-red-600 text-white"
-                              : "border-slate-700 bg-slate-800 text-slate-300"
-                            }
-                          `}
-                        >
-                          {
-                            link.label
-                          }
-                        </button>
-                      );
-                    }
-                  )}
-                  <div className="col-span-2">
-                    <AppDownloadButton className="rubavu-mobile-item flex w-full items-center justify-center gap-2 rounded-lg border border-red-500 bg-red-600 px-3 py-2.5 text-[11px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </header>
+
+      {isMenuOpen && (
+        <div className="fixed inset-0 z-[200] sm:hidden">
+          <button
+            type="button"
+            aria-label={language === "rw" ? "Funga ibice" : "Close navigation"}
+            onClick={() => setIsMenuOpen(false)}
+            className="rubavu-drawer-overlay absolute inset-0 h-full w-full bg-slate-950/70 backdrop-blur-[2px]"
+          />
+
+          <aside
+            ref={drawerRef}
+            id="rubavu-mobile-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={language === "rw" ? "Ibice by'amakuru" : t("categories")}
+            className="rubavu-drawer absolute inset-y-0 left-0 flex w-[min(86vw,22rem)] flex-col border-r border-red-600/30 bg-slate-950 text-white shadow-2xl"
+          >
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-red-600/30 bg-gradient-to-r from-[#B3261E] to-red-600 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-white/80 bg-white shadow-lg">
+                  <img
+                    src={logo}
+                    alt="Rubavu Today"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="truncate font-post-title text-sm font-black uppercase tracking-[0.08em] text-white">
+                    Rubavu Today
+                  </p>
+                  <p className="truncate font-body text-[10px] text-white/80">
+                    {language === "rw" ? "Amakuru yizewe, igihe cyose" : t("trustedNews")}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                ref={drawerCloseButtonRef}
+                type="button"
+                onClick={() => setIsMenuOpen(false)}
+                aria-label={language === "rw" ? "Funga" : "Close"}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/20 text-white transition hover:scale-105 hover:bg-black/40 focus:outline-none focus:ring-2 focus:ring-white"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 [-webkit-overflow-scrolling:touch]">
+              <nav aria-label={language === "rw" ? "Ibice by'amakuru" : t("categories")}>
+                <ul className="space-y-1">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => handleNavClick("All")}
+                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-post-title text-[13px] font-black uppercase tracking-[0.06em] transition ${
+                        activeCategory === "All"
+                          ? "border-l-2 border-red-500 bg-red-600/15 text-white"
+                          : "border-l-2 border-transparent text-slate-300 hover:bg-slate-900 hover:text-white"
+                      }`}
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">
+                        {links[0]?.label || (articleLanguage === "en" ? "Home" : "Ahabanza")}
+                      </span>
+                    </button>
+                  </li>
+
+                  <li>
+                    <Link
+                      to="/media"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsMobileSearchOpen(false);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2.5 text-left font-post-title text-[13px] font-black uppercase tracking-[0.06em] text-slate-300 transition hover:bg-slate-900 hover:text-white"
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{mediaLabel}</span>
+                    </Link>
+                  </li>
+
+                  <li className="px-3 pb-1 pt-3 font-body text-[9px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                    {language === "rw" ? "Ibice by'amakuru" : t("categories")}
+                  </li>
+
+                  {DEPARTMENTS.map((department, index) => {
+                    const label = translateCategory(department.name, articleLanguage);
+                    const subDepartments =
+                      department.name === "Amakuru" ? AMAKURU_DEPARTMENTS : [];
+                    const isExpanded = Boolean(expandedDepartments[department.name]);
+                    const isActive =
+                      activeCategory === department.name ||
+                      (department.name === "Amakuru" && Boolean(activeAmakuruSlug));
+
+                    return (
+                      <li
+                        key={department.name}
+                        className="overflow-hidden rounded-lg border border-slate-800 bg-slate-900/70"
+                      >
+                        <div className="flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => handleNavClick(department.name)}
+                            className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left transition ${
+                              isActive
+                                ? "border-l-2 border-red-500 bg-red-600/15 text-white"
+                                : "border-l-2 border-transparent text-slate-200 hover:bg-slate-800 hover:text-white"
+                            }`}
+                          >
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-red-600/15 font-post-title text-[11px] font-black text-red-400">
+                              {index + 1}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate font-post-title text-[13px] font-black uppercase tracking-[0.06em]">
+                              {label}
+                            </span>
+                          </button>
+
+                          {subDepartments.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedDepartments((previous) => ({
+                                  ...previous,
+                                  [department.name]: !previous[department.name],
+                                }))
+                              }
+                              aria-expanded={isExpanded}
+                              aria-controls={`rubavu-subdepartments-${department.name.toLowerCase()}`}
+                              aria-label={`${isExpanded ? "Hide" : "Show"} ${label}`}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center text-slate-400 transition hover:bg-slate-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                            >
+                              <ChevronDown
+                                className={`h-4 w-4 transition-transform duration-200 ${
+                                  isExpanded ? "rotate-180" : ""
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          )}
+                        </div>
+
+                        {subDepartments.length > 0 && isExpanded && (
+                          <ul
+                            id={`rubavu-subdepartments-${department.name.toLowerCase()}`}
+                            className="border-t border-slate-800 bg-slate-950/70 py-1"
+                          >
+                            {subDepartments.map((subDepartment) => {
+                              const subActive =
+                                activeAmakuruSlug === subDepartment.slug;
+
+                              return (
+                                <li key={subDepartment.slug}>
+                                  <Link
+                                    to={`/amakuru/${subDepartment.slug}`}
+                                    onClick={() => {
+                                      setActiveCategory("Amakuru");
+                                      setIsMenuOpen(false);
+                                      setIsMobileSearchOpen(false);
+                                      window.scrollTo({
+                                        top: 0,
+                                        behavior: "smooth",
+                                      });
+                                    }}
+                                    className={`flex items-center gap-3 px-4 py-2.5 font-body text-[12px] font-semibold transition ${
+                                      subActive
+                                        ? "bg-red-600 text-white"
+                                        : "text-slate-400 hover:bg-slate-900 hover:text-white"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                        subActive ? "bg-white" : "bg-red-500/70"
+                                      }`}
+                                      aria-hidden="true"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {translateAmakuruDepartment(
+                                        subDepartment.name,
+                                        articleLanguage
+                                      )}
+                                    </span>
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            </div>
+
+            <div className="shrink-0 border-t border-slate-800 bg-slate-950 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
+              <AppDownloadButton
+                language={articleLanguage}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 font-body text-[11px] font-black uppercase tracking-wide text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400"
+              />
+
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
+                <p className="font-body text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  {t("followUs")}
+                </p>
+                <SocialLinks drawer />
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Full-width Advertisement Section - spans the full viewport */}
       {showHomeContent && advertisements.length > 0 && (

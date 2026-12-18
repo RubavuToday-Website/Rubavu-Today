@@ -17,6 +17,7 @@ import { logout, getStoredUser } from "../services/api";
 import { getUserRole, isAuthenticated } from "../utils/auth";
 import { useAuth } from "../context/AuthContext";
 import LoadingScreen from "../components/common/LoadingScreen";
+import RadioPlayer from "../components/common/RadioPlayer";
 import { NotificationsProvider } from "../context/NotificationsContext";
 
 const WebsiteChat = lazy(() => import("../components/WebsiteChat/WebsiteChat"));
@@ -60,6 +61,7 @@ const Advertisements = lazy(() => import("../pages/admin/Advertisements"));
 const Reports = lazy(() => import("../pages/admin/Reports"));
 const Performance = lazy(() => import("../pages/admin/Performance"));
 const Accounts = lazy(() => import("../pages/admin/Accounts"));
+const RadioManagement = lazy(() => import("../pages/admin/RadioManagement"));
 
 const PublicLayout = ({ children, showHomeContent = true }) => (
     <div className="public-site">
@@ -214,6 +216,7 @@ function AppRoutes() {
 
     return (
         <>
+            <RadioPlayer />
             <Suspense fallback={null}>
                 <Routes>
                     <Route path="/" element={<PublicLayout><Home /></PublicLayout>} />
@@ -246,6 +249,7 @@ function AppRoutes() {
                     <Route path="/admin/employees" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Employees /></ProtectedRoute>} />
                     <Route path="/admin/chief-editors" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><ChiefEditors /></ProtectedRoute>} />
                     <Route path="/admin/advertisements" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Advertisements /></ProtectedRoute>} />
+                    <Route path="/admin/radio" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><RadioManagement /></ProtectedRoute>} />
                     <Route path="/admin/reports" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Reports /></ProtectedRoute>} />
                     <Route path="/admin/performance" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Performance /></ProtectedRoute>} />
                     <Route path="/admin/accounts" element={<ProtectedRoute roles={["admin"]} loginPath="/admin/login"><Accounts /></ProtectedRoute>} />
