@@ -1,0 +1,388 @@
+
+> rubavu-today@0.1.0 test
+> react-scripts test --watchAll=false --runInBand src/pages/PostDetails.test.jsx
+
+  console.warn
+    ⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+
+    [0m [90m 61 |[39m
+     [90m 62 |[39m [36mconst[39m renderPost [33m=[39m (entry [33m=[39m [32m"/post/123?lang=rw"[39m) [33m=>[39m
+    [31m[1m>[22m[39m[90m 63 |[39m   render(
+     [90m    |[39m         [31m[1m^[22m[39m
+     [90m 64 |[39m     [33m<[39m[33mHelmetProvider[39m[33m>[39m
+     [90m 65 |[39m       [33m<[39m[33mMemoryRouter[39m initialEntries[33m=[39m{[entry]}[33m>[39m
+     [90m 66 |[39m         [33m<[39m[33mLanguageProvider[39m[33m>[39m[0m
+
+      at warnOnce (node_modules/react-router/lib/deprecations.ts:9:13)
+      at logDeprecation (node_modules/react-router/lib/deprecations.ts:14:3)
+      at logV6DeprecationWarnings (node_modules/react-router/lib/deprecations.ts:26:5)
+      at node_modules/react-router/lib/components.tsx:257:25
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookPassiveMountEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13835:11)
+      at commitPassiveMountOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:16906:13)
+      at recursivelyTraversePassiveMountEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16851:13)
+      at commitPassiveMountOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:16926:11)
+      at recursivelyTraversePassiveMountEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16851:13)
+      at commitPassiveMountOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:16941:11)
+      at flushPassiveEffects (node_modules/react-dom/cjs/react-dom-client.development.js:20134:9)
+      at node_modules/react-dom/cjs/react-dom-client.development.js:19558:13
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at Object.<anonymous>.process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderPost (src/pages/PostDetails.test.jsx:63:9)
+      at Object.<anonymous> (src/pages/PostDetails.test.jsx:97:5)
+      at TestScheduler.scheduleTests (node_modules/@jest/core/build/TestScheduler.js:333:13)
+      at runJest (node_modules/@jest/core/build/runJest.js:404:19)
+      at _run10000 (node_modules/@jest/core/build/cli/index.js:320:7)
+      at runCLI (node_modules/@jest/core/build/cli/index.js:173:3)
+
+  console.warn
+    ⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+    [0m [90m 61 |[39m
+     [90m 62 |[39m [36mconst[39m renderPost [33m=[39m (entry [33m=[39m [32m"/post/123?lang=rw"[39m) [33m=>[39m
+    [31m[1m>[22m[39m[90m 63 |[39m   render(
+     [90m    |[39m         [31m[1m^[22m[39m
+     [90m 64 |[39m     [33m<[39m[33mHelmetProvider[39m[33m>[39m
+     [90m 65 |[39m       [33m<[39m[33mMemoryRouter[39m initialEntries[33m=[39m{[entry]}[33m>[39m
+     [90m 66 |[39m         [33m<[39m[33mLanguageProvider[39m[33m>[39m[0m
+
+      at warnOnce (node_modules/react-router/lib/deprecations.ts:9:13)
+      at logDeprecation (node_modules/react-router/lib/deprecations.ts:14:3)
+      at logV6DeprecationWarnings (node_modules/react-router/lib/deprecations.ts:37:5)
+      at node_modules/react-router/lib/components.tsx:257:25
+      at Object.react_stack_bottom_frame (node_modules/react-dom/cjs/react-dom-client.development.js:28656:20)
+      at runWithFiberInDEV (node_modules/react-dom/cjs/react-dom-client.development.js:1048:13)
+      at commitHookEffectListMount (node_modules/react-dom/cjs/react-dom-client.development.js:13748:29)
+      at commitHookPassiveMountEffects (node_modules/react-dom/cjs/react-dom-client.development.js:13835:11)
+      at commitPassiveMountOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:16906:13)
+      at recursivelyTraversePassiveMountEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16851:13)
+      at commitPassiveMountOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:16926:11)
+      at recursivelyTraversePassiveMountEffects (node_modules/react-dom/cjs/react-dom-client.development.js:16851:13)
+      at commitPassiveMountOnFiber (node_modules/react-dom/cjs/react-dom-client.development.js:16941:11)
+      at flushPassiveEffects (node_modules/react-dom/cjs/react-dom-client.development.js:20134:9)
+      at node_modules/react-dom/cjs/react-dom-client.development.js:19558:13
+      at flushActQueue (node_modules/react/cjs/react.development.js:664:34)
+      at Object.<anonymous>.process.env.NODE_ENV.exports.act (node_modules/react/cjs/react.development.js:960:10)
+      at node_modules/@testing-library/react/dist/act-compat.js:46:25
+      at renderRoot (node_modules/@testing-library/react/dist/pure.js:198:26)
+      at render (node_modules/@testing-library/react/dist/pure.js:300:10)
+      at renderPost (src/pages/PostDetails.test.jsx:63:9)
+      at Object.<anonymous> (src/pages/PostDetails.test.jsx:97:5)
+      at TestScheduler.scheduleTests (node_modules/@jest/core/build/TestScheduler.js:333:13)
+      at runJest (node_modules/@jest/core/build/runJest.js:404:19)
+      at _run10000 (node_modules/@jest/core/build/cli/index.js:320:7)
+      at runCLI (node_modules/@jest/core/build/cli/index.js:173:3)
+
+FAIL src/pages/PostDetails.test.jsx (12.042 s)
+  PostDetails article language
+    √ shows the article in its saved language without translating it (937 ms)
+    √ translates the article category using the article language (111 ms)
+    × translates an Amakuru department using the article language (4067 ms)
+    × does not display a direct article URL when its language differs from the selection (4107 ms)
+
+  ● PostDetails article language › translates an Amakuru department using the article language
+
+    Unable to find role="heading" and name "English health story"
+
+    Ignored nodes: comments, script, style
+    [36m<body>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"post-detail-page min-h-screen bg-slate-50 text-slate-900"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"mx-auto w-full max-w-7xl px-4 pb-12 sm:px-8"[39m
+            [33mid[39m=[32m"printable-article"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"grid grid-cols-1 items-start gap-8 lg:grid-cols-12"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"min-w-0 lg:col-span-8"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"mx-auto max-w-[760px]"[39m
+                  [33mid[39m=[32m"post-reader-content"[39m
+                  [33mstyle[39m=[32m"--reader-scale: 1;"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"mb-3 flex flex-wrap items-center gap-2"[39m
+                  [36m>[39m
+                    [36m<p[39m
+                      [33mclass[39m=[32m"news-category font-body uppercase tracking-wider"[39m
+                    [36m>[39m
+                      [0mNews[0m
+                    [36m</p>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"inline-flex items-center rounded-full border border-slate-300 bg-white px-2.5 py-1 font-body text-[9px] font-bold uppercase tracking-wider text-slate-700 sm:text-[10px]"[39m
+                    [36m>[39m
+                      [0mEnglish[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                  [36m<h1[39m
+                    [33mclass[39m=[32m"news-headline-featured font-post-title text-xl font-black leading-[1.12] tracking-tight text-slate-950 sm:text-2xl lg:text-3xl"[39m
+                  [36m>[39m
+                    [0mEnglish story[0m
+                  [36m</h1>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"mt-5 border-l-4 border-red-600 pl-4 font-body text-base font-medium leading-relaxed text-slate-600 sm:text-lg"[39m
+                  [36m>[39m
+                    [0mIncamisake y'inkuru[0m
+                  [36m</p>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"mt-4 border-y border-slate-200 bg-white px-3 py-2.5 sm:px-4"[39m
+                  [36m>[39m
+                    [36m<div[39m
+                      [33mclass[39m=[32m"relative flex flex-wrap items-center gap-2"[39m
+                    [36m>[39m
+                      [36m<button[39m
+                        [33maria-expanded[39m=[32m"false"[39m
+                        [33maria-label[39m=[32m"Mwanditsi"[39m
+                        [33mclass[39m=[32m"flex shrink-0 items-center rounded-full text-left transition hover:opacity-90"[39m
+                        [33mtitle[39m=[32m"Reba umwirondoro w'umwanditsi"[39m
+                        [33mtype[39m=[32m"button"[39m
+                      [36m>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 font-post-title text-xs font-black text-white shadow-sm"[39m
+                        [36m>[39m
+                          [0mM[0m
+                        [36m</div>[39m
+                      [36m</button>[39m
+                      [36m<div[39m
+                        [33mclass[39m=[32m"min-w-0"[39m
+                      [36m>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"flex flex-wrap items-center gap-1.5"[39m
+                        [36m>[39m
+                          [36m<span[39m
+                            [33mclass[39m=[32m"news-meta news-meta--tiny font-body text-[9px] uppercase tracking-wider"[39m
+                          [36m>[39m
+                            [0mUmwanditsi:[0m
+                          [36m</span>[39m
+                          [36m<a[39m
+                            [33mclass[39m=[32m"truncate font-body text-[11px] font-bold text-slate-950 transition hover:text-red-600 hover:underline"[39m
+                            [33mhref[39m=[32m"/?author=Mwanditsi"[39m
+                            [33mtitle[39m=[32m"Reba inkuru zose z'uyu mwanditsi"[39m
+                          [36m>[39m
+                            [0mMwanditsi[0m
+                          [36m</a>[39m
+                        [36m</div>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"mt-0.5 flex flex-wrap items-center gap-1.5 font-body"[39m
+                        [36m>[39m
+                          [36m<time[39m
+                            [33mclass[39m=[32m"text-[10px] text-slate-500"[39m
+                            [33mdatetime[39m=[32m"2026-10-01T10:00:00.000Z"[39m
+                          [36m>[39m
+                            [0m2026 Ukwakira 1[0m
+                          [36m</time>[39m
+                        [36m</div>[39m
+                      [36m</div>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"print:hidden mt-2 flex items-center gap-2"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"font-body text-[9px] font-bold uppercase tracking-wider text-slate-500"[39m
+                    [36m>[39m
+                      [0mSangiza:[0m
+                    [36m</span>[39m
+                    [36m<div[39m
+                      [33mclass[39m=[32m"flex items-center gap-1.5"[39m
+                    [36m>[39m
+                      [36m<a[39m
+                        [33maria-label[39m=[32m"Share on Facebook"[39m
+                        [33mclass[39m=[32m"inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-600 transition hover:border-blue-600 hover:bg-blue-600 hover:text-white"[39m
+                        [33mhref[39m=[32m"https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%2F"[39m
+                        [33mrel[39m=[32m"noopener noreferrer"[39m
+                        [33mtarget[39m=[32m"_blank"[39m
+                      [36m>[39m
+                        [36m<svg[39m
+                          [33mclass[39m=[32m"h-3 w-3"[39m
+                          [33mfill[39m=[32m"currentColor"[39m
+                          [33mviewBox[39m=[32m"0 0 24 24"[39m
+                        [36m>[39m
+                          [36m<path[39m
+                            [33md[39m=[32m"M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"[39m
+                          [36m/>[39m
+                        [36m</svg>[39m
+                      [36m</a>[39m
+                      [36m<a[39m
+                        [33maria-label[39m=[32m"Share on Instagram"[39m
+                        [33mclass[39m=[32m"inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-pink-600 transition hover:bo...
+
+    [0m [90m 155 |[39m
+     [90m 156 |[39m     expect(
+    [31m[1m>[22m[39m[90m 157 |[39m       [36mawait[39m screen[33m.[39mfindByRole([32m"heading"[39m[33m,[39m {
+     [90m     |[39m                    [31m[1m^[22m[39m
+     [90m 158 |[39m         level[33m:[39m [35m1[39m[33m,[39m
+     [90m 159 |[39m         name[33m:[39m [32m"English health story"[39m[33m,[39m
+     [90m 160 |[39m       }[33m,[39m { timeout[33m:[39m [35m4000[39m })[0m
+
+      at waitForWrapper (node_modules/@testing-library/dom/dist/wait-for.js:163:27)
+      at findByRole (node_modules/@testing-library/dom/dist/query-helpers.js:86:33)
+      at Object.<anonymous> (src/pages/PostDetails.test.jsx:157:20)
+      at TestScheduler.scheduleTests (node_modules/@jest/core/build/TestScheduler.js:333:13)
+      at runJest (node_modules/@jest/core/build/runJest.js:404:19)
+      at _run10000 (node_modules/@jest/core/build/cli/index.js:320:7)
+      at runCLI (node_modules/@jest/core/build/cli/index.js:173:3)
+
+  ● PostDetails article language › does not display a direct article URL when its language differs from the selection
+
+    Unable to find role="heading" and name "Article not found"
+
+    Ignored nodes: comments, script, style
+    [36m<body>[39m
+      [36m<div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"post-detail-page min-h-screen bg-slate-50 text-slate-900"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"mx-auto w-full max-w-7xl px-4 pb-12 sm:px-8"[39m
+            [33mid[39m=[32m"printable-article"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"grid grid-cols-1 items-start gap-8 lg:grid-cols-12"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"min-w-0 lg:col-span-8"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"mx-auto max-w-[760px]"[39m
+                  [33mid[39m=[32m"post-reader-content"[39m
+                  [33mstyle[39m=[32m"--reader-scale: 1;"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"mb-3 flex flex-wrap items-center gap-2"[39m
+                  [36m>[39m
+                    [36m<p[39m
+                      [33mclass[39m=[32m"news-category font-body uppercase tracking-wider"[39m
+                    [36m>[39m
+                      [0mNews[0m
+                    [36m</p>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"inline-flex items-center rounded-full border border-slate-300 bg-white px-2.5 py-1 font-body text-[9px] font-bold uppercase tracking-wider text-slate-700 sm:text-[10px]"[39m
+                    [36m>[39m
+                      [0mEnglish[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                  [36m<h1[39m
+                    [33mclass[39m=[32m"news-headline-featured font-post-title text-xl font-black leading-[1.12] tracking-tight text-slate-950 sm:text-2xl lg:text-3xl"[39m
+                  [36m>[39m
+                    [0mEnglish story[0m
+                  [36m</h1>[39m
+                  [36m<p[39m
+                    [33mclass[39m=[32m"mt-5 border-l-4 border-red-600 pl-4 font-body text-base font-medium leading-relaxed text-slate-600 sm:text-lg"[39m
+                  [36m>[39m
+                    [0mIncamisake y'inkuru[0m
+                  [36m</p>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"mt-4 border-y border-slate-200 bg-white px-3 py-2.5 sm:px-4"[39m
+                  [36m>[39m
+                    [36m<div[39m
+                      [33mclass[39m=[32m"relative flex flex-wrap items-center gap-2"[39m
+                    [36m>[39m
+                      [36m<button[39m
+                        [33maria-expanded[39m=[32m"false"[39m
+                        [33maria-label[39m=[32m"Mwanditsi"[39m
+                        [33mclass[39m=[32m"flex shrink-0 items-center rounded-full text-left transition hover:opacity-90"[39m
+                        [33mtitle[39m=[32m"View author profile"[39m
+                        [33mtype[39m=[32m"button"[39m
+                      [36m>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 font-post-title text-xs font-black text-white shadow-sm"[39m
+                        [36m>[39m
+                          [0mM[0m
+                        [36m</div>[39m
+                      [36m</button>[39m
+                      [36m<div[39m
+                        [33mclass[39m=[32m"min-w-0"[39m
+                      [36m>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"flex flex-wrap items-center gap-1.5"[39m
+                        [36m>[39m
+                          [36m<span[39m
+                            [33mclass[39m=[32m"news-meta news-meta--tiny font-body text-[9px] uppercase tracking-wider"[39m
+                          [36m>[39m
+                            [0mWritten By:[0m
+                          [36m</span>[39m
+                          [36m<a[39m
+                            [33mclass[39m=[32m"truncate font-body text-[11px] font-bold text-slate-950 transition hover:text-red-600 hover:underline"[39m
+                            [33mhref[39m=[32m"/?author=Mwanditsi"[39m
+                            [33mtitle[39m=[32m"See all posts by this author"[39m
+                          [36m>[39m
+                            [0mMwanditsi[0m
+                          [36m</a>[39m
+                        [36m</div>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"mt-0.5 flex flex-wrap items-center gap-1.5 font-body"[39m
+                        [36m>[39m
+                          [36m<time[39m
+                            [33mclass[39m=[32m"text-[10px] text-slate-500"[39m
+                            [33mdatetime[39m=[32m"2026-10-01T10:00:00.000Z"[39m
+                          [36m>[39m
+                            [0mOctober 1, 2026[0m
+                          [36m</time>[39m
+                        [36m</div>[39m
+                      [36m</div>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"print:hidden mt-2 flex items-center gap-2"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"font-body text-[9px] font-bold uppercase tracking-wider text-slate-500"[39m
+                    [36m>[39m
+                      [0mShare:[0m
+                    [36m</span>[39m
+                    [36m<div[39m
+                      [33mclass[39m=[32m"flex items-center gap-1.5"[39m
+                    [36m>[39m
+                      [36m<a[39m
+                        [33maria-label[39m=[32m"Share on Facebook"[39m
+                        [33mclass[39m=[32m"inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-blue-600 transition hover:border-blue-600 hover:bg-blue-600 hover:text-white"[39m
+                        [33mhref[39m=[32m"https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%2F"[39m
+                        [33mrel[39m=[32m"noopener noreferrer"[39m
+                        [33mtarget[39m=[32m"_blank"[39m
+                      [36m>[39m
+                        [36m<svg[39m
+                          [33mclass[39m=[32m"h-3 w-3"[39m
+                          [33mfill[39m=[32m"currentColor"[39m
+                          [33mviewBox[39m=[32m"0 0 24 24"[39m
+                        [36m>[39m
+                          [36m<path[39m
+                            [33md[39m=[32m"M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"[39m
+                          [36m/>[39m
+                        [36m</svg>[39m
+                      [36m</a>[39m
+                      [36m<a[39m
+                        [33maria-label[39m=[32m"Share on Instagram"[39m
+                        [33mclass[39m=[32m"inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-pink-600 transition hover:border-transparent...
+
+    [0m [90m 170 |[39m
+     [90m 171 |[39m     expect(
+    [31m[1m>[22m[39m[90m 172 |[39m       [36mawait[39m screen[33m.[39mfindByRole([32m"heading"[39m[33m,[39m {
+     [90m     |[39m                    [31m[1m^[22m[39m
+     [90m 173 |[39m         name[33m:[39m [32m"Article not found"[39m[33m,[39m
+     [90m 174 |[39m       }[33m,[39m { timeout[33m:[39m [35m4000[39m })
+     [90m 175 |[39m     )[33m.[39mtoBeInTheDocument()[33m;[39m[0m
+
+      at waitForWrapper (node_modules/@testing-library/dom/dist/wait-for.js:163:27)
+      at findByRole (node_modules/@testing-library/dom/dist/query-helpers.js:86:33)
+      at Object.<anonymous> (src/pages/PostDetails.test.jsx:172:20)
+      at TestScheduler.scheduleTests (node_modules/@jest/core/build/TestScheduler.js:333:13)
+      at runJest (node_modules/@jest/core/build/runJest.js:404:19)
+      at _run10000 (node_modules/@jest/core/build/cli/index.js:320:7)
+      at runCLI (node_modules/@jest/core/build/cli/index.js:173:3)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 passed, 4 total
+Snapshots:   0 total
+Time:        14.623 s
+Ran all test suites matching /src\\pages\\PostDetails.test.jsx/i.

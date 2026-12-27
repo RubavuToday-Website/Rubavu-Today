@@ -50,7 +50,7 @@ describe("RadioPlayer", () => {
       </MemoryRouter>
     );
 
-    const player = await screen.findByTitle("Rubavu Today Radio YouTube Live player");
+    const player = await screen.findByTitle("Rubavu Today Radio YouTube player");
     expect(player).toHaveAttribute(
       "src",
       "https://www.youtube-nocookie.com/embed/abcdefghijk?rel=0&modestbranding=1&color=white"
@@ -59,7 +59,7 @@ describe("RadioPlayer", () => {
 
     fireEvent.click(screen.getByRole("link", { name: "Read another article" }));
     expect(await screen.findByText("Second article")).toBeInTheDocument();
-    expect(screen.getByTitle("Rubavu Today Radio YouTube Live player")).toBe(player);
+    expect(screen.getByTitle("Rubavu Today Radio YouTube player")).toBe(player);
     expect(getPublicRadio).toHaveBeenCalledTimes(1);
   });
 

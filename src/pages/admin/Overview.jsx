@@ -87,10 +87,10 @@ function Overview() {
                                 <p className="text-sm font-bold text-slate-800">Rejected</p>
                                 <p className="mt-1 text-xs text-slate-400">{rejected} rejected articles</p>
                             </a>
-                            <a href="/admin/reports" onClick={(e) => { e.preventDefault(); navigate("/admin/reports"); }}
+                            <a href="/admin/advertisements" onClick={(e) => { e.preventDefault(); navigate("/admin/advertisements"); }}
                                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
-                                <p className="text-sm font-bold text-slate-800">Download Reports</p>
-                                <p className="mt-1 text-xs text-slate-400">Download CSV report</p>
+                                <p className="text-sm font-bold text-slate-800">Banners</p>
+                                <p className="mt-1 text-xs text-slate-400">Upload and manage homepage banners.</p>
                             </a>
                         </div>
 

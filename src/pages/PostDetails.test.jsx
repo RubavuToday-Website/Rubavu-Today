@@ -169,11 +169,15 @@ describe("PostDetails article language", () => {
     renderPost("/post/123?lang=en");
 
     expect(
-      await screen.findByRole("heading", {
-        name: "Article not found",
-      }, { timeout: 4000 })
+      await screen.findByRole("dialog", {}, { timeout: 4000 })
     ).toBeInTheDocument();
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Article unavailable in this language",
+      })
+    ).toBeInTheDocument();
+
+    expect(screen.queryByText("Article not found")).not.toBeInTheDocument();
   });
 });

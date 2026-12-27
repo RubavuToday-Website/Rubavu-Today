@@ -2,11 +2,11 @@ import React, { useCallback, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import LinkifiedMessage from "../common/LinkifiedMessage";
 import {
-  MAX_IMAGE_UPLOAD_BYTES,
-  MAX_IMAGE_UPLOAD_MB,
+  MAX_POST_IMAGE_UPLOAD_BYTES,
+  MAX_POST_IMAGE_UPLOAD_MB,
 } from "../../utils/imageUpload";
 
-export const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_UPLOAD_BYTES;
+export const MAX_IMAGE_SIZE_BYTES = MAX_POST_IMAGE_UPLOAD_BYTES;
 
 export const MAX_IMAGES_PER_POST = 4;
 
@@ -68,7 +68,7 @@ export const validateImageFile = async (file) => {
   }
 
   if (file.size > MAX_IMAGE_SIZE_BYTES) {
-    return `Image is too large. Each image must be ${MAX_IMAGE_UPLOAD_MB} MB or smaller.`;
+    return `Image is too large. Each image must be ${MAX_POST_IMAGE_UPLOAD_MB} MB or smaller.`;
   }
 
   let format = null;
@@ -91,7 +91,7 @@ const ImageUploader = ({
   onAdd,
   multiple = false,
   label = "Upload images here",
-  hint = `JPEG, JPG, PNG or WebP. Max ${MAX_IMAGE_UPLOAD_MB} MB.`,
+  hint = `JPEG, JPG, PNG or WebP. Max ${MAX_POST_IMAGE_UPLOAD_MB} MB.`,
 }) => {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");

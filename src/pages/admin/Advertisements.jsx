@@ -14,7 +14,7 @@ import { RESOLUTION_WIDTHS } from "../../utils/images";
 import { imageSizeError, MAX_IMAGE_UPLOAD_MB } from "../../utils/imageUpload";
 import LinkifiedMessage from "../../components/common/LinkifiedMessage";
 
-const DEFAULT_AD_POSITIONS = ["header", "sidebar", "footer", "inline", "between-posts"];
+const DEFAULT_AD_POSITIONS = ["homepage-banner", "header", "sidebar", "footer", "inline", "between-posts"];
 
 function Advertisements() {
     const navigate = useNavigate();
@@ -28,7 +28,7 @@ function Advertisements() {
     const [newDesc, setNewDesc] = useState("");
     const [newTarget, setNewTarget] = useState("");
     const [newLink, setNewLink] = useState("");
-    const [newPosition, setNewPosition] = useState("sidebar");
+    const [newPosition, setNewPosition] = useState("homepage-banner");
     const [newStart, setNewStart] = useState("");
     const [newEnd, setNewEnd] = useState("");
     const [newImage, setNewImage] = useState(null);
@@ -72,7 +72,7 @@ function Advertisements() {
             setMessage("Advertisement added successfully.");
             setShowCreate(false);
             setNewTitle(""); setNewDesc(""); setNewTarget(""); setNewLink("");
-            setNewPosition("sidebar"); setNewStart(""); setNewEnd(""); setNewImage(null);
+            setNewPosition("homepage-banner"); setNewStart(""); setNewEnd(""); setNewImage(null);
             await load();
         } catch (err) {
             setError("Failed to add the advertisement.");
@@ -142,12 +142,12 @@ function Advertisements() {
             <div className="mx-auto max-w-6xl px-3 py-6 sm:px-6 lg:px-8">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Advertisements</h1>
-                        <p className="mt-0.5 text-sm text-slate-400">Manage the website's advertisements.</p>
+                        <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Banners & Ads</h1>
+                        <p className="mt-0.5 text-sm text-slate-400">Upload and manage homepage banners and advertisements.</p>
                     </div>
                     <button onClick={() => setShowCreate(true)}
                         className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-200 transition hover:bg-brand-700">
-                        + Add Advertisement
+                        + Add Banner
                     </button>
                 </div>
 
@@ -162,8 +162,8 @@ function Advertisements() {
                     <p className="py-10 text-center text-sm text-slate-400">Loading...</p>
                 ) : ads.length === 0 ? (
                     <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                        <p className="text-lg font-bold text-slate-700">No advertisements found</p>
-                        <p className="mt-1 text-sm text-slate-400">Click "+ Add Advertisement" to get started.</p>
+                        <p className="text-lg font-bold text-slate-700">No banners yet</p>
+                        <p className="mt-1 text-sm text-slate-400">Click "+ Add Banner" to upload one.</p>
                     </div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -216,12 +216,12 @@ function Advertisements() {
                 {/* Create modal */}
                 {showCreate && (
                     <ModalShell onClose={() => setShowCreate(false)} maxWidth="max-w-lg">
-                        <ModalHeader title="Add Advertisement" description="Add a new advertisement." onClose={() => setShowCreate(false)} />
+                        <ModalHeader title="Add Banner" description="Upload a banner image (shown on the homepage)." onClose={() => setShowCreate(false)} />
                         <form onSubmit={handleCreate} className="space-y-4 p-5">
                             <FormField label="Title" required><input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required className="form-input" /></FormField>
                             <FormField label="Description"><textarea value={newDesc} onChange={(e) => setNewDesc(e.target.value)} className="form-input" rows={2} /></FormField>
-                            <FormField label="Target URL"><input value={newTarget} onChange={(e) => setNewTarget(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Link"><input value={newLink} onChange={(e) => setNewLink(e.target.value)} className="form-input" /></FormField>
+                            <FormField label="Target URL"><input value={newTarget} onChange={(e) => setNewTarget(e.target.value)} className="form-input" placeholder="https://..." /></FormField>
+                            <FormField label="Link"><input value={newLink} onChange={(e) => setNewLink(e.target.value)} className="form-input" placeholder="https://..." /></FormField>
                             <FormField label="Position">
                                 <select value={newPosition} onChange={(e) => setNewPosition(e.target.value)} className="form-select">
                                     {DEFAULT_AD_POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -231,7 +231,7 @@ function Advertisements() {
                                 <FormField label="Start date"><input type="date" value={newStart} onChange={(e) => setNewStart(e.target.value)} className="form-input" /></FormField>
                                 <FormField label="End date"><input type="date" value={newEnd} onChange={(e) => setNewEnd(e.target.value)} className="form-input" /></FormField>
                             </div>
-                            <FormField label="Image"><input type="file" accept="image/*" onChange={(e) => {
+                            <FormField label="Banner image" required><input type="file" accept="image/*" required onChange={(e) => {
                                 const file = e.target.files?.[0] || null;
                                 const sizeError = file ? imageSizeError(file) : "";
                                 if (sizeError) {
@@ -243,7 +243,7 @@ function Advertisements() {
                                 setError("");
                                 setNewImage(file);
                             }} className="form-input" /><p className="mt-1 text-xs text-slate-400">Maximum image size: {MAX_IMAGE_UPLOAD_MB} MB.</p></FormField>
-                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Add" />
+                            <ModalFooter onCancel={() => setShowCreate(false)} onConfirm={handleCreate} confirmText="Upload banner" />
                         </form>
                     </ModalShell>
                 )}
@@ -251,12 +251,12 @@ function Advertisements() {
                 {/* Edit modal */}
                 {showEdit && (
                     <ModalShell onClose={() => setShowEdit(false)} maxWidth="max-w-lg">
-                        <ModalHeader title="Edit Advertisement" description="Update the advertisement details." onClose={() => setShowEdit(false)} />
+                        <ModalHeader title="Edit Banner" description="Update the banner details or replace the image." onClose={() => setShowEdit(false)} />
                         <form onSubmit={handleSave} className="space-y-4 p-5">
                             <FormField label="Title" required><input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} required className="form-input" /></FormField>
                             <FormField label="Description"><textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} className="form-input" rows={2} /></FormField>
-                            <FormField label="Target URL"><input value={editTarget} onChange={(e) => setEditTarget(e.target.value)} className="form-input" /></FormField>
-                            <FormField label="Link"><input value={editLink} onChange={(e) => setEditLink(e.target.value)} className="form-input" /></FormField>
+                            <FormField label="Target URL"><input value={editTarget} onChange={(e) => setEditTarget(e.target.value)} className="form-input" placeholder="https://..." /></FormField>
+                            <FormField label="Link"><input value={editLink} onChange={(e) => setEditLink(e.target.value)} className="form-input" placeholder="https://..." /></FormField>
                             <FormField label="Position">
                                 <select value={editPosition} onChange={(e) => setEditPosition(e.target.value)} className="form-select">
                                     {DEFAULT_AD_POSITIONS.map((p) => <option key={p} value={p}>{p}</option>)}

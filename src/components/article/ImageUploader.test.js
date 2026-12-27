@@ -7,13 +7,15 @@ import {
 import {
   imageSizeError,
   MAX_IMAGE_UPLOAD_BYTES,
+  MAX_POST_IMAGE_UPLOAD_BYTES,
 } from "../../utils/imageUpload";
 
 const bytes = (values) => Uint8Array.from(values);
 
-test("publishing allows images up to 10 MB", () => {
+test("publishing allows images up to 3 MB", () => {
   expect(MAX_IMAGES_PER_POST).toBe(4);
-  expect(MAX_IMAGE_SIZE_BYTES).toBe(10 * 1024 * 1024);
+  expect(MAX_IMAGE_SIZE_BYTES).toBe(3 * 1024 * 1024);
+  expect(MAX_IMAGE_SIZE_BYTES).toBe(MAX_POST_IMAGE_UPLOAD_BYTES);
 });
 
 test("dashboard uploads accept images above 300 KB up to 10 MB", () => {
@@ -64,10 +66,11 @@ test("accepts an image larger than the former 300 KB limit", async () => {
   expect(await validateImageFile(largerImage)).toBe("");
 });
 
-test("rejects files larger than 10 MB", async () => {
+test("rejects post images larger than 3 MB while general dashboard uploads retain 10 MB", async () => {
   const big = new File([new Uint8Array(MAX_IMAGE_SIZE_BYTES + 1)], "photo.png", {
     type: "image/png",
   });
   const message = await validateImageFile(big);
-  expect(message).toMatch(/10 MB or smaller/);
+  expect(message).toMatch(/3 MB or smaller/);
+  expect(MAX_IMAGE_UPLOAD_BYTES).toBe(10 * 1024 * 1024);
 });

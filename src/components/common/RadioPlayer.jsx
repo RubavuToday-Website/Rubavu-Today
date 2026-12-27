@@ -77,14 +77,14 @@ function RadioPlayerContent() {
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{station.station_name}</p>
             <p className="text-xs text-slate-300">
-              {station.active_source === "youtube" ? "YouTube Live" : "Audio Stream"}
+              {station.active_source === "youtube" ? "YouTube" : "Audio Stream"}
             </p>
           </div>
         </div>
 
         {station.active_source === "youtube" && youtubeEmbedUrl ? (
           <iframe
-            title={`${station.station_name} YouTube Live player`}
+            title={`${station.station_name} YouTube player`}
             src={youtubeEmbedUrl}
             className="h-[90px] w-[160px] shrink-0 rounded-lg border border-slate-700 bg-black sm:h-[135px] sm:w-[240px]"
             allow="autoplay; encrypted-media; picture-in-picture; web-share"

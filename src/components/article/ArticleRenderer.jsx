@@ -82,7 +82,10 @@ const GalleryFigure = ({ block, onImageDownload }) => {
 
   return (
     <figure className="min-w-0 flex-1 basis-[45%] md:basis-[30%]">
-      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div
+        className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+        onContextMenu={onImageDownload ? (e) => { e.preventDefault(); onImageDownload(block.url); } : undefined}
+      >
         <OptimizedImage
           src={src}
           alt={block.alt || "Rubavu Today article photo"}
@@ -102,15 +105,6 @@ const GalleryFigure = ({ block, onImageDownload }) => {
           {block.caption}
         </figcaption>
       )}
-      {onImageDownload && (
-        <button
-          type="button"
-          onClick={() => onImageDownload(block.url)}
-          className="mt-1 font-body text-[10px] font-semibold text-slate-400 transition hover:text-red-600"
-        >
-          Download
-        </button>
-      )}
     </figure>
   );
 };
@@ -126,7 +120,10 @@ const ImageFigure = ({ block, onImageDownload }) => {
     <figure
       className={`${positionClasses[block.position] || positionClasses.center} max-w-full`}
     >
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div
+        className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        onContextMenu={onImageDownload ? (e) => { e.preventDefault(); onImageDownload(block.url); } : undefined}
+      >
         <OptimizedImage
           src={src}
           alt={block.alt || "Rubavu Today article photo"}
@@ -147,15 +144,6 @@ const ImageFigure = ({ block, onImageDownload }) => {
         <figcaption className="mt-2 text-center font-body text-xs leading-snug text-slate-500">
           {block.caption}
         </figcaption>
-      )}
-      {onImageDownload && (
-        <button
-          type="button"
-          onClick={() => onImageDownload(block.url)}
-          className="mt-1.5 font-body text-[10px] font-semibold text-slate-400 transition hover:text-red-600"
-        >
-          Download
-        </button>
       )}
     </figure>
   );
@@ -412,7 +400,10 @@ const ArticleRenderer = ({
     <div className="rt-article-content text-base leading-[1.8] text-slate-800 sm:text-[17px]">
       {showHero && heroSource && (
         <figure className="mt-7">
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div
+            className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+            onContextMenu={onImageDownload ? (e) => { e.preventDefault(); onImageDownload(heroSource); } : undefined}
+          >
             <OptimizedImage
               src={heroSource}
               alt={post?.title || "Rubavu Today article image"}
@@ -430,17 +421,6 @@ const ArticleRenderer = ({
               }}
             />
           </div>
-          {onImageDownload && (
-            <div className="mt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => onImageDownload(heroSource)}
-                className="print:hidden font-body text-[10px] font-semibold text-slate-400 transition hover:text-red-600"
-              >
-                Download
-              </button>
-            </div>
-          )}
         </figure>
       )}
 

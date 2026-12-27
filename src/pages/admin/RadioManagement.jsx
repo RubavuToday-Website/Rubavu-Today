@@ -12,6 +12,83 @@ const EMPTY_SETTINGS = {
   audio_stream_url: "",
 };
 
+const YOUTUBE_HOSTS = new Set([
+  "youtu.be",
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+]);
+
+function getYouTubeParts(rawValue) {
+  const raw = String(rawValue || "").trim();
+  if (!raw) return null;
+
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol !== "https:" ||
+      !YOUTUBE_HOSTS.has(parsed.hostname.toLowerCase()) ||
+      parsed.username ||
+      parsed.password
+    ) {
+      return null;
+    }
+
+    let videoId = "";
+    if (parsed.hostname.toLowerCase() === "youtu.be") {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (parsed.pathname === "/watch") {
+      videoId = parsed.searchParams.get("v") || "";
+    } else if (parsed.pathname === "/playlist" || parsed.pathname === "/embed/videoseries") {
+      videoId = "";
+    } else {
+      const match = parsed.pathname.match(/^\/(?:embed|live|shorts)\/([A-Za-z0-9_-]{11})\/?$/);
+      videoId = match ? match[1] : "";
+    }
+
+    if (/^[A-Za-z0-9_-]{11}$/.test(videoId)) return { videoId };
+    if (
+      (parsed.pathname === "/playlist" || parsed.pathname === "/embed/videoseries") &&
+      parsed.searchParams.get("list")
+    ) {
+      return { playlistId: parsed.searchParams.get("list") };
+    }
+    if (/^\/(?:@[^/]+|c\/[^/]+|channel\/[^/]+|user\/[^/]+)\/live\/?$/.test(parsed.pathname)) {
+      return { liveChannel: true };
+    }
+    if (parsed.pathname === "/watch" && parsed.searchParams.get("list")) {
+      return { playlistId: parsed.searchParams.get("list") };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function getValidAudioStreamUrl(rawValue) {
+  const raw = String(rawValue || "").trim();
+  if (!raw) return null;
+
+  try {
+    const parsed = new URL(raw);
+    if (
+      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+      !parsed.hostname ||
+      parsed.username ||
+      parsed.password ||
+      raw.length > 1000
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function RadioManagement() {
   const navigate = useNavigate();
   const [settings, setSettings] = useState(EMPTY_SETTINGS);
@@ -62,6 +139,12 @@ function RadioManagement() {
     setMessage("");
 
     try {
+      if (settings.youtube_live_url && !getYouTubeParts(settings.youtube_live_url)) {
+        throw new Error("Enter a supported YouTube video or live-stream URL.");
+      }
+      if (settings.audio_stream_url && !getValidAudioStreamUrl(settings.audio_stream_url)) {
+        throw new Error("Enter a valid HTTP(S) audio stream URL.");
+      }
       const saved = await updateAdminRadioSettings(settings);
       setSettings({
         ...saved,
@@ -154,7 +237,7 @@ function RadioManagement() {
                   />
                   <span>
                     <span className="block text-sm font-bold text-slate-900">YouTube Live</span>
-                    <span className="mt-1 block text-xs text-slate-500">Visible embedded YouTube player</span>
+                    <span className="mt-1 block text-xs text-slate-500">Visible embedded YouTube video or playlist</span>
                   </span>
                 </label>
                 <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${settings.active_source === "audio" ? "border-brand-300 bg-brand-50" : "border-slate-200"}`}>
@@ -175,7 +258,7 @@ function RadioManagement() {
             </fieldset>
 
             <div>
-              <label htmlFor="youtube_live_url" className="mb-1.5 block text-sm font-bold text-slate-700">YouTube Live URL</label>
+              <label htmlFor="youtube_live_url" className="mb-1.5 block text-sm font-bold text-slate-700">YouTube URL</label>
               <input
                 id="youtube_live_url"
                 name="youtube_live_url"
@@ -183,11 +266,11 @@ function RadioManagement() {
                 maxLength={1000}
                 value={settings.youtube_live_url}
                 onChange={updateField}
-                placeholder="https://www.youtube.com/watch?v=…"
+                placeholder="https://www.youtube.com/watch?v=...&list=..."
                 required={settings.is_enabled && settings.active_source === "youtube"}
                 className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               />
-              <p className="mt-1.5 text-xs text-slate-500">Use an HTTPS YouTube Live video URL. Required only while YouTube Live is ON AIR.</p>
+              <p className="mt-1.5 text-xs text-slate-500">Paste an HTTPS YouTube video or playlist URL. Playlist links and playlist parameters are supported. Required only when YouTube is ON AIR.</p>
             </div>
 
             <div>
@@ -204,7 +287,7 @@ function RadioManagement() {
                 className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               />
               <p className="mt-1.5 text-xs text-slate-500">
-                Available to configure now. Accepts HTTPS MP3, AAC, or HLS stream endpoints; not required while YouTube Live is selected.
+                Available to configure now. Accepts HTTP(S) MP3, AAC, or HLS stream endpoints; not required while YouTube Live is selected.
               </p>
             </div>
 

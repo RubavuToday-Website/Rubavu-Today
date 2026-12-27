@@ -668,37 +668,36 @@ export default function PostDetails() {
 
 
 
-  const triggerWatermarkedDownload = (imageUrl) => {
+  const triggerWatermarkedDownload = async (imageUrl) => {
     const source = imageUrl || post?.image;
-
     if (!source) return;
 
     const imgUrl = getImageUrl(source);
+    const safeTitle = (post?.title || "rubavu-today")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 80) || "rubavu-today";
+    const extMatch = String(imgUrl).split("?")[0].match(/\.([a-zA-Z0-9]{3,4})$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+    const filename = `${safeTitle}.${ext}`;
 
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    const imageObj = new Image();
-
-    imageObj.crossOrigin = "anonymous";
-    imageObj.src = imgUrl;
-
-    imageObj.onload = () => {
-      canvas.width = imageObj.naturalWidth;
-      canvas.height = imageObj.naturalHeight;
-
-      ctx.drawImage(imageObj, 0, 0);
-
+    try {
+      const res = await fetch(imgUrl, { mode: "cors" });
+      if (!res.ok) throw new Error("download failed");
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-
-      link.download = `${post.title
-        ? post.title.replace(/[^a-zA-Z0-9]/g, "_")
-        : "rubavu-today"
-        }.jpg`;
-
-      link.href = canvas.toDataURL("image/jpeg", 0.9);
-
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
       link.click();
-    };
+      link.remove();
+      URL.revokeObjectURL(blobUrl);
+      return;
+    } catch {
+      // Fallback: open the image so the user can save it manually.
+      window.open(imgUrl, "_blank", "noopener,noreferrer");
+    }
   };
 
   const handleImageContextMenu = (e) => {
@@ -1576,13 +1575,6 @@ export default function PostDetails() {
                         translateCategory(post.category, postLabelLanguage)
                       )}
                     </span>
-                    <button
-                      type="button"
-                      onClick={triggerWatermarkedDownload}
-                      className="print:hidden inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-3 py-1.5 font-body text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:text-red-600"
-                    >
-                      {t("downloadImage")}
-                    </button>
                   </figcaption>
                 </figure>
               )}
@@ -1633,13 +1625,6 @@ export default function PostDetails() {
                                 ? `Ipfoto ${block.num} ya ${galleryImages.length}`
                                 : `Photo ${block.num} of ${galleryImages.length}`}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => triggerWatermarkedDownload(block.url)}
-                              className="print:hidden inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-3 py-1.5 font-body text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:text-red-600"
-                            >
-                              {t("downloadImage")}
-                            </button>
                           </figcaption>
                         </figure>
                       )

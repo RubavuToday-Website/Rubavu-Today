@@ -16,29 +16,60 @@ export function getYouTubeEmbedUrl(url) {
   const value = url.trim();
   if (!value) return null;
 
-  let match;
-
-  // https://youtu.be/VIDEO_ID
-  if ((match = value.match(/^https?:\/\/(?:www\.)?youtu\.be\/([A-Za-z0-9_-]{11})(?:[?#&].*)?$/))) {
-    return buildEmbed(match[1]);
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return null;
   }
 
-  // https://www.youtube.com/shorts/VIDEO_ID or /embed/VIDEO_ID
-  if ((match = value.match(/^https?:\/\/(?:www\.)?(?:youtube\.com|youtube-nocookie\.com)\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})(?:[?#&].*)?$/))) {
-    return buildEmbed(match[1]);
+  const hostname = parsed.hostname.toLowerCase();
+  const supportedHosts = new Set([
+    "youtu.be",
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "music.youtube.com",
+    "youtube-nocookie.com",
+    "www.youtube-nocookie.com",
+  ]);
+  if (!supportedHosts.has(hostname) || !["http:", "https:"].includes(parsed.protocol)) {
+    return null;
   }
 
-  // https://www.youtube.com/watch?v=... (v may appear anywhere in the query string)
-  if (/^https?:\/\/(?:www\.)?(?:youtube\.com|youtube-nocookie\.com)\//.test(value)) {
-    match = value.match(/[?&]v=([A-Za-z0-9_-]{11})/);
-    if (match) {
-      return buildEmbed(match[1]);
-    }
+  let videoId = "";
+  if (hostname === "youtu.be") {
+    videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+  } else if (parsed.pathname === "/watch") {
+    videoId = parsed.searchParams.get("v") || "";
+  } else if (parsed.pathname !== "/playlist" && parsed.pathname !== "/embed/videoseries") {
+    const match = parsed.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})\/?$/);
+    videoId = match ? match[1] : "";
   }
 
+  const validVideoId = /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
+  const playlistId = parsed.searchParams.get("list") || "";
+  const validPlaylistId = /^[A-Za-z0-9_-]{1,100}$/.test(playlistId) ? playlistId : "";
+
+  if (validVideoId) {
+    return buildEmbed(validVideoId, validPlaylistId);
+  }
+  if (
+    validPlaylistId &&
+    (parsed.pathname === "/playlist" ||
+      parsed.pathname === "/embed/videoseries" ||
+      (parsed.pathname === "/watch" && !videoId))
+  ) {
+    return buildPlaylistEmbed(validPlaylistId);
+  }
   return null;
 }
 
-function buildEmbed(videoId) {
-  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&color=white`;
+function buildEmbed(videoId, playlistId) {
+  const playlistParameter = playlistId ? `&list=${encodeURIComponent(playlistId)}` : "";
+  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&color=white${playlistParameter}`;
+}
+
+function buildPlaylistEmbed(playlistId) {
+  return `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(playlistId)}&rel=0&modestbranding=1&color=white`;
 }
