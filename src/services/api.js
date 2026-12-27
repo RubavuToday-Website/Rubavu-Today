@@ -1885,6 +1885,17 @@ export async function updateAdvertisement(
   return result;
 }
 
+export async function updateAdvertisementStatus(id, status) {
+  const result = await request(`/api/advertisements/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+
+  invalidateAdvertisementsCache();
+
+  return result;
+}
+
 export async function deleteAdvertisement(id) {
   const result = await request(`/api/advertisements/${id}`, {
     method: "DELETE",

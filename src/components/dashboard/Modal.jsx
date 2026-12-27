@@ -11,7 +11,9 @@ function ModalShell({ children, onClose, maxWidth = "max-w-lg" }) {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 animate-fade-in">
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={onClose} />
       <div className={`relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full ${maxWidth} flex-col overflow-hidden rounded-xl bg-white shadow-modal sm:max-h-[85vh]`}>
-        {children}
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+          {children}
+        </div>
       </div>
     </div>
   );

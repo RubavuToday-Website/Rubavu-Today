@@ -4,6 +4,7 @@ import {
     getAdvertisements,
     addAdvertisement,
     updateAdvertisement,
+    updateAdvertisementStatus,
     deleteAdvertisement,
     logout,
 } from "../../services/api";
@@ -20,6 +21,7 @@ function Advertisements() {
     const navigate = useNavigate();
     const [ads, setAds] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [busyId, setBusyId] = useState(null);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
 
@@ -61,21 +63,26 @@ function Advertisements() {
     const handleCreate = async (e) => {
         e.preventDefault();
         setError("");
+        setMessage("");
+        if (!newImage) {
+            setError("Please select a banner image.");
+            return;
+        }
         try {
             await addAdvertisement({
                 title: newTitle, description: newDesc || null,
                 target_url: newTarget || null, link: newLink || null,
                 position: newPosition, start_date: newStart || null,
                 end_date: newEnd || null, status: "active",
-                image: newImage || null,
+                image: newImage,
             });
-            setMessage("Advertisement added successfully.");
+            setMessage("Banner added successfully.");
             setShowCreate(false);
             setNewTitle(""); setNewDesc(""); setNewTarget(""); setNewLink("");
             setNewPosition("homepage-banner"); setNewStart(""); setNewEnd(""); setNewImage(null);
             await load();
         } catch (err) {
-            setError("Failed to add the advertisement.");
+            setError(err?.response?.data?.error || err?.message || "Failed to add the banner.");
         }
     };
 
@@ -96,6 +103,7 @@ function Advertisements() {
     const handleSave = async (e) => {
         e.preventDefault();
         setError("");
+        setMessage("");
         try {
             await updateAdvertisement(editId, {
                 title: editTitle, description: editDesc || null,
@@ -104,32 +112,43 @@ function Advertisements() {
                 end_date: editEnd || null, status: editStatus || "active",
                 image: editImage || null,
             });
-            setMessage("Advertisement updated successfully.");
+            setMessage("Banner updated successfully.");
             setShowEdit(false);
             await load();
         } catch (err) {
-            setError("Failed to update the advertisement.");
+            setError(err?.response?.data?.error || err?.message || "Failed to update the banner.");
         }
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm("Delete this advertisement? This cannot be undone.")) return;
+        if (!window.confirm("Delete this banner? This cannot be undone.")) return;
+        setError("");
+        setMessage("");
+        setBusyId(id);
         try {
             await deleteAdvertisement(id);
-            setMessage("Advertisement deleted.");
+            setMessage("Banner deleted.");
             await load();
         } catch (err) {
-            setError("Failed to delete the advertisement.");
+            setError(err?.response?.data?.error || err?.message || "Failed to delete the banner.");
+        } finally {
+            setBusyId(null);
         }
     };
 
     const handleToggle = async (a) => {
         const next = a.status === "active" ? "inactive" : "active";
+        setError("");
+        setMessage("");
+        setBusyId(a.id);
         try {
-            await updateAdvertisement(a.id, { status: next });
+            await updateAdvertisementStatus(a.id, next);
+            setMessage(next === "active" ? "Banner enabled." : "Banner disabled.");
             await load();
         } catch (err) {
-            setError("Failed to change the advertisement status.");
+            setError(err?.response?.data?.error || err?.message || "Failed to change banner status.");
+        } finally {
+            setBusyId(null);
         }
     };
 
@@ -198,14 +217,14 @@ function Advertisements() {
                                         </span>
                                     </span>
                                     <span className="col-span-3 flex flex-wrap justify-end gap-2">
-                                        <button onClick={() => handleToggle(a)}
-                                            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${a.status === "active" ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}>
-                                            {a.status === "active" ? "Disable" : "Enable"}
+                                        <button onClick={() => handleToggle(a)} disabled={busyId === a.id}
+                                            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${a.status === "active" ? "bg-slate-100 text-slate-600 hover:bg-slate-200" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}>
+                                            {busyId === a.id ? "..." : (a.status === "active" ? "Disable" : "Enable")}
                                         </button>
-                                        <button onClick={() => openEdit(a)}
-                                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Edit</button>
-                                        <button onClick={() => handleDelete(a.id)}
-                                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Delete</button>
+                                        <button onClick={() => openEdit(a)} disabled={busyId === a.id}
+                                            className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60">Edit</button>
+                                        <button onClick={() => handleDelete(a.id)} disabled={busyId === a.id}
+                                            className="rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60">Delete</button>
                                     </span>
                                 </li>
                             ))}
