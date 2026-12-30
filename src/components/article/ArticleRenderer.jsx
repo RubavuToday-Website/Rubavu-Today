@@ -1,9 +1,11 @@
+
 import React from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { getYouTubeEmbedUrl } from "../../utils/video";
 import { buildYouTubeEmbedUrl } from "../../utils/youtube";
 import { sanitizeHref } from "../../utils/richText";
 import OptimizedImage from "../common/OptimizedImage";
+import AdcashBanner from "../ads/AdcashBanner";
 import { RESOLUTION_WIDTHS, isCloudinaryUrl } from "../../utils/images";
 
 const normalizeImageUrl = (url) => {
@@ -14,8 +16,6 @@ const normalizeImageUrl = (url) => {
   if (/^https?:\/\//i.test(value)) {
     const https = value.replace(/^http:\/\//i, "https://");
 
-    /* Cloudinary optimization is handled by OptimizedImage at render time;
-       just normalize to https here. */
     if (isCloudinaryUrl(https)) {
       return https;
     }
@@ -165,6 +165,7 @@ const ArticleRenderer = ({
 
   const elements = [];
   let prevFloated = false;
+  let paragraphCount = 0;
 
   blocks.forEach((block, index) => {
     if (!block || typeof block !== "object") {
@@ -242,7 +243,8 @@ const ArticleRenderer = ({
 
     if (type === "paragraph") {
       const formatted = String(block.text || "").replace(/\n{2,}/g, "\n\n");
-      return elements.push(
+
+      elements.push(
         <p
           key={`p-${index}`}
           className={`${clearClass} font-body mb-6 whitespace-pre-line text-[1.0625rem] leading-[1.85] text-slate-700 sm:text-[1.125rem]`}
@@ -250,6 +252,14 @@ const ArticleRenderer = ({
           <InlineRuns runs={block.runs} fallback={formatted} />
         </p>
       );
+
+      paragraphCount += 1;
+
+      if (paragraphCount === 3) {
+        elements.push(<AdcashBanner key="adcash-banner" />);
+      }
+
+      return;
     }
 
     if (type === "heading") {
