@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from "react";
 
 const AdcashBanner = () => {
@@ -20,23 +19,15 @@ const AdcashBanner = () => {
         return;
       }
 
-      if (
-        window.aclib &&
-        typeof window.aclib.runBanner === "function"
-      ) {
+      if (window.aclib && typeof window.aclib.runBanner === "function") {
         window.clearInterval(timer);
-
-        if (container.dataset.initialized === "true") {
-          return;
-        }
-
         container.dataset.initialized = "true";
 
-        window.aclib.runBanner({
-          zoneId: "12611942",
-          renderIn: "#rubavu-today-adcash-banner",
-        });
+        const script = document.createElement("script");
+        script.type = "text/javascript";
+        script.text = "aclib.runBanner({ zoneId: '12611942' });";
 
+        container.appendChild(script);
         return;
       }
 
@@ -50,16 +41,13 @@ const AdcashBanner = () => {
     timer = window.setInterval(initializeBanner, 250);
     initializeBanner();
 
-    return () => {
-      window.clearInterval(timer);
-    };
+    return () => window.clearInterval(timer);
   }, []);
 
   return (
     <div className="my-8 flex w-full justify-center clear-both">
       <div
         ref={containerRef}
-        id="rubavu-today-adcash-banner"
         className="min-h-[250px] w-[300px] max-w-full overflow-hidden"
       />
     </div>
