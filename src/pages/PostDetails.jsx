@@ -12,6 +12,7 @@ import rubavuLogo from "../Rubavu.jpeg";
 import { API_ROOT as API_URL, getPostById, getPostBySlug, getPosts, getNextArticle, formatAuthorName, getPostAuthorNickname, commitCommentReaction } from "../services/api";
 import { ArticleSEO } from "../components/SEO/SEO";
 import ArticleRenderer from "../components/article/ArticleRenderer";
+import AdcashBanner from "../components/ads/AdcashBanner";
 import YouTubeEmbeds from "../components/article/YouTubeEmbeds";
 import ReadingTools from "../components/article/ReadingTools";
 import { getPostSlug, getArticleUrl } from "../utils/slug";
@@ -1593,7 +1594,7 @@ export default function PostDetails() {
                   <div className="rt-article-content mt-8 text-base leading-[1.8] text-slate-800 sm:text-[17px]">
                     {articleBlocks.map((block, index) =>
                       block.type === "p" ? (
-                        <p key={`p-${index}`}>{block.text}</p>
+                        <React.Fragment key={`p-${index}`}><p>{block.text}</p>{articleBlocks.slice(0,index+1).filter((item)=>item.type==='p').length===3 && <AdcashBanner />}</React.Fragment>
                       ) : (
                         <figure
                           key={`img-${index}`}
