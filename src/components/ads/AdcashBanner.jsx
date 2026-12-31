@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from "react";
 
 const AdcashBanner = () => {
@@ -13,6 +12,26 @@ const AdcashBanner = () => {
 
     let attempts = 0;
     let timer;
+
+    const updateSpacing = () => {
+      const frames = Array.from(container.querySelectorAll("iframe"));
+      const visible = frames.some((frame) => {
+        const rect = frame.getBoundingClientRect();
+        const src = frame.getAttribute("src") || "";
+        return src !== "" && src !== "about:blank" && rect.width > 1 && rect.height > 1;
+      });
+      container.parentElement.classList.toggle("my-8", visible);
+    };
+
+    const observer = new MutationObserver(updateSpacing);
+
+    observer.observe(container, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
+
+    window.addEventListener("resize", updateSpacing);
 
     const initializeBanner = () => {
       if (!container.isConnected) {
@@ -44,18 +63,23 @@ const AdcashBanner = () => {
 
     timer = window.setInterval(initializeBanner, 250);
     initializeBanner();
+    updateSpacing();
 
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      observer.disconnect();
+      window.removeEventListener("resize", updateSpacing);
+    };
   }, []);
 
   return (
     <div
       id="rubavu-today-adcash-banner"
-      className="my-8 flex w-full justify-center clear-both"
+      className="flex w-full justify-center clear-both"
     >
       <div
         ref={containerRef}
-        className="min-h-[250px] w-[300px] max-w-full overflow-hidden"
+        className="w-[300px] max-w-full overflow-hidden"
       />
     </div>
   );
